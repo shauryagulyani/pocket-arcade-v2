@@ -9,6 +9,7 @@ function moto(el) {
   const MOUNT = [22, 12, 34, 18, 40, 14, 28, 10, 36, 20, 8, 30];
   const keys = {left: false, right: false, up: false, down: false};
   let C = colors(), raf = 0, last = 0, engine = null;
+  let paint='#59e3ce', weather='sunset';
   let state = 'menu', mode = 'endless', level = 1, g = null, ctx = null, $s = null, $b = null;
 
   const diff = n => ({
@@ -25,7 +26,7 @@ function moto(el) {
     try {
       const a = audio(); if (!a) return;
       const o = a.createOscillator(), f = a.createBiquadFilter(), gn = a.createGain();
-      o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 420; gn.gain.value = 0.03;
+      o.type = 'triangle'; f.type = 'lowpass'; f.frequency.value = 420; gn.gain.value = 0.03;
       o.connect(f); f.connect(gn); gn.connect(a.destination); o.start();
       engine = {o, gn};
     } catch (e) { engine = null; }
@@ -41,7 +42,7 @@ function moto(el) {
       <div class="hud"><span>🏍️ Moto Rush</span><span>Best <b>${best('moto')}</b></span></div>
       <div class="panel">
         <p class="blurb">Ride a fictional closed course and avoid colourful barriers.</p>
-        <button class="btn big" data-a="endless">♾️ Endless mode</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><label>Bike trim <select id="m-paint"><option value="#59e3ce">Mint</option><option value="#ff6b6b">Red</option><option value="#9f8aff">Violet</option></select></label><label>Course look <select id="m-weather"><option value="sunset">Sunset</option><option value="night">Night</option><option value="rain">Rain</option></select></label></div><button class="btn big" data-a="endless">♾️ Endless mode</button>
         <h4>Levels</h4>
         <div class="lvls">${Array.from({length: 10}, (_, i) =>
           `<button class="lvl" data-a="level" data-l="${i + 1}" ${i + 1 > unlocked ? 'disabled' : ''}>${i + 1}</button>`).join('')}</div>
@@ -52,7 +53,7 @@ function moto(el) {
   }
   function onClick(e) {
     const b = e.target.closest('[data-a]'); if (!b) return;
-    const a = b.dataset.a;
+    const a = b.dataset.a; if(el.querySelector('#m-paint'))paint=el.querySelector('#m-paint').value; if(el.querySelector('#m-weather'))weather=el.querySelector('#m-weather').value;
     if (a === 'endless') start('endless', 1);
     else if (a === 'level') start('levels', +b.dataset.l);
     else if (a === 'menu') menu();
@@ -140,7 +141,7 @@ function moto(el) {
     g.tagT -= dt; g.inv -= dt; g.shake -= dt; g.flash -= dt;
     const previousScore=g.score;g.score = Math.floor(g.pos) + g.bonus; if(mode==='endless'&&Math.floor(g.score/500)>Math.floor(previousScore/500))arcadeWallet.complete('moto',40*(Math.floor(g.score/500)-Math.floor(previousScore/500)));
     $s.textContent = g.score;
-    if (engine) { try { engine.o.frequency.value = 45 + g.v * 0.9; } catch (e) {} }
+    if (engine) { try { engine.o.frequency.value = 48 + g.v * 0.65; engine.gn.gain.value = store.d.settings.sound===false?0:0.018+g.v*.00005; } catch (e) {} }
     if (state === 'play' && mode === 'levels' && g.pos >= g.goal) levelClear();
   }
 
@@ -175,7 +176,7 @@ function moto(el) {
     ctx.beginPath(); ctx.arc(168, -33, 14, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#14141c';
     ctx.beginPath(); ctx.moveTo(-150, 0); ctx.lineTo(-120, -50); ctx.quadraticCurveTo(0, -78, 120, -50); ctx.lineTo(150, 0); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#34344a'; ctx.lineWidth = 3;
+    ctx.strokeStyle = paint; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(-120, -50); ctx.quadraticCurveTo(0, -78, 120, -50); ctx.stroke();
     ctx.fillStyle = '#1b1b26';
     ctx.beginPath(); ctx.ellipse(-130, -84, 22, 13, -0.2, 0, Math.PI * 2); ctx.fill();
@@ -198,9 +199,9 @@ function moto(el) {
     ctx.save();
     if (g.shake > 0) ctx.translate((Math.random() - .5) * 14 * g.shake, (Math.random() - .5) * 14 * g.shake);
     const sky = ctx.createLinearGradient(0, 0, 0, HY);
-    sky.addColorStop(0, '#150d3a'); sky.addColorStop(0.65, '#7a2e6e'); sky.addColorStop(1, '#ff9a5c');
+    const palette=weather==='night'?['#070c22','#172545','#4c6484']:weather==='rain'?['#1a2938','#536577','#8ca0b0']:['#150d3a','#7a2e6e','#ff9a5c']; sky.addColorStop(0,palette[0]);sky.addColorStop(.65,palette[1]);sky.addColorStop(1,palette[2]);
     ctx.fillStyle = sky; ctx.fillRect(-20, -20, W + 40, HY + 22);
-    ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(250, HY, 30, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = weather==='night'?'#d7e8ff':weather==='rain'?'#9caab6':'#ffd27a'; ctx.beginPath(); ctx.arc(250, HY, 30, Math.PI, 0); ctx.fill();
     const off = ((g.bgx % 720) + 720) % 720;
     ctx.fillStyle = '#3a1f5e';
     for (let rep = -1; rep <= 1; rep++) {
@@ -234,6 +235,7 @@ function moto(el) {
     for (const it of items) {
       if (it.post) { drawPost(it.z, -1); drawPost(it.z, 1); } else drawCar(it.car);
     }
+    if(weather==='rain'){ctx.strokeStyle='#cfedff55';ctx.lineWidth=1;for(let i=0;i<42;i++){let x=(i*79+g.pos*2)%W,y=(i*41+g.pos*6)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-6,y+15);ctx.stroke();}}
     cockpit();
     // in-canvas HUD
     ctx.font = 'bold 13px system-ui'; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
