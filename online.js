@@ -50,5 +50,5 @@ const arcadeOnline = (() => {
       working=true;message='Connecting…';draw();try{if(a==='connect')await connect(true);if(a==='give'){await rpc('arcade_send_gift',args);message='Gift sent successfully.';}else await refresh();}catch(err){message=err.message;}finally{working=false;draw();}}
     el.addEventListener('click',click);draw();if(ready&&session){working=true;draw();refresh().catch(e=>{message=e.message;}).finally(()=>{working=false;draw();});}return()=>{active=false;el.removeEventListener('click',click);};
   }
-  return {render,ready};
+  return {render,ready,rankRpc:rpc};
 })();

@@ -23,6 +23,7 @@ store.save();
 
 const best = g => store.d.best[g] || 0;
 function submit(g, v, lower = false) {
+  if(g==='chess') arcadeRanks.increment(g,1,v); else arcadeRanks.record(g,v);
   const b = store.d.best[g];
   if (!b || (lower ? v < b : v > b)) { store.d.best[g] = v; store.save(); return true; }
   return false;
@@ -128,21 +129,23 @@ function show(view) {
   document.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.nav===view)));
   backBtn.hidden = view === 'menu';
   if (view === 'menu') { titleEl.textContent = 'Pocket Arcade'; renderMenu(); }
+  else if (view === 'ranks') { titleEl.textContent = 'Leaderboards'; cleanup = arcadeRanks.render(app); }
   else if (view === 'online') { titleEl.textContent = 'Online'; cleanup = arcadeOnline.render(app); }
   else if (view === 'shop') { titleEl.textContent = 'Item Shop'; cleanup = arcadeWallet.render(app); }
   else if (view === 'settings') { titleEl.textContent = 'Settings'; renderSettings(); }
   else {
     const g = GAMES.find(x => x.id === view);
     titleEl.textContent = g.icon + ' ' + (g.title || g.name);
+    arcadeRanks.select(g.id);
     cleanup = g.fn(app);
     store.d.last = view; store.save();
   }
 }
 
 function renderMenu() {
-  const categories={All:()=>true,Adventure:g=>['pirate-practice','pirate','pirate-collection','raredive','geoguess'].includes(g.id),Racing:g=>['moto','driftmasters','mtbrider'].includes(g.id),Sports:g=>['hoops','minigolf','pong'].includes(g.id),Puzzle:g=>['chess','g2048','memory','tetris','higherlower'].includes(g.id),Arcade:g=>['snake','dino','flappy','brickbreaker','cubejump'].includes(g.id)};
+  const categories={All:()=>true,Adventure:g=>['pirate-practice','pirate','pirateCollection','raredive','geoguess'].includes(g.id),Racing:g=>['moto','driftmasters','mtbrider'].includes(g.id),Sports:g=>['hoops','minigolf','pong'].includes(g.id),Puzzle:g=>['chess','g2048','memory','tetris','higherlower','maze'].includes(g.id),Arcade:g=>['snake','dino','flappy','brickbreaker','cubejump'].includes(g.id)};
   let category='All',query='';
-  app.innerHTML=`<section class="v5-lobby"><div class="v5-banner"><div><span class="v5-kicker">SEASON 05 / NETWORK UPDATE</span><h2>YOUR ARCADE.<br>YOUR RULES.</h2><p>Explore 21 games, earn coins, collect cosmetics and play your way.</p><button class="btn v5-feature" data-feature="pirate-practice">Play Pirate Practice →</button></div><div class="v5-bannerart" aria-hidden="true">🎮<span>✦</span></div></div><div class="v5-quick"><button data-feature="shop"><span>◈</span><b>Item Shop</b><small>Spend your coins</small></button><button data-feature="online"><span>◎</span><b>Online hub</b><small>Profiles & gifts</small></button><button data-feature="settings"><span>♫</span><b>Music & settings</b><small>Make it yours</small></button></div><div class="v5-libraryhead"><div><small>PLAY YOUR WAY</small><h2>Game library</h2></div><input id="game-search" type="search" placeholder="Search games" aria-label="Search games"></div><div class="v5-filters">${Object.keys(categories).map(c=>`<button data-filter="${c}" aria-pressed="${c==='All'}">${c}</button>`).join('')}</div><div class="menu" id="game-grid"></div><p class="hint">Free to play · Local progress and coins · No real purchases</p></section>`;
+  app.innerHTML=`<section class="v5-lobby"><div class="v5-banner"><div><span class="v5-kicker">SEASON 06 / LEADERBOARDS</span><h2>YOUR ARCADE.<br>YOUR RULES.</h2><p>Explore 22 games, earn coins, collect cosmetics and play your way.</p><button class="btn v5-feature" data-feature="pirate-practice">Play Pirate Practice →</button></div><div class="v5-bannerart" aria-hidden="true">🎮<span>✦</span></div></div><div class="v5-quick"><button data-feature="shop"><span>◈</span><b>Item Shop</b><small>Spend your coins</small></button><button data-feature="online"><span>◎</span><b>Online hub</b><small>Profiles & gifts</small></button><button data-feature="settings"><span>♫</span><b>Music & settings</b><small>Make it yours</small></button></div><div class="v5-libraryhead"><div><small>PLAY YOUR WAY</small><h2>Game library</h2></div><input id="game-search" type="search" placeholder="Search games" aria-label="Search games"></div><div class="v5-filters">${Object.keys(categories).map(c=>`<button data-filter="${c}" aria-pressed="${c==='All'}">${c}</button>`).join('')}</div><div class="menu" id="game-grid"></div><p class="hint">Free to play · Local progress and coins · No real purchases</p></section>`;
   const grid=app.querySelector('#game-grid');
   function draw(){const list=GAMES.filter(g=>categories[category](g)&&(g.name+' '+g.desc).toLowerCase().includes(query));grid.innerHTML=list.map((g,i)=>{const b=best(g.id);return `<button class="gcard" data-id="${g.id}" style="--h:${(i*47+220)%360}"><span class="ico">${g.icon}</span><b>${g.name}</b><small>${b?(g.label||'Best')+': '+g.fmt(b):g.desc}</small><span class="v5-play">PLAY →</span></button>`;}).join('')||'<p>No games match your search.</p>';}
   grid.addEventListener('click',e=>{const c=e.target.closest('.gcard');if(c)show(c.dataset.id);});
@@ -176,7 +179,7 @@ function renderSettings() {
   const wipe = app.querySelector('#wipe'); let armed = false;
   wipe.addEventListener('click', () => {
     if (!armed) { armed = true; wipe.textContent = 'Click again to confirm'; return; }
-    store.d.best = {}; store.d.saves = {}; const received=arcadeWallet.state().onlineGifts; delete store.d.wallet; if(received)arcadeWallet.state().onlineGifts=received; if(s.theme.startsWith('shop-'))s.theme='purple';s.accent='';store.save();applyTheme();arcadeWallet.update(); wipe.textContent = 'Done ✓'; armed = false;
+    store.d.best = {}; store.d.saves = {}; delete store.d.ranks; const received=arcadeWallet.state().onlineGifts; delete store.d.wallet; if(received)arcadeWallet.state().onlineGifts=received; if(s.theme.startsWith('shop-'))s.theme='purple';s.accent='';store.save();applyTheme();arcadeWallet.update(); wipe.textContent = 'Done ✓'; armed = false;
   });
 }
 
@@ -463,7 +466,7 @@ function pong(el) {
   }
   function point(playerScored) {
     if (playerScored) { ps++; sfx.score(); serve(1); } else { as++; sfx.hit(); serve(-1); }
-    if (ps >= WIN) { over = true; msg = 'You win!'; arcadeWallet.complete('pong'); store.d.best.pong = best('pong') + 1; store.save(); sfx.win(); }
+    if (ps >= WIN) { over = true; msg = 'You win!'; arcadeWallet.complete('pong'); store.d.best.pong = best('pong') + 1; arcadeRanks.increment('pong',1,store.d.best.pong); store.save(); sfx.win(); }
     else if (as >= WIN) { over = true; msg = 'CPU wins'; sfx.over(); }
     hud();
   }
