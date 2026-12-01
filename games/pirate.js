@@ -205,8 +205,8 @@ function pirate(el) {
     scareEl.className = 'scare';
     scareEl.innerHTML = `<div class="scare-inner">
       <div class="scare-icons"><span class="scare-key">🔑</span><canvas class="scare-jup" width="90" height="90"></canvas></div>
-      <h1 class="scare-title" data-text="COSMIC DISCOVERY">COSMIC DISCOVERY</h1>
-      <p class="scare-sub">You found Jupiter!</p>
+      <h1 class="scare-title" data-text="KIES KIES KIES">THE KIES ARE COMING</h1>
+      <p class="scare-sub">2011 JUPITER INCIDENT</p>
       <small class="scare-x">click to look away</small></div>`;
     document.body.appendChild(scareEl);
     drawJupiter(scareEl.querySelector('canvas'));
