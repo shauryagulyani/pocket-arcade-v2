@@ -13,8 +13,10 @@
     <div class="wallet-head"><button id="wallet-balance" title="Open item shop">◉ 0</button><small id="wallet-title" hidden></small></div>
     <button id="gear" title="Settings">⚙</button>
   </header>
+  <nav class="v5-nav" aria-label="Main navigation"><button data-nav="menu">Play</button><button data-nav="shop">Shop & locker</button><button data-nav="online">Online</button><button data-nav="settings">Settings</button></nav>
   <main id="app"></main>
-  <footer>Pocket Arcade · Free browser games · Scores saved on this device</footer>
+  <aside id="music-dock" class="v5-music" hidden><div><b>♫ Spotify</b><span></span><button id="music-toggle">Minimise</button><button id="music-stop">Close</button></div><div id="music-frame"></div></aside>
+  <footer>POCKET ARCADE / V5 · FREE TO PLAY · LOCAL GAME SAVES</footer>
   <script src="games/registry.js"></script>
   <!-- one line per game: -->
   <script src="games/moto.js"></script>
@@ -33,6 +35,9 @@
   <script src="games/chess.js"></script>
   <script src="games/pirate-practice.js"></script>
   <script src="games/item-shop.js"></script>
+  <script src="online-config.js"></script>
+  <script src="online.js"></script>
+  <script src="music.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
