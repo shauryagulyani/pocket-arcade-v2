@@ -57,7 +57,7 @@ function pirate(el) {
     {id: 'loading', name: 'Weekly Loading Screen',       icon: '🖼️',  odds: 272,     boost: 1,   col: '#7fe0d0'},
     {id: 'gizmo',   name: 'Gizmo (any)',                 icon: '🔧',  odds: 127,     boost: 1,   col: '#9fb0d8'},
   ];
-  const SECRET_ODDS = 666;
+  const SECRET_ODDS = 50000;
   const S = Object.assign({opens: 0, since: 0, counts: {}, hours: false, kies: 0}, store.d.saves.pirate);
   S.counts = S.counts || {};
   store.d.saves.pirate = S;
@@ -205,8 +205,8 @@ function pirate(el) {
     scareEl.className = 'scare';
     scareEl.innerHTML = `<div class="scare-inner">
       <div class="scare-icons"><span class="scare-key">🔑</span><canvas class="scare-jup" width="90" height="90"></canvas></div>
-      <h1 class="scare-title" data-text="COSMIC DISCOVERY">COSMIC DISCOVERY</h1>
-      <p class="scare-sub">You found Jupiter!</p>
+      <h1 class="scare-title" data-text="KIES KIES KIES">THE KIES ARE COMING</h1>
+      <p class="scare-sub">JUPITER 2011 INCIDENT</p>
       <small class="scare-x">click to look away</small></div>`;
     document.body.appendChild(scareEl);
     drawJupiter(scareEl.querySelector('canvas'));
