@@ -253,5 +253,5 @@ function pirate(el) {
   };
 }
 
-registerGame({id:'pirate', name:'Pirate Token Grind', title:'Pirate Token Grind', icon:'🏴‍☠️', desc:'Chest RNG', label:'Opened', order:3,
+registerGame({id:'pirate', name:'Pirate  Grind', title:'Pirate  Grind', icon:'🏴‍☠️', desc:'Chest RNG', label:'Opened', order:3,
   fmt:v => v.toLocaleString() + ' chests', fn: pirate});
