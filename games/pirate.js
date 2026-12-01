@@ -57,7 +57,7 @@ function pirate(el) {
     {id: 'loading', name: 'Weekly Loading Screen',       icon: '🖼️',  odds: 272,     boost: 1,   col: '#7fe0d0'},
     {id: 'gizmo',   name: 'Gizmo (any)',                 icon: '🔧',  odds: 127,     boost: 1,   col: '#9fb0d8'},
   ];
-  const SECRET_ODDS = 666;
+  const SECRET_ODDS = 20000;
   const S = Object.assign({opens: 0, since: 0, counts: {}, hours: false, kies: 0}, store.d.saves.pirate);
   S.counts = S.counts || {};
   store.d.saves.pirate = S;
