@@ -18,7 +18,7 @@ declare current_week date := date_trunc('week',now() at time zone 'UTC')::date;
         bucket date; lower_better boolean; uid uuid := auth.uid();
 begin
   if uid is null then raise exception 'Sign in required'; end if;
-  if game_id is null or game_id not in ('moto','hoops','pirate','minigolf','dino','brickbreaker','pirateCollection','raredive','geoguess','higherlower','driftmasters','mtbrider','cubejump','chess','pirate-practice','snake','tetris','flappy','pong','g2048','memory','maze') then raise exception 'Unknown game'; end if;
+  if game_id is null or game_id not in ('moto','hoops','pirate','minigolf','dino','brickbreaker','pirateCollection','raredive','geoguess','higherlower','driftmasters','mtbrider','cubejump','chess','pirate-practice','snake','tetris','flappy','pong','g2048','memory','maze','parkingmaster') then raise exception 'Unknown game'; end if;
   if period is null or period not in ('weekly','all') then raise exception 'Unknown period'; end if;
   if period='weekly' and week_start is distinct from current_week then raise exception 'Week changed. Refresh the scoreboard.'; end if;
   bucket := case when period='weekly' then current_week else date '1970-01-01' end;
