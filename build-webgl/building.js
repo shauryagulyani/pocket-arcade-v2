@@ -1,0 +1,205 @@
+export const TILE_SIZE = 4;
+export const LEVEL_HEIGHT = 3;
+export const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+export const PIECES = ['Wall', 'Floor', 'Ramp', 'Cone'];
+export const MATERIALS = ['Wood', 'Brick', 'Metal'];
+export const BUILD_COST = 10;
+const ONLINE_LIMIT = 240;
+const PRACTICE_LIMIT = 600;
+const MAX_LEVEL = 11;
+const GRID = 14;
+const THICKNESS = [0, 1, .16, .19, .14];
+const clamp = (n, low, high) => Math.min(Math.max(n, low), high);
+export const gridSize = tile => tile.k === 1 ? 3 : tile.k === 3 ? 1 : 2;
+export const removed = (tile, index) => Boolean((tile.mask || 0) & (1 << index));
+
+export function wallEdge(tile) {
+  const [dx, dy] = DIRS[tile.r];
+  return { dx, dy, x: (tile.x + .5) * TILE_SIZE + 2 * dx, y: (tile.y + .5) * TILE_SIZE + 2 * dy };
+}
+
+export function pieceSlot(tile) {
+  if (tile.k !== 1) return `surface/${tile.l}/${tile.x}/${tile.y}`;
+  const { dx, x, y } = wallEdge(tile);
+  return `wall/${tile.l}/${dx ? 'x' : 'y'}/${x}/${y}`;
+}
+
+export function sections(tile, includeRemoved = false, split = false) {
+  const { dx, dy, x: edgeX, y: edgeY } = wallEdge(tile);
+  const level = tile.l * LEVEL_HEIGHT;
+  const cx = (tile.x + .5) * TILE_SIZE, cy = (tile.y + .5) * TILE_SIZE;
+  const count = (tile.k === 2 && !tile.mask && !split) ? 1 : gridSize(tile);
+  const width = TILE_SIZE / count;
+  const result = [];
+  for (let row = 0; row < count; row++) {
+    for (let col = 0; col < count; col++) {
+      const index = row * count + col;
+      if (!includeRemoved && removed(tile, index)) continue;
+      const u = (col + .5) * width - 2;
+      const box = { index, dx, dy, cx, cy, k: tile.k, base: level,
+        x: cx + u, y: cy - 2 + (row + .5) * width, halfX: width / 2, halfY: width / 2 };
+      if (tile.k === 1) {
+        box.x = edgeX + dy * u;
+        box.y = edgeY - dx * u;
+        box.halfX = dx ? .105 : width / 2;
+        box.halfY = dy ? .105 : width / 2;
+        box.base += LEVEL_HEIGHT - row - 1;
+      }
+      result.push(box);
+    }
+  }
+  return result;
+}
+
+export function topAt(box, x, y) {
+  switch (box.k) {
+    case 1: return box.base + 1;
+    case 2: return box.base + .018;
+    case 3: {
+      const along = (x - box.cx) * box.dx + (y - box.cy) * box.dy;
+      return box.base + LEVEL_HEIGHT * clamp(.5 + along / TILE_SIZE, 0, 1);
+    }
+    default: {
+      const edge = Math.max(Math.abs(x - box.cx), Math.abs(y - box.cy));
+      return box.base + 1.26 * clamp(1 - edge / 2, 0, 1);
+    }
+  }
+}
+
+export const thickness = box => THICKNESS[box.k];
+
+export function isSlope(box) {
+  return box.k === 3 || box.k === 4;
+}
+
+export function placementTarget(player, look, selection) {
+  const aim = (Math.round(look.yaw / (Math.PI / 2)) % 4 + 4) % 4;
+  const forwardX = Math.sin(look.yaw), forwardY = Math.cos(look.yaw);
+  const distance = clamp((selection.k === 1 ? 3.42 : 4.15) - (look.pitch - .20) * 3.1, 2.45, 5.8);
+  const x = player.x + forwardX * distance + forwardY * .78;
+  const y = player.y + forwardY * distance - forwardX * .78;
+  const rise = -Math.tan(look.pitch) * distance;
+  const lift = rise > .86 ? 1 : rise < -2.55 ? -1 : 0;
+  return {
+    k: selection.k, r: (aim + selection.rotation) % 4, material: selection.material, owner: 0,
+    x: clamp(Math.floor(x / TILE_SIZE), 0, GRID - 1),
+    y: clamp(Math.floor(y / TILE_SIZE), 0, GRID - 1),
+    l: clamp(Math.floor((player.h + .37) / LEVEL_HEIGHT) + lift, 0, MAX_LEVEL)
+  };
+}
+
+function contactPoints(tile) {
+  const points = new Set();
+  const add = (x, y, l) => points.add(`${x},${y},${l}`);
+  const cx = 4 * tile.x + 2, cy = 4 * tile.y + 2;
+  const [dx, dy] = DIRS[tile.r];
+  if (tile.k === 1) {
+    const edge = wallEdge(tile);
+    for (const [i, offset] of [-2, 0, 2].entries()) {
+      const x = edge.x + dy * offset, y = edge.y - dx * offset;
+      if (!removed(tile, i + 6)) add(x, y, tile.l);
+      if (!removed(tile, i)) add(x, y, tile.l + 1);
+    }
+  } else if (tile.k === 3) {
+    for (const offset of [-2, 0, 2]) {
+      add(cx - 2 * dx + offset * dy, cy - 2 * dy - offset * dx, tile.l);
+      add(cx + 2 * dx + offset * dy, cy + 2 * dy - offset * dx, tile.l + 1);
+    }
+  } else {
+    for (const box of sections(tile, false, true)) {
+      for (const offsetX of [-1, 1]) {
+        for (const offsetY of [-1, 1]) add(box.x + offsetX, box.y + offsetY, tile.l);
+      }
+    }
+  }
+  return points;
+}
+
+function isConnected(tile) {
+  const width = gridSize(tile), count = width ** 2;
+  const start = Array.from({ length: count }, (_, i) => i).find(i => !removed(tile, i));
+  if (start === undefined) return false;
+  const reached = new Set([start]);
+  for (const index of reached) {
+    for (const other of [index - 1, index + 1, index - width, index + width]) {
+      if (other >= 0 && other < count && !removed(tile, other) &&
+          (Math.floor(index / width) === Math.floor(other / width) || index % width === other % width)) {
+        reached.add(other);
+      }
+    }
+  }
+  return reached.size === sections(tile, false, true).length;
+}
+
+function supportNetwork(tiles) {
+  const ports = new Map();
+  const reached = new Set();
+  const links = tiles.map(tile => contactPoints(tile));
+  for (const [i, tile] of tiles.entries()) {
+    if (tile.l === 0) reached.add(i);
+    for (const point of links[i]) {
+      if (!ports.has(point)) ports.set(point, []);
+      ports.get(point).push(i);
+    }
+  }
+  const connected = new Set();
+  for (const i of reached) {
+    for (const point of links[i]) {
+      if (connected.has(point)) continue;
+      connected.add(point);
+      for (const neighbor of ports.get(point)) reached.add(neighbor);
+    }
+  }
+  return { count: reached.size, connected };
+}
+
+export function createBuilding(physics) {
+  let previous = null, occupied, support;
+  function sync(tiles) {
+    if (tiles === previous) return;
+    previous = tiles;
+    occupied = new Set(tiles.map(pieceSlot));
+    support = null;
+  }
+
+  function check(state, tile) {
+    sync(state.tiles);
+    if (state.tiles.length >= (state.match?.mode === 'online' ? ONLINE_LIMIT : PRACTICE_LIMIT)) return 'Structure limit reached';
+    if (state.match && state.match.mode !== 'free' && state.p[tile.owner].materials[tile.material] < BUILD_COST) {
+      return 'Need ' + BUILD_COST + ' ' + MATERIALS[tile.material].toLowerCase();
+    }
+    if (occupied.has(pieceSlot(tile))) return 'Space already occupied';
+    if (tile.l > 0) {
+      support ??= supportNetwork(state.tiles);
+      if (![...contactPoints(tile)].some(point => support.connected.has(point))) return 'Needs connected support';
+    }
+    if (!physics.permitsPlacement(state, tile)) return 'Player in the way';
+    return '';
+  }
+
+  function place(state, tile) {
+    const reason = check(state, tile);
+    if (reason) return reason;
+    if (state.match && state.match.mode !== 'free') state.p[tile.owner].materials[tile.material] -= BUILD_COST;
+    state.tiles = [...state.tiles, { ...tile, placedAt: state.time }];
+    return '';
+  }
+
+  function edit(state, original, mask) {
+    const index = state.tiles.indexOf(original);
+    if (index < 0) return 'Structure is gone';
+    if (!Number.isInteger(mask) || mask < 0 || mask >= 1 << gridSize(original) ** 2 || original.k === 3) return 'Invalid edit pattern';
+    if ((original.mask || 0) === mask) return '';
+    const changed = { ...original, mask };
+    if (!isConnected(changed)) return 'Leave one connected shape';
+    if (!physics.permitsPlacement(state, changed)) return 'Player in the way';
+    const updated = state.tiles.slice();
+    updated[index] = changed;
+    const next = supportNetwork(updated);
+    if (next.count < supportNetwork(state.tiles).count) return 'This edit would remove support';
+    state.tiles = updated;
+    return '';
+  }
+
+  return { check, place, edit };
+}

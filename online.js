@@ -9,11 +9,26 @@ const arcadeOnline = (() => {
   try { session=JSON.parse(localStorage.getItem(storageKey)||'null'); } catch(_){}
   let pending=null;
   function saveSession(s){session=s; if(s)localStorage.setItem(storageKey,JSON.stringify(s));else localStorage.removeItem(storageKey);}
-  async function request(path,body,token){
+  function requestError(path,status,body){
+    const code=body.error_code||body.code;
+    if(path==='/auth/v1/signup'){
+      if(code==='anonymous_provider_disabled'||code==='signup_disabled')
+        return 'Online profile creation is disabled in this project. Ask the arcade owner to check Supabase Auth settings.';
+      if(code==='captcha_failed')
+        return 'This project requires a security check that Pocket Arcade cannot display yet. Ask the arcade owner to check the Supabase Auth logs.';
+      if(status===429)
+        return 'Too many profile requests. Wait before trying again.';
+    }
+    if((path==='/rest/v1/rpc/arcade_profile'||path==='/rest/v1/rpc/arcade_inbox') &&
+        (code==='PGRST202'||code==='42501'))
+      return 'The account database setup is incomplete. Ask the arcade owner to check the profile and gift functions in Supabase.';
+    return body.msg||body.message||body.error_description||'Server request failed ('+status+')';
+  }
+  async function request(path,body,token,signal){
     if(!ready)throw Error('Online mode has not been configured.');
-    const r=await fetch(base+path,{method:'POST',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});
+    const r=await fetch(base+path,{method:'POST',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body),signal});
     let d;try{d=await r.json();}catch(_){d={};}
-    if(!r.ok)throw Error(d.msg||d.message||d.error_description||'Server request failed ('+r.status+')');return d;
+    if(!r.ok)throw Error(requestError(path,r.status,d||{}));return d;
   }
   async function connect(create=false){
     if(pending)return pending;
@@ -29,7 +44,7 @@ const arcadeOnline = (() => {
       saveSession({...d,expires_at:d.expires_at||Math.floor(Date.now()/1000)+d.expires_in});return session;
     })();try{return await pending;}finally{pending=null;}
   }
-  async function rpc(name,args={}){const s=await connect();return request('/rest/v1/rpc/'+name,args,s.access_token);}
+  async function rpc(name,args={},signal){const s=await connect();return request('/rest/v1/rpc/'+name,args,s.access_token,signal);}
   function applyGifts(gifts){
     const w=arcadeWallet.state();w.onlineGifts=w.onlineGifts||{};
     let n=0;for(const g of gifts){if(w.onlineGifts[g.id])continue;
