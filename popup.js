@@ -108,6 +108,17 @@ function overlay(ctx, w, h, title, sub) {
   ctx.font = '14px system-ui'; ctx.fillText(sub, w / 2, h / 2 + 22);
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function spaceAction(ready, action) {
+  const handler = e => {
+    if (e.code !== 'Space' && e.key !== ' ') return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.target?.closest?.('input,textarea,select,[contenteditable=true]')) return;
+    if (!ready()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat) { document.activeElement?.blur?.(); action(); }
+  };
+  document.addEventListener('keydown', handler, true);
+  return () => document.removeEventListener('keydown', handler, true);
+}
 function wireRestart(el, fn) {
   const b = el.querySelector('#r');
   b.addEventListener('click', () => { b.blur(); fn(); });
@@ -135,6 +146,7 @@ function show(view) {
   else if (view === 'settings') { titleEl.textContent = 'Settings'; renderSettings(); }
   else {
     const g = GAMES.find(x => x.id === view);
+    if (!g || (store.d.settings.hiddenGames || []).includes(view)) { show("menu"); return; }
     titleEl.textContent = g.icon + ' ' + (g.title || g.name);
     arcadeRanks.select(g.id);
     cleanup = g.fn(app);
@@ -143,11 +155,12 @@ function show(view) {
 }
 
 function renderMenu() {
-  const categories={All:()=>true,Adventure:g=>['pirate-practice','pirate','pirateCollection','raredive','geoguess'].includes(g.id),Racing:g=>['moto','driftmasters','mtbrider'].includes(g.id),Sports:g=>['hoops','minigolf','pong'].includes(g.id),Puzzle:g=>['chess','g2048','memory','tetris','higherlower','maze'].includes(g.id),Arcade:g=>['snake','dino','flappy','brickbreaker','cubejump'].includes(g.id)};
+  const categories={All:()=>true,Adventure:g=>['pirate-practice','pirate','pirateCollection','raredive','geoguess'].includes(g.id),Racing:g=>['moto','driftmasters','mtbrider','parkingmaster'].includes(g.id),Sports:g=>['hoops','minigolf','pong'].includes(g.id),Puzzle:g=>['chess','g2048','memory','tetris','higherlower','maze'].includes(g.id),Arcade:g=>['snake','dino','flappy','brickbreaker','cubejump'].includes(g.id)};
   let category='All',query='';
-  app.innerHTML=`<section class="v5-lobby"><div class="v5-banner"><div><span class="v5-kicker">SEASON 06 / LEADERBOARDS</span><h2>YOUR ARCADE.<br>YOUR RULES.</h2><p>Explore 22 games, earn coins, collect cosmetics and play your way.</p><button class="btn v5-feature" data-feature="pirate-practice">Play Pirate Practice →</button></div><div class="v5-bannerart" aria-hidden="true">🎮<span>✦</span></div></div><div class="v5-quick"><button data-feature="shop"><span>◈</span><b>Item Shop</b><small>Spend your coins</small></button><button data-feature="online"><span>◎</span><b>Online hub</b><small>Profiles & gifts</small></button><button data-feature="settings"><span>♫</span><b>Music & settings</b><small>Make it yours</small></button></div><div class="v5-libraryhead"><div><small>PLAY YOUR WAY</small><h2>Game library</h2></div><input id="game-search" type="search" placeholder="Search games" aria-label="Search games"></div><div class="v5-filters">${Object.keys(categories).map(c=>`<button data-filter="${c}" aria-pressed="${c==='All'}">${c}</button>`).join('')}</div><div class="menu" id="game-grid"></div><p class="hint">Free to play · Local progress and coins · No real purchases</p></section>`;
+  app.innerHTML=`<section class="v5-lobby"><div class="v5-banner"><div><span class="v5-kicker">SEASON 06 / LEADERBOARDS</span><h2>YOUR ARCADE.<br>YOUR RULES.</h2><p>Explore ${GAMES.filter(g=>!(store.d.settings.hiddenGames||[]).includes(g.id)).length} games, earn coins, collect cosmetics and play your way.</p><button class="btn v5-feature" data-feature="pirate-practice">Play Pirate Practice →</button></div><div class="v5-bannerart" aria-hidden="true">🎮<span>✦</span></div></div><div class="v5-quick"><button data-feature="shop"><span>◈</span><b>Item Shop</b><small>Spend your coins</small></button><button data-feature="online"><span>◎</span><b>Online hub</b><small>Profiles & gifts</small></button><button data-feature="settings"><span>♫</span><b>Music & settings</b><small>Make it yours</small></button></div><div class="v5-libraryhead"><div><small>PLAY YOUR WAY</small><h2>Game library</h2></div><input id="game-search" type="search" placeholder="Search games" aria-label="Search games"></div><div class="v5-filters">${Object.keys(categories).map(c=>`<button data-filter="${c}" aria-pressed="${c==='All'}">${c}</button>`).join('')}</div><div class="menu" id="game-grid"></div><p class="hint">Free to play · Local progress and coins · No real purchases</p></section>`;
   const grid=app.querySelector('#game-grid');
-  function draw(){const list=GAMES.filter(g=>categories[category](g)&&(g.name+' '+g.desc).toLowerCase().includes(query));grid.innerHTML=list.map((g,i)=>{const b=best(g.id);return `<button class="gcard" data-id="${g.id}" style="--h:${(i*47+220)%360}"><span class="ico">${g.icon}</span><b>${g.name}</b><small>${b?(g.label||'Best')+': '+g.fmt(b):g.desc}</small><span class="v5-play">PLAY →</span></button>`;}).join('')||'<p>No games match your search.</p>';}
+  if ((store.d.settings.hiddenGames||[]).includes('pirate-practice') || !GAMES.some(g=>g.id==='pirate-practice')) app.querySelector('[data-feature="pirate-practice"]').hidden=true;
+  function draw(){const list=GAMES.filter(g=>!(store.d.settings.hiddenGames||[]).includes(g.id)).filter(g=>categories[category](g)&&(g.name+' '+g.desc).toLowerCase().includes(query));grid.innerHTML=list.map((g,i)=>{const b=best(g.id);return `<button class="gcard" data-id="${g.id}" style="--h:${(i*47+220)%360}"><span class="ico">${g.icon}</span><b>${g.name}</b><small>${b?(g.label||'Best')+': '+g.fmt(b):g.desc}</small><span class="v5-play">PLAY →</span></button>`;}).join('')||'<p>No games match your search.</p>';}
   grid.addEventListener('click',e=>{const c=e.target.closest('.gcard');if(c)show(c.dataset.id);});
   app.querySelectorAll('[data-feature]').forEach(b=>b.onclick=()=>show(b.dataset.feature));
   app.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{category=b.dataset.filter;app.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();});
@@ -166,6 +179,10 @@ function renderSettings() {
       <button class="btn small" id="accReset">Use theme colour</button></div>
     <h3>Sound</h3>
     <label class="line"><input type="checkbox" id="snd" ${s.sound ? 'checked' : ''}> Sound effects</label>
+    <h3>Manage games</h3>
+    <p class="hint">Uncheck games to hide them from Play. Your scores and saves stay intact.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px">${GAMES.map(g=>`<label class="line"><input type="checkbox" data-visible-game="${g.id}" ${!(s.hiddenGames||[]).includes(g.id)?'checked':''}> ${g.icon} ${g.name}</label>`).join('')}</div>
+    <button class="btn small" id="restore-games">Show all games</button>
     <h3>Data</h3>
     <button class="btn small danger" id="wipe">Reset scores &amp; saved games</button>
   </section>`;
@@ -175,6 +192,8 @@ function renderSettings() {
   app.querySelector('#acc').addEventListener('input', e => { s.accent = e.target.value; delete arcadeWallet.state().equipped.Accent; store.save(); applyTheme(); });
   app.querySelector('#accReset').addEventListener('click', () => { s.accent = ''; delete arcadeWallet.state().equipped.Accent; store.save(); applyTheme(); renderSettings(); });
   app.querySelector('#snd').addEventListener('change', e => { s.sound = e.target.checked; store.save(); if (s.sound) sfx.score(); });
+  app.querySelectorAll('[data-visible-game]').forEach(b=>b.onchange=()=>{const hidden=new Set(s.hiddenGames||[]); if(b.checked)hidden.delete(b.dataset.visibleGame);else hidden.add(b.dataset.visibleGame);s.hiddenGames=[...hidden];store.save();});
+  app.querySelector('#restore-games').onclick=()=>{s.hiddenGames=[];store.save();renderSettings();};
   arcadeMusic.settings(app);
   const wipe = app.querySelector('#wipe'); let armed = false;
   wipe.addEventListener('click', () => {
@@ -586,10 +605,11 @@ function g2048(el) {
       `<div class="tile${v > 2048 ? ' big' : ''}" data-v="${v}">${v || ''}</div>`).join('');
     submit('g2048', score);
     $s.textContent = score; $b.textContent = best('g2048');
-    if (canMove()) store.d.saves.g2048 = {grid, score, rewardedTile}; else { delete store.d.saves.g2048; $s.textContent = score + ' · game over'; }
+    if (canMove()) store.d.saves.g2048 = {grid, score, rewardedTile}; else { delete store.d.saves.g2048; $s.textContent = score + ' · game over · Space to retry'; }
     store.save();
   }
   const off = onKeys(e => {
+    if(e.key===' ' && !canMove() && !e.repeat){e.preventDefault();reset();return;}
     const d = {ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down'}[e.key];
     if (!d) return;
     e.preventDefault(); move(d);
@@ -608,7 +628,7 @@ function memory(el) {
     <div class="hud"><span>Moves <b id="m">0</b></span><span>Best <b id="b">–</b></span>
     <button class="btn" id="r">Shuffle</button></div>
     <div class="cards"></div>
-    <p class="hint">Find all 8 pairs in as few moves as you can</p>`;
+    <p class="hint">Find all 8 pairs in as few moves as you can · Space to shuffle after completion</p>`;
   const wrap = el.querySelector('.cards');
   const $m = el.querySelector('#m'), $b = el.querySelector('#b');
   const icons = ['🍎', '🚀', '🐙', '🎸', '🌵', '🦊', '🍕', '⚡'];
@@ -641,7 +661,8 @@ function memory(el) {
   });
   wireRestart(el, reset);
   reset();
-  return () => clearTimeout(timeout);
+  const offSpace=spaceAction(()=>matched===8,reset);
+  return () => {offSpace();clearTimeout(timeout);};
 }
 
 // ---------- built-in games (the bigger ones live in games/) ----------
