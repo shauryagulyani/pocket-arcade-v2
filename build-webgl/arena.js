@@ -11,7 +11,7 @@ import { createShowcase } from './showcase.js';
 import { SKINS, TOOLS } from './settings.js';
 
 import { createConstructionModels } from './structures.js';
-import { LEVEL_HEIGHT, pieceSlot } from './building.js';
+import { LEVEL_HEIGHT, pieceSlot } from './building.js?v=8.2';
 
 function disposeMesh(object) {
   object.removeFromParent();

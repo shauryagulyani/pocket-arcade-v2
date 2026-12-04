@@ -1,12 +1,12 @@
-import { createArena } from './arena.js';
+import { createArena } from './arena.js?v=8.2';
 import { DEFAULT_PITCH, limitPitch } from './camera.js';
-import { createPhysics } from './physics.js?v=8.1';
-import { createBuilding, gridSize, MATERIALS, PIECES, pieceSlot, placementTarget } from './building.js?v=8.1';
+import { createPhysics } from './physics.js?v=8.2';
+import { createBuilding, gridSize, MATERIALS, PIECES, pieceSlot, placementTarget } from './building.js?v=8.2';
 import { createBuildAudio } from './build-audio.js';
-import { createRound, harvestLabel, SCORE_LIMIT, tickRound, useSelected } from './arcade.js?v=8.1';
+import { createRound, harvestLabel, SCORE_LIMIT, tickRound, useSelected } from './arcade.js?v=8.2';
 import { ITEMS } from './items.js';
 import { arcadeHud, playlist, lobbyMarkup } from './arcade-ui.js';
-import { createOnlineMatch, encodeControls } from './online-match.js?v=8.1';
+import { createOnlineMatch, encodeControls } from './online-match.js?v=8.2';
 import { mountRoom } from './online-room.js';
 import { ARENAS, starterArena } from './arenas.js';
 import { createPad, padName, readPad } from './controller.js';
@@ -126,7 +126,7 @@ export function mountPractice(root, engine, initialMode = 'free') {
   const inventory = root.querySelector('[data-inventory]');
   const inventoryMaterials = root.querySelector('[data-inventory-materials]');
   let playlistMode = 'free', seat = 0, onlineSlot = 2, onlineRound = -1;
-  let inRoom = false, placementKey = '';
+  let inRoom = false, placementKey = '', placementCommand;
   let state = createRound(engine, playlistMode, difficulty.value, starterArena(prefs.arena,showcase));
   const physics = createPhysics();
   const building = createBuilding(physics);
@@ -465,16 +465,30 @@ export function mountPractice(root, engine, initialMode = 'free') {
     if(inputLayout)pad.vibration(editing?.13:.18);
   }
 
+  const placementState = () => (playlistMode === 'online' && net.placementState()) || state;
+
   function preview() {
-    return { ...placementTarget(state.p[seat],look,selection,state.tiles),owner:seat };
+    const { p, tiles } = placementState();
+    const aim = playlistMode === 'online' ? controls() : look;
+    return { ...placementTarget(p[seat],aim,selection,tiles),owner:seat };
+  }
+
+  function checkPlacement(tile) {
+    return building.check(placementState(), tile);
   }
 
   function place(tile = preview()) {
     if (playlistMode === 'online') {
-      const reason = building.check(state, { ...tile, owner: seat });
+      const reason = checkPlacement(tile);
       const key = pieceSlot(tile) + ':' + tile.k + ':' + tile.r + ':' + tile.material;
       if (reason) return reason;
-      if (placementKey !== key && net.command('place', selection, controls())) placementKey = key;
+      if (placementKey !== key) {
+        const command = net.command('place', { ...selection, cell: [tile.x, tile.y, tile.l] }, controls());
+        if (command) {
+          placementCommand = command;
+          placementKey = key;
+        }
+      }
       return '';
     }
     const reason = building.place(state, tile);
@@ -623,6 +637,13 @@ export function mountPractice(root, engine, initialMode = 'free') {
       if (source === seat && kind === 'miss') say('Move closer and face a resource');
       if (source === seat && kind === 'edit') say('Edit confirmed');
       if (source === seat && kind === 'blockedEdit') say('Edit was blocked');
+      if (kind === 'blockedBuild') {
+        if (source === seat && placementKey && event.command === placementCommand) {
+          placementKey = '';
+          say(event.reason, .55);
+        }
+        continue;
+      }
       if (kind === 'tag') {
         say(source === seat ? 'Paint tag +1' : 'You were tagged', .85);
         if(inputLayout)pad.vibration(source===seat?.19:.35);
@@ -722,10 +743,10 @@ export function mountPractice(root, engine, initialMode = 'free') {
     if (remote && !room.healthy() && state.match.phase !== 'result') label(netBrief, 'Waiting for connection');
     const active = mode === 'build' && state.match.phase !== 'result';
     const target = active && !edit ? preview() : null;
-    let reason = target ? building.check(state, target) : '';
+    let reason = target ? checkPlacement(target) : '';
     if (target && held && !reason && canAct()) {
       place(target);
-      reason = building.check(state, target);
+      reason = checkPlacement(target);
     }
     arena.draw(state, look, dt, { target, valid: !reason, building: active, edit, seat });
     if (edit && stroke && (locked()||stroke.controller)) paintEdit(null);

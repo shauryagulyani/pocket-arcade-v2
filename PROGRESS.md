@@ -1,5 +1,17 @@
 # Build Battle 3D · WebGL rebuild
 
+## Stage 8.2 · Structure placement and collision
+
+Stage 8.1 showed “Space already occupied” for a ramp over a floor. Placement, rendering and room editing shared one slot for floors, ramps and cones. The floor’s shallow lip could also prevent players from reaching the ramp surface and falsely trigger crouch at the seam.
+
+- Floors, ramps, cones and wall edges now have independent placement and edit identities. Floor-and-ramp and floor-and-cone combinations work in the same cell. Duplicate pieces, shared wall edges, unsupported builds and intersecting ramp/cone geometry are still rejected. An edited cone can share a cell when its retained panels clear the ramp.
+- Placement follows the connected ramp crest, keeps the launch level during a jump and validates the rotated geometry. The room host checks that an in-flight placement still resolves to the cell the player previewed.
+- Movement follows the floor lip and connects matched parallel slopes. Crouch still activates under low clearance, and ramp sides and undersides retain collision.
+- Run the automated placement suite with `node --test tests/build-placement.test.mjs` on Node.js 22 or newer. It covers paired pieces in both orders, rotation, all twelve supported levels, wall corner movement, jump building and host validation.
+- Chrome and Edge rechecked editing, camera, keyboard movement and all library entries. Mouse and simulated Xbox both built a ramp over a floor and traversed the result. A two-profile test with local PostgreSQL and simulated Supabase transport replicated a shared floor/ramp cell and continuous ramp building. Hosted matches and physical controllers remain untested.
+- Kept the item-shop script loaded once, before the arcade boots. The latest Pages commit had added a second copy of the same script.
+- Local preview is [http://localhost:8021/pocket-arcade-v2/](http://localhost:8021/pocket-arcade-v2/), with the production backend disabled. The hotfix starts from the current Pages source, `stage-8.1-ramp-hotfix`.
+
 ## Stage 8.1 · Ramp collision hotfix
 
 The Stage 8 release stopped a climber just short of a connected ramp because the movement solver only recognised ramp-to-floor connections. At the same time, continuous placement could snap a ramp ahead onto the lower storey while the player was still climbing. The shared placement calculation now connects same-direction ramps at the preceding ramp’s crest, and the collision solver follows connected ramp and floor surfaces uphill and downhill. Side, underside, body-overlap and camera tests still use the physical ramp surface.

@@ -1,5 +1,5 @@
 import { ARENA_SIZE } from './world.js';
-import { sections, isSlope, thickness, topAt, TILE_SIZE, LEVEL_HEIGHT } from './building.js';
+import { sections, isSlope, thickness, topAt, TILE_SIZE, LEVEL_HEIGHT } from './building.js?v=8.2';
 
 export const WALK_SPEED = 4.4;
 export const SPRINT_SPEED = 7.6;
@@ -10,6 +10,7 @@ const CROUCHING = 1.53;
 const GRAVITY = 21;
 const JUMP_SPEED = 8;
 const EPSILON = .002;
+const FLOOR_LIP = .018;
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 const ease = (current, target, rate, dt) => current + (target - current) * (1 - Math.exp(-rate * dt));
 
@@ -38,6 +39,12 @@ function intersects(box, x, y, feet, height, radius, rampVolume = false) {
   }
   const top = topAt(box, x, y);
   return feet < top - EPSILON && feet + height > top - thickness(box) + EPSILON;
+}
+
+function parallelSeam(ramp, other) {
+  if (other.k !== 3 || other.dx !== ramp.dx || other.dy !== ramp.dy || other.base !== ramp.base) return false;
+  const dx = other.cx - ramp.cx, dy = other.cy - ramp.cy;
+  return dx * ramp.dx + dy * ramp.dy === 0 && Math.abs(dx * ramp.dy - dy * ramp.dx) === TILE_SIZE;
 }
 
 function leadsTo(ramp, floor) {
@@ -93,8 +100,11 @@ export function createPhysics() {
     p.jumpBuffer = Math.max(0, (p.jumpBuffer || 0) - dt);
     p.grace = p.ground ? .085 : Math.max(0, (p.grace || 0) - dt);
     p.landing = Math.max(0, (p.landing || 0) - dt);
-    const supportsAt = (x, y, feet) => nearby.find(box => box.k === 3 && overlaps(box, x, y, EPSILON) &&
-      Math.abs(topAt(box, x, y) - feet) <= EPSILON);
+    const supportsAt = (x, y, feet) => nearby.find(box => {
+      if (box.k !== 3 || !overlaps(box, x, y, EPSILON)) return false;
+      const rise = feet - topAt(box, x, y);
+      return rise >= -EPSILON && rise <= FLOOR_LIP + EPSILON;
+    });
     function blocksBody(box, x, y, feet, height, supportingRamp, groundedRamp = supportingRamp) {
       if (box === supportingRamp || box === groundedRamp) return false;
       // Let the body reach the low edge before its centre steps onto the slope.
@@ -102,12 +112,13 @@ export function createPhysics() {
           (x - box.cx) * box.dx + (y - box.cy) * box.dy <= -TILE_SIZE / 2 + EPSILON) return false;
       if (supportingRamp && leadsTo(supportingRamp, box) &&
           supportingRamp.base + LEVEL_HEIGHT - feet < BODY_RADIUS * LEVEL_HEIGHT / TILE_SIZE + .06) return false;
-      if (supportingRamp && box.k === 3 && leadsTo(box, supportingRamp)) return false;
+      if (supportingRamp && (parallelSeam(supportingRamp, box) || box.k === 3 && leadsTo(box, supportingRamp))) return false;
       return intersects(box, x, y, feet, height, BODY_RADIUS, box.k === 3);
     }
     const support = supportsAt(p.x, p.y, p.h);
-    const canStand = !nearby.some(box => blocksBody(box, p.x, p.y, p.h, STANDING, support));
-    p.crouched = has('crouch') || !canStand;
+    const blockedAt = height => nearby.some(box => blocksBody(box, p.x, p.y, p.h, height, support));
+    // Body contact with a side or seam is not overhead clearance.
+    p.crouched = has('crouch') || (blockedAt(STANDING) && !blockedAt(CROUCHING));
     p.sprinting = !p.crouched && has('shift') && input > 0;
     const height = p.crouched ? CROUCHING : STANDING;
     const speed = speedScale * (p.crouched ? CROUCH_SPEED : p.sprinting ? SPRINT_SPEED : WALK_SPEED) / Math.max(1,input);
@@ -115,6 +126,7 @@ export function createPhysics() {
     p.vx = ease(p.vx || 0, (sine * forward + cosine * right) * speed, response, dt);
     p.vy = ease(p.vy || 0, (cosine * forward - sine * right) * speed, response, dt);
     if (!input && Math.hypot(p.vx, p.vy) < .025) p.vx = p.vy = 0;
+    if (p.ground) p.buildGround = p.h;
     if (p.jumpBuffer > 0 && p.grace > 0 && !p.crouched) {
       p.v = JUMP_SPEED;
       p.ground = false;
@@ -179,6 +191,7 @@ export function createPhysics() {
         p.h = floor;
         p.v = 0;
         p.ground = true;
+        p.buildGround = floor;
       } else {
         p.h = candidate;
         p.v -= GRAVITY * slice;
@@ -189,7 +202,10 @@ export function createPhysics() {
 
   function permitsPlacement(state, tile) {
     const parts = sections(tile);
-    return !state.p.some(p => parts.some(box => intersects(box, p.x, p.y, p.h, p.crouched ? CROUCHING : STANDING, BODY_RADIUS, true)));
+    return !state.p.some(p => parts.some(box => {
+      if (box.k === 2 && p.ground && p.h >= box.base - EPSILON) return false;
+      return intersects(box, p.x, p.y, p.h, p.crouched ? CROUCHING : STANDING, BODY_RADIUS, true);
+    }));
   }
 
   function cameraClearance(origin, direction, reach) {
