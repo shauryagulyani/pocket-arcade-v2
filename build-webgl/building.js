@@ -9,6 +9,7 @@ const PRACTICE_LIMIT = 600;
 const MAX_LEVEL = 11;
 const GRID = 14;
 const THICKNESS = [0, 1, .16, .19, .14];
+const SURFACE_SLOTS = ['', '', 'floor', 'ramp', 'cone'];
 const clamp = (n, low, high) => Math.min(Math.max(n, low), high);
 export const gridSize = tile => tile.k === 1 ? 3 : tile.k === 3 ? 1 : 2;
 export const removed = (tile, index) => Boolean((tile.mask || 0) & (1 << index));
@@ -19,7 +20,7 @@ export function wallEdge(tile) {
 }
 
 export function pieceSlot(tile) {
-  if (tile.k !== 1) return `surface/${tile.l}/${tile.x}/${tile.y}`;
+  if (tile.k !== 1) return `${SURFACE_SLOTS[tile.k]}/${tile.l}/${tile.x}/${tile.y}`;
   const { dx, x, y } = wallEdge(tile);
   return `wall/${tile.l}/${dx ? 'x' : 'y'}/${x}/${y}`;
 }
@@ -72,6 +73,19 @@ export function isSlope(box) {
   return box.k === 3 || box.k === 4;
 }
 
+function crossesSlope(tile, occupied) {
+  if (!isSlope(tile)) return false;
+  const other = occupied.get(pieceSlot({ ...tile, k: tile.k === 3 ? 4 : 3 }));
+  if (!other) return false;
+  const ramp = tile.k === 3 ? tile : other;
+  const cone = tile.k === 4 ? tile : other;
+  const [dx, dy] = DIRS[ramp.r];
+  // The ramp clears the cone in its upper half. Any retained cone section
+  // in the lower half intersects the ramp near its foot.
+  return [0, 1, 2, 3].some(i => !removed(cone, i) &&
+    ((i % 2 - .5) * dx + (Math.floor(i / 2) - .5) * dy < 0));
+}
+
 export function placementTarget(player, look, selection, tiles = []) {
   const aim = (Math.round(look.yaw / (Math.PI / 2)) % 4 + 4) % 4;
   const forwardX = Math.sin(look.yaw), forwardY = Math.cos(look.yaw);
@@ -80,17 +94,20 @@ export function placementTarget(player, look, selection, tiles = []) {
   const y = player.y + forwardY * distance - forwardX * .78;
   const rise = -Math.tan(look.pitch) * distance;
   const lift = rise > .86 ? 1 : rise < -2.55 ? -1 : 0;
+  const jumping = !player.ground && player.h >= player.buildGround - .18;
+  const height = jumping ? player.buildGround : player.h;
   const target = {
     k: selection.k, r: (aim + selection.rotation) % 4, material: selection.material, owner: 0,
     x: clamp(Math.floor(x / TILE_SIZE), 0, GRID - 1),
     y: clamp(Math.floor(y / TILE_SIZE), 0, GRID - 1),
-    l: clamp(Math.floor((player.h + .37) / LEVEL_HEIGHT) + lift, 0, MAX_LEVEL)
+    l: clamp(Math.floor((height + .002) / LEVEL_HEIGHT) + lift, 0, MAX_LEVEL)
   };
-  if (target.k === 3 && target.r === aim && lift === 0) {
+  if (!lift && target.l < MAX_LEVEL) {
     const [dx, dy] = DIRS[aim];
-    const riseFrom = tiles.find(tile => tile.k === 3 && tile.r === target.r &&
-      tile.x === target.x - dx && tile.y === target.y - dy && tile.l === target.l);
-    if (riseFrom && target.l < MAX_LEVEL) target.l++;
+    const previousRamp = (offset, level) => tiles.some(tile => tile.k === 3 && tile.r === aim &&
+      tile.x === target.x - offset * dx && tile.y === target.y - offset * dy && tile.l === level);
+    if (target.l + 2 <= MAX_LEVEL && previousRamp(1, target.l + 1) && previousRamp(2, target.l)) target.l += 2;
+    else if (previousRamp(1, target.l)) target.l++;
   }
   return target;
 }
@@ -157,7 +174,7 @@ function supportNetwork(tiles) {
       for (const neighbor of ports.get(point)) reached.add(neighbor);
     }
   }
-  return { count: reached.size, connected };
+  return { reached, connected };
 }
 
 export function createBuilding(physics) {
@@ -165,7 +182,7 @@ export function createBuilding(physics) {
   function sync(tiles) {
     if (tiles === previous) return;
     previous = tiles;
-    occupied = new Set(tiles.map(pieceSlot));
+    occupied = new Map(tiles.map(tile => [pieceSlot(tile), tile]));
     support = null;
   }
 
@@ -176,6 +193,7 @@ export function createBuilding(physics) {
       return 'Need ' + BUILD_COST + ' ' + MATERIALS[tile.material].toLowerCase();
     }
     if (occupied.has(pieceSlot(tile))) return 'Space already occupied';
+    if (crossesSlope(tile, occupied)) return 'Ramp and cone intersect';
     if (tile.l > 0) {
       support ??= supportNetwork(state.tiles);
       if (![...contactPoints(tile)].some(point => support.connected.has(point))) return 'Needs connected support';
@@ -199,11 +217,14 @@ export function createBuilding(physics) {
     if ((original.mask || 0) === mask) return '';
     const changed = { ...original, mask };
     if (!isConnected(changed)) return 'Leave one connected shape';
+    sync(state.tiles);
+    if (crossesSlope(changed, occupied)) return 'Ramp and cone intersect';
     if (!physics.permitsPlacement(state, changed)) return 'Player in the way';
     const updated = state.tiles.slice();
     updated[index] = changed;
     const next = supportNetwork(updated);
-    if (next.count < supportNetwork(state.tiles).count) return 'This edit would remove support';
+    support ??= supportNetwork(state.tiles);
+    if ([...support.reached].some(i => !next.reached.has(i))) return 'This edit would remove support';
     state.tiles = updated;
     return '';
   }
