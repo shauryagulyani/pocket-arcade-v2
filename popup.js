@@ -134,6 +134,7 @@ const backBtn = document.getElementById('back');
 let cleanup = null;
 
 function show(view) {
+  if (arcadeOnline.status()?.banned && view!=='online') view='online';
   if (cleanup) { cleanup(); cleanup = null; }
   app.innerHTML = '';
   document.body.dataset.view=view;
@@ -680,3 +681,6 @@ document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()
 applyTheme();
 arcadeWallet.update();
 show('menu');
+
+async function checkModeration(){if(!arcadeOnline.hasSession())return;try{const p=await arcadeOnline.refreshStatus();arcadeWallet.update();if(p.banned&&document.body.dataset.view!=='online')show('online');}catch(_){}}
+checkModeration();setInterval(checkModeration,15000);

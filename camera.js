@@ -1,0 +1,52 @@
+import * as THREE from './vendor/three/three.module.js';
+
+export const DEFAULT_PITCH = .20;
+export const limitPitch = pitch => THREE.MathUtils.clamp(pitch, -.36, .83);
+
+export function createCamera() {
+  const camera = new THREE.PerspectiveCamera(58, 16 / 9, .065, 290);
+  const focus = new THREE.Vector3();
+  const viewTarget = new THREE.Vector3();
+  const offset = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  const forward = new THREE.Vector3();
+  const damp = THREE.MathUtils.damp;
+  let height, stance = 0, sprint = 0, distance;
+
+  function update(player, look, dt, physics, steady = false) {
+    stance = damp(stance, Number(!!player.crouched), 12, dt);
+    sprint = damp(sprint, Number(!!player.sprinting && !steady), 7, dt);
+    const floorHeight = player.h + 1.52 - stance * .54;
+    height = height === undefined ? floorHeight : damp(height, floorHeight, 14, dt);
+    height = THREE.MathUtils.clamp(height, floorHeight - .22, floorHeight + .22);
+    focus.set(player.x, height, -player.y);
+    forward.set(Math.sin(look.yaw), 0, -Math.cos(look.yaw));
+    side.set(Math.cos(look.yaw), 0, Math.sin(look.yaw));
+    const length = 5.17 + .94 * sprint - .55 * stance;
+    const shoulder = 1.13 - .21 * stance;
+    offset.copy(forward).multiplyScalar(-length * Math.cos(look.pitch)).addScaledVector(side, shoulder);
+    offset.y = length * Math.sin(look.pitch);
+    const reach = offset.length();
+    offset.divideScalar(reach);
+
+    const clearance = physics.cameraClearance(focus, offset, reach);
+    distance = distance === undefined ? clearance : Math.min(clearance, damp(distance, reach, 8, dt));
+    camera.position.copy(focus).addScaledVector(offset, distance);
+    viewTarget.copy(camera.position).addScaledVector(forward, 8);
+    viewTarget.y -= Math.tan(look.pitch) * 8;
+    camera.lookAt(viewTarget);
+    const fov = 58 + 6 * sprint - 2 * stance;
+    if (Math.abs(camera.fov - fov) > .025) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    return distance;
+  }
+
+  function reset() {
+    height = distance = undefined;
+    sprint = stance = 0;
+  }
+
+  return { camera, update, reset };
+}
