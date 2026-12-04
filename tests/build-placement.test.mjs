@@ -133,6 +133,48 @@ test('placement stays inside the grid and snaps predictably at all twelve levels
   assert.deepEqual([edge.x, edge.y, edge.l], [0, 0, 0]);
 });
 
+test('climb a ramp over a crest wall and cross every two-cell doorway', () => {
+  for (const [r,[dx,dy]] of DIRS.entries()) {
+    for(const mask of [72,144,288]){
+      const {physics}=setup();
+      const u=(mask===72?-1:mask===288?1:0)*4/3;
+      // Walls count columns from the opposite side when viewed along their outward normal.
+      const p=player(26+dy*u,26-dx*u,1.5,r*Math.PI/2);
+      const ramp=piece(3,{r}), crest=piece(1,{r}), landing=piece(2,{x:6+dx,y:6+dy,l:1});
+      const door=piece(1,{x:6+dx,y:6+dy,l:1,r,mask});
+      const far=piece(2,{x:6+2*dx,y:6+2*dy,l:1});
+      const state=arena([ramp,crest,landing,door,far],[p]);
+      for(let i=0;i<220;i++)physics.move(state,p,key=>key==='w',1/120);
+      assert.ok((p.x-26)*dx+(p.y-26)*dy>6.4,JSON.stringify({r,mask,p}));
+      assert.equal(p.crouched,false);
+    }
+  }
+});
+
+test('ramp editing retains walkable panels and rejects edits that remove structural support', () => {
+  const {builds,physics}=setup();
+  const ramp=piece(3), landing=piece(2,{y:7,l:1});
+  const state=arena([ramp,landing]);
+  assert.equal(builds.edit(state,ramp,12),'This edit would remove support');
+  assert.equal(builds.edit(state,ramp,5),'');
+  const right=player(27,22);
+  const left=player(25,22);
+  for(let i=0;i<147;i++){
+    physics.move(state,right,key=>key==='w',1/120);
+    physics.move(state,left,key=>key==='w',1/120);
+  }
+  assert.ok(right.h>2);
+  assert.equal(left.h,0);
+});
+
+test('a reachable aligned ramp preview extends beyond an occupied ramp crest', () => {
+  const near=piece(3), next=piece(3,{y:7,l:1});
+  const p=player(26,27.8,2.85);
+  const target=placementTarget(p,{yaw:0,pitch:.2},{k:3,rotation:0,material:0},[near,next]);
+  assert.deepEqual([target.x,target.y,target.l],[6,8,2]);
+  assert.equal(setup().builds.check(arena([near,next],[p]),target),'');
+});
+
 test('low ceilings still crouch, wall corners slide, and same-height parallel ramps connect', () => {
   const { physics } = setup();
   const crouching = player(26, 26, 1.3);
@@ -210,4 +252,8 @@ test('authoritative placement keeps deterministic cell identity and synced floor
   const edited = net.request().world.tiles;
   assert.equal(edited.find(tile => pieceSlot(tile) === floorKey).mask, 8);
   assert.deepEqual(edited.find(tile => tile.k === 3), world.tiles.find(tile => tile.k === 3));
+  const rampKey = pieceSlot(edited.find(tile => tile.k === 3));
+  assert.ok(net.command('edit', { tile: rampKey, previous: 0, mask: 5 }, controls));
+  net.tick(controls, 0, true);
+  assert.equal(net.request().world.tiles.find(tile => pieceSlot(tile) === rampKey).mask, 5);
 });

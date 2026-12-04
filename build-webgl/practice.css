@@ -617,7 +617,13 @@ body[data-view="buildbattle"] main { max-width:1560px; padding-top:12px; }
 
 .bb-pad-prompts:not([hidden]) {position:absolute;z-index:12;bottom:5px;left:50%;transform:translateX(-50%);padding:3px 8px;
  border-radius:4px;background:#102731ed;color:#fff4d9;font-size:11px;pointer-events:none;max-width:65%;text-align:center}
-.bb-pad-bindings {display:grid;grid-template-columns:1.6fr 1fr auto;gap:5px;align-items:center}
+.bb-pad-bindings {display:grid;grid-template-columns:minmax(5rem,1.4fr) minmax(3rem,1fr) minmax(4rem,1fr) auto;gap:5px;align-items:center}
+.bb-pad-bindings button,.bb-pad-bindings select {min-width:0}
+.bb-pad-diagram {display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:8px;background:#142e36;border:1px solid #49656a;border-radius:1.4rem}
+.bb-pad-diagram div {display:flex;justify-content:center;flex-wrap:wrap;gap:4px}
+.bb-pad-diagram span {font-size:11px;background:#23444c;padding:3px 5px;border-radius:5px}
+.bb-pad-diagram b {color:#f5be84}
+.bb-settings-fields [data-reset-pref] {justify-self:end;font-size:11px;margin-top:-5px}
 .bb-code-pad {display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:5px}
 .bb-webgl :is(button,select,input,summary):focus-visible {outline:2px solid #ffe4a5;outline-offset:2px;}
 .bb-shell {--bb-hud-scale:1}

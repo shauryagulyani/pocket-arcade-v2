@@ -24,7 +24,7 @@ export const PRESETS = {
   Epic: { resolution: 1.15, shadows: 'High', distance: 280, textures: 'High', aa: true, limit: 120 }
 };
 const defaultBinds = () => Object.fromEntries(ACTIONS.map(([id,, a = '', b = '']) => [id, [a,b]]));
-const base = () => ({ preset: 'High', ...PRESETS.High, fps: false, master: 80, buildingVolume: 85,
+const base = () => ({ cameraFov: 58, cameraDistance: 5.17, cameraSmoothing: true, preset: 'High', ...PRESETS.High, fps: false, master: 80, buildingVolume: 85,
   arcadeVolume: 85, interfaceVolume: 60, horizontal: 75, vertical: 75, invert: false,
   captureOnStart: false, confirmRelease: false, continuousBuild: true, reduced: false, hints: true, compass: true, reticle: 'Cross', skin: 0, tool: 0, finish: 0,
   hudSize: 100, accessibleColors:false, contrastPreview:false, steadyCamera:false,
@@ -66,7 +66,7 @@ export function readSettings() {
       if (choices.has(key) && choices.get(key).includes(value)) output[key] = value;
       else if (typeof fallback === 'boolean' && typeof value === 'boolean') output[key] = value;
       else if (typeof fallback === 'number' && Number.isFinite(value) && !choices.has(key)) {
-        const bounds = { resolution: [.5,1.25], horizontal: [20,180], vertical: [20,180],
+        const bounds = { cameraFov:[48,90], cameraDistance:[2.5,8], resolution: [.5,1.25], horizontal: [20,180], vertical: [20,180],
           hudSize:[75,150], skin: [0,SKINS.length-1], tool: [0,TOOLS.length-1], finish: [0,FINISHES.length-1] };
         const [min,max] = bounds[key] || [0,100];
         if (value >= min && value <= max && (!['skin','tool','finish'].includes(key) || Number.isInteger(value))) output[key] = value;
@@ -108,6 +108,7 @@ export function createSettings(state, onChange) {
       else if (Object.hasOwn(PRESETS.High,key)) state.preset = 'Custom';
       changed(key);
     },
+    resetSetting(key) { this.set(key, base()[key]); },
     bind(id, index, code) {
       if (code && !accepts(id, code)) return 'Choose another key or mouse button for this action.';
       const conflict = map.get(code);
@@ -149,14 +150,16 @@ const categories = {
   Graphics:[select('preset','Preset',['Low','Medium','High','Epic','Custom']), range('resolution','Resolution scale',.5,1.25,.01), select('shadows','Shadows',choices.get('shadows')),
     select('distance','Render distance',choices.get('distance')),select('textures','Texture quality',choices.get('textures')), toggle('aa','Anti-aliasing'),
     select('limit','Frame limit',[[30,'30 FPS'],[60,'60 FPS'],[120,'120 FPS'],[0,'Unlimited']]), toggle('fps','Show FPS')],
+  Camera:[range('cameraFov','Field of view',48,90,1,'°'),range('cameraDistance','Camera distance',2.5,8,.1,' m'),
+    toggle('cameraSmoothing','Smooth camera movement'),toggle('steadyCamera','Reduce camera motion')],
   Audio:[range('master','Master volume',0,100,5),range('buildingVolume','Building volume',0,100,5),
     range('arcadeVolume','Paint and harvesting volume',0,100,5), range('interfaceVolume','Menu and countdown volume',0,100,5)],
   'Mouse and keyboard':[range('horizontal','Horizontal sensitivity',20,180,5),range('vertical','Vertical sensitivity',20,180,5),toggle('invert','Invert vertical look')],
   Keybinds:[],
   Gameplay:[toggle('captureOnStart','Capture mouse on starting offline modes'),
     toggle('confirmRelease','Confirm edit on release'),toggle('continuousBuild','Continuous building while held')],
-  Interface:[range('hudSize','HUD size',75,150,5),toggle('accessibleColors','Colour-friendly HUD'),
-    toggle('contrastPreview','High-contrast placement previews'),toggle('steadyCamera','Reduce camera motion'),toggle('hints','Show control hints'),toggle('compass','Show compass'),toggle('reduced','Reduce motion'),select('reticle','Crosshair',choices.get('reticle'))]
+  Accessibility:[range('hudSize','HUD size',75,150,5),toggle('accessibleColors','Colour-friendly HUD'),
+    toggle('contrastPreview','High-contrast placement previews'),toggle('hints','Show control hints'),toggle('compass','Show compass'),toggle('reduced','Reduce motion'),select('reticle','Crosshair',choices.get('reticle'))]
 };
 
 export function settingsMarkup() {
@@ -165,7 +168,7 @@ export function settingsMarkup() {
     '<div class="bb-settings-tabs" role="group" aria-label="Settings category">' + Object.keys(categories).map(name =>
       '<button type="button" data-category="' + name + '">' + name + '</button>').join('') + '</div>' +
     '<div data-settings-fields class="bb-settings-fields"></div><p data-binding-message role="status"></p>' +
-    '<button type="button" data-open-controller>Controller</button> <button type="button" data-capture-cancel hidden>Cancel binding</button> <button type="button" data-defaults>Reset all settings</button></section></div>';
+    '<button type="button" data-open-controller="tuning">Controller sensitivity</button> <button type="button" data-open-controller="gameplay">Controller binds</button> <button type="button" data-capture-cancel hidden>Cancel binding</button> <button type="button" data-defaults>Reset all settings</button></section></div>';
 }
 
 export function mountSettings(panel, state, config, options) {
@@ -173,7 +176,7 @@ export function mountSettings(panel, state, config, options) {
   let category = 'Graphics', capture;
   const cancel = panel.querySelector('[data-capture-cancel]');
   function stopCapture() { capture = undefined; cancel.hidden = true; }
-  const title = (key, value) => (key === 'resolution' ? Math.round(value * 100) : value) + '%';
+  const title = (key, value, suffix = '%') => (key === 'resolution' ? Math.round(value * 100) : value) + suffix;
 
   function render() {
     panel.querySelectorAll('[data-category]').forEach(button =>
@@ -191,9 +194,9 @@ export function mountSettings(panel, state, config, options) {
           return '<option value="' + v + '"' + (value === v ? ' selected' : '') + '>' + text + '</option>';
         }).join('') + '</select>';
         else if (type === 'range') input = '<input type="range" data-pref="' + key + '" min="' + data.min + '" max="' + data.max +
-          '" step="' + data.step + '" value="' + value + '"><output>' + title(key,value) + '</output>';
+          '" step="' + data.step + '" value="' + value + '"><output>' + title(key,value,data.suffix) + '</output>';
         else input = '<input type="checkbox" data-pref="' + key + '"' + (value ? ' checked' : '') + '>';
-        return '<label><span>' + label + '</span>' + input + '</label>';
+        return '<label><span>' + label + '</span>' + input + '</label><button type="button" data-reset-pref="' + key + '" aria-label="Reset ' + label + '">Reset</button>';
       }).join('');
   }
 
@@ -233,6 +236,7 @@ export function mountSettings(panel, state, config, options) {
       cancel.hidden = false;
       message.textContent = 'Press a key, mouse button, or wheel direction. Delete clears this binding.';
     }
+    if (button.dataset.resetPref) { config.resetSetting(button.dataset.resetPref); render(); fields.querySelector('[data-reset-pref="'+button.dataset.resetPref+'"]').focus(); }
     if(button.matches('[data-custom-binds]')) {
       stopCapture();config.restoreCustom();message.textContent='Custom bindings restored.';render();
     }
@@ -257,7 +261,7 @@ export function mountSettings(panel, state, config, options) {
     config.set(key,value);
     if (key === 'preset') { render(); fields.querySelector('[data-pref="preset"]').focus(); }
     else {
-      if (target.type === 'range') target.nextElementSibling.value = title(key,value);
+      if (target.type === 'range') target.nextElementSibling.value = title(key,value,categories[category].find(field=>field[0]===key)?.[3]?.suffix);
       const preset = fields.querySelector('[data-pref="preset"]');
       if (preset) preset.value = state.preset;
     }
