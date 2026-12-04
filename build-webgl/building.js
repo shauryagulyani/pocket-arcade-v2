@@ -72,7 +72,7 @@ export function isSlope(box) {
   return box.k === 3 || box.k === 4;
 }
 
-export function placementTarget(player, look, selection) {
+export function placementTarget(player, look, selection, tiles = []) {
   const aim = (Math.round(look.yaw / (Math.PI / 2)) % 4 + 4) % 4;
   const forwardX = Math.sin(look.yaw), forwardY = Math.cos(look.yaw);
   const distance = clamp((selection.k === 1 ? 3.42 : 4.15) - (look.pitch - .20) * 3.1, 2.45, 5.8);
@@ -80,12 +80,19 @@ export function placementTarget(player, look, selection) {
   const y = player.y + forwardY * distance - forwardX * .78;
   const rise = -Math.tan(look.pitch) * distance;
   const lift = rise > .86 ? 1 : rise < -2.55 ? -1 : 0;
-  return {
+  const target = {
     k: selection.k, r: (aim + selection.rotation) % 4, material: selection.material, owner: 0,
     x: clamp(Math.floor(x / TILE_SIZE), 0, GRID - 1),
     y: clamp(Math.floor(y / TILE_SIZE), 0, GRID - 1),
     l: clamp(Math.floor((player.h + .37) / LEVEL_HEIGHT) + lift, 0, MAX_LEVEL)
   };
+  if (target.k === 3 && target.r === aim && lift === 0) {
+    const [dx, dy] = DIRS[aim];
+    const riseFrom = tiles.find(tile => tile.k === 3 && tile.r === target.r &&
+      tile.x === target.x - dx && tile.y === target.y - dy && tile.l === target.l);
+    if (riseFrom && target.l < MAX_LEVEL) target.l++;
+  }
+  return target;
 }
 
 function contactPoints(tile) {

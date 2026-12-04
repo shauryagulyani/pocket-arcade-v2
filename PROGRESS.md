@@ -1,5 +1,15 @@
 # Build Battle 3D · WebGL rebuild
 
+## Stage 8.1 · Ramp collision hotfix
+
+The Stage 8 release stopped a climber just short of a connected ramp because the movement solver only recognised ramp-to-floor connections. At the same time, continuous placement could snap a ramp ahead onto the lower storey while the player was still climbing. The shared placement calculation now connects same-direction ramps at the preceding ramp’s crest, and the collision solver follows connected ramp and floor surfaces uphill and downhill. Side, underside, body-overlap and camera tests still use the physical ramp surface.
+
+Local Chrome and Edge checks covered walk and sprint, descent, jump landing, continuous placement, overlapping placement rejection, camera clearance, and all four ramp rotations. Edits on connected floors retain the collision of the remaining floor cells. The existing editor supports walls, floors and cones. Ramps retain their full geometry.
+
+Keyboard and mouse passed continuous building in Free Build, and a simulated Xbox gamepad passed continuous placement and traversal. CPU Practice passed a sprint across connected ramps. Two browser profiles with local PostgreSQL and simulated Supabase transport verified online ramp placement and movement, building edits, scoring, disconnect recovery and rematch. The existing game library mounted all 23 entries. Physical controller and hosted Supabase checks are still pending.
+
+**Playtest.** Open [http://localhost:8021/pocket-arcade-v2/](http://localhost:8021/pocket-arcade-v2/) and choose **Play → Build Battle 3D**. The local preview starts with online services disabled.
+
 ## GitHub Pages release integration
 
 The release branch uses the live Pages branch as its base. It keeps the newer website games, Parking Master and the existing browser service configuration. For the migration order, live profile diagnosis, release procedure and rollback, see [RELEASE-STAGE-8.md](RELEASE-STAGE-8.md).

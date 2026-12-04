@@ -1,6 +1,6 @@
 
 import { ITEMS } from './items.js';
-import { MATERIALS, placementTarget } from './building.js';
+import { MATERIALS, placementTarget } from './building.js?v=8.1';
 
 const ROUND_TIME = 90;
 export const SCORE_LIMIT = 10;
@@ -176,7 +176,7 @@ function runCPU(state, dt, physics, building) {
   if (match.nextBuild <= state.time && distance < 27) {
     const type = Math.floor(state.time / tune.build) % 3;
     const selection = { k: [1, 3, 2][type], material: type, rotation: 0 };
-    const chosen = placementTarget(bot, { yaw: bot.a + (type === 0 ? -.95 : 0), pitch: .2 }, selection);
+    const chosen = placementTarget(bot, { yaw: bot.a + (type === 0 ? -.95 : 0), pitch: .2 }, selection, state.tiles);
     building.place(state, { ...chosen, owner: 1 });
     match.nextBuild = state.time + tune.build;
   }
