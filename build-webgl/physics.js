@@ -19,14 +19,31 @@ function overlaps(box, x, y, radius) {
   return dx * dx + dy * dy <= radius * radius;
 }
 
-function intersects(box, x, y, feet, height, radius) {
+function rampSpan(box, x, y, radius) {
+  const sideways = box.dx ? y : x;
+  const center = box.dx ? box.y : box.x;
+  const half = box.dx ? box.halfY : box.halfX;
+  const outside = Math.max(0, Math.abs(sideways - center) - half);
+  const reach = Math.sqrt(Math.max(0, radius * radius - outside * outside));
+  const low = topAt(box, x - box.dx * reach, y - box.dy * reach);
+  const high = topAt(box, x + box.dx * reach, y + box.dy * reach);
+  return [low - thickness(box), high];
+}
+
+function intersects(box, x, y, feet, height, radius, rampVolume = false) {
   if (!overlaps(box, x, y, radius)) return false;
+  if (rampVolume && box.k === 3) {
+    const [bottom, top] = rampSpan(box, x, y, radius);
+    return feet < top - EPSILON && feet + height > bottom + EPSILON;
+  }
   const top = topAt(box, x, y);
   return feet < top - EPSILON && feet + height > top - thickness(box) + EPSILON;
 }
 
 function leadsTo(ramp, floor) {
-  return floor.k === 2 && Math.abs(topAt(floor, floor.x, floor.y) - (ramp.base + LEVEL_HEIGHT)) < .035 &&
+  const nextLevel = ramp.base + LEVEL_HEIGHT;
+  return (floor.k === 2 || floor.k === 3 && floor.dx === ramp.dx && floor.dy === ramp.dy) &&
+    Math.abs(floor.base - nextLevel) < EPSILON &&
     Math.abs(floor.cx - ramp.cx - TILE_SIZE * ramp.dx) < EPSILON &&
     Math.abs(floor.cy - ramp.cy - TILE_SIZE * ramp.dy) < EPSILON;
 }
@@ -76,7 +93,20 @@ export function createPhysics() {
     p.jumpBuffer = Math.max(0, (p.jumpBuffer || 0) - dt);
     p.grace = p.ground ? .085 : Math.max(0, (p.grace || 0) - dt);
     p.landing = Math.max(0, (p.landing || 0) - dt);
-    const canStand = !nearby.some(box => intersects(box, p.x, p.y, p.h, STANDING, BODY_RADIUS));
+    const supportsAt = (x, y, feet) => nearby.find(box => box.k === 3 && overlaps(box, x, y, EPSILON) &&
+      Math.abs(topAt(box, x, y) - feet) <= EPSILON);
+    function blocksBody(box, x, y, feet, height, supportingRamp, groundedRamp = supportingRamp) {
+      if (box === supportingRamp || box === groundedRamp) return false;
+      // Let the body reach the low edge before its centre steps onto the slope.
+      if (box.k === 3 && feet >= box.base - EPSILON &&
+          (x - box.cx) * box.dx + (y - box.cy) * box.dy <= -TILE_SIZE / 2 + EPSILON) return false;
+      if (supportingRamp && leadsTo(supportingRamp, box) &&
+          supportingRamp.base + LEVEL_HEIGHT - feet < BODY_RADIUS * LEVEL_HEIGHT / TILE_SIZE + .06) return false;
+      if (supportingRamp && box.k === 3 && leadsTo(box, supportingRamp)) return false;
+      return intersects(box, x, y, feet, height, BODY_RADIUS, box.k === 3);
+    }
+    const support = supportsAt(p.x, p.y, p.h);
+    const canStand = !nearby.some(box => blocksBody(box, p.x, p.y, p.h, STANDING, support));
     p.crouched = has('crouch') || !canStand;
     p.sprinting = !p.crouched && has('shift') && input > 0;
     const height = p.crouched ? CROUCHING : STANDING;
@@ -101,12 +131,14 @@ export function createPhysics() {
         const radius = p.ground && box.k === 2 && top <= p.h + .035 ? BODY_RADIUS : EPSILON;
         if (top <= p.h + stepUp && overlaps(box, x, y, radius)) feet = Math.max(feet, top);
       }
-      // The leading edge of the body reaches a connected floor before the feet.
-      const ramp = p.ground && nearby.find(box => box.k === 3 && overlaps(box, x, y, EPSILON) &&
-        Math.abs(topAt(box, x, y) - feet) <= .105);
-      const continuous = box => ramp && leadsTo(ramp, box) &&
-        topAt(box, x, y) - feet < BODY_RADIUS * LEVEL_HEIGHT / TILE_SIZE + .06;
-      if (nearby.some(box => !continuous(box) && intersects(box, x, y, feet, height, BODY_RADIUS))) return false;
+      // Feet follow the descent during the vertical step. Until then, the same
+      // ramp can still touch the uphill side of the body's footprint.
+      const downhill = p.ground && supportsAt(p.x, p.y, p.h);
+      const ramp = supportsAt(x, y, feet) || (p.ground && nearby.find(box => box.k === 3 &&
+        overlaps(box, x, y, EPSILON) && feet >= topAt(box, x, y) && feet - topAt(box, x, y) <= stepUp &&
+        (box === downhill || nearby.some(floor => leadsTo(box, floor) &&
+          overlaps(floor, p.x, p.y, BODY_RADIUS) && Math.abs(topAt(floor, p.x, p.y) - p.h) <= EPSILON))));
+      if (nearby.some(box => blocksBody(box, x, y, feet, height, ramp, downhill))) return false;
       p.x = x;
       p.y = y;
       p.h = feet;
@@ -130,10 +162,10 @@ export function createPhysics() {
       for (const box of nearby) {
         const contactRadius = isSlope(box) || (downhill && leadsTo(downhill, box)) ? .025 : BODY_RADIUS;
         const top = topAt(box, p.x, p.y);
-        const bottom = top - thickness(box);
         if (top <= p.h + EPSILON && overlaps(box, p.x, p.y, contactRadius)) floor = Math.max(floor, top);
-        if (rising && overlaps(box, p.x, p.y, BODY_RADIUS) && bottom >= p.h + height - EPSILON) {
-          ceiling = Math.min(ceiling, bottom - height);
+        if (rising && overlaps(box, p.x, p.y, BODY_RADIUS)) {
+          const bottom = box.k === 3 ? rampSpan(box, p.x, p.y, BODY_RADIUS)[0] : top - thickness(box);
+          if (bottom >= p.h + height - EPSILON) ceiling = Math.min(ceiling, bottom - height);
         }
       }
       if (rising && candidate >= ceiling) {
@@ -157,7 +189,7 @@ export function createPhysics() {
 
   function permitsPlacement(state, tile) {
     const parts = sections(tile);
-    return !state.p.some(p => parts.some(box => intersects(box, p.x, p.y, p.h, p.crouched ? CROUCHING : STANDING, BODY_RADIUS)));
+    return !state.p.some(p => parts.some(box => intersects(box, p.x, p.y, p.h, p.crouched ? CROUCHING : STANDING, BODY_RADIUS, true)));
   }
 
   function cameraClearance(origin, direction, reach) {
@@ -167,8 +199,8 @@ export function createPhysics() {
       const distance = reach * i / samples;
       const x = origin.x + direction.x * distance, y = -(origin.z + direction.z * distance);
       const height = origin.y + direction.y * distance;
-      if (height < .26 || candidates.some(box => intersects(box, x, y, height - .17, .34, .21))) {
-        return Math.max(.16, distance - .16);
+      if (height < .26 || candidates.some(box => intersects(box, x, y, height - .17, .34, .21, true))) {
+        return Math.max(0, distance - .16);
       }
     }
     return reach;

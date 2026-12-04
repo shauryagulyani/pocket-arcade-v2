@@ -1,6 +1,6 @@
 
-import { advanceRound, useSelected } from './arcade.js';
-import { gridSize, pieceSlot, placementTarget, wallEdge } from './building.js';
+import { advanceRound, useSelected } from './arcade.js?v=8.1';
+import { gridSize, pieceSlot, placementTarget, wallEdge } from './building.js?v=8.1';
 
 const BUTTONS = ['w', 'a', 's', 'd', 'shift', 'crouch'];
 const TAU = Math.PI * 2;
@@ -52,12 +52,12 @@ function applyAction(state, seat, command, physics, builds) {
   if (command.kind === 'jump') {
     player.jumpBuffer = .125;
   } else if (command.kind === 'use' && !player.build) {
-    const aim = player.slot === 1 ? {} : actionAim(player, control, command);
+    const aim = player.slot === 1 ? {} : actionAim(player, control, command, state.tiles);
     if (aim) useSelected(state, aim, seat);
   } else if (command.kind === 'place' && player.build) {
     if (!safeInteger(command.k, 1, 4) || !safeInteger(command.rotation, 0, 3) ||
         !safeInteger(command.material, 0, 2)) return;
-    const tile = placementTarget(player, control, command);
+    const tile = placementTarget(player, control, command, state.tiles);
     const result = builds.place(state, { ...tile, owner: seat });
     if (!result) state.cues.push({ kind: 'build', source: seat, material: tile.material });
   } else if (command.kind === 'edit' && player.build) {

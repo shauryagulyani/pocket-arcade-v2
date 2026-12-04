@@ -1,12 +1,12 @@
 import { createArena } from './arena.js';
 import { DEFAULT_PITCH, limitPitch } from './camera.js';
-import { createPhysics } from './physics.js';
-import { createBuilding, gridSize, MATERIALS, PIECES, pieceSlot, placementTarget } from './building.js';
+import { createPhysics } from './physics.js?v=8.1';
+import { createBuilding, gridSize, MATERIALS, PIECES, pieceSlot, placementTarget } from './building.js?v=8.1';
 import { createBuildAudio } from './build-audio.js';
-import { createRound, harvestLabel, SCORE_LIMIT, tickRound, useSelected } from './arcade.js';
+import { createRound, harvestLabel, SCORE_LIMIT, tickRound, useSelected } from './arcade.js?v=8.1';
 import { ITEMS } from './items.js';
 import { arcadeHud, playlist, lobbyMarkup } from './arcade-ui.js';
-import { createOnlineMatch, encodeControls } from './online-match.js';
+import { createOnlineMatch, encodeControls } from './online-match.js?v=8.1';
 import { mountRoom } from './online-room.js';
 import { ARENAS, starterArena } from './arenas.js';
 import { createPad, padName, readPad } from './controller.js';
@@ -466,7 +466,7 @@ export function mountPractice(root, engine, initialMode = 'free') {
   }
 
   function preview() {
-    return { ...placementTarget(state.p[seat],look,selection),owner:seat };
+    return { ...placementTarget(state.p[seat],look,selection,state.tiles),owner:seat };
   }
 
   function place(tile = preview()) {
