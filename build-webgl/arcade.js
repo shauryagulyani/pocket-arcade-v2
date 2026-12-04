@@ -1,6 +1,6 @@
 
 import { ITEMS } from './items.js';
-import { MATERIALS, placementTarget } from './building.js?v=8.1';
+import { MATERIALS, placementTarget } from './building.js?v=8.2';
 
 const ROUND_TIME = 90;
 export const SCORE_LIMIT = 10;
