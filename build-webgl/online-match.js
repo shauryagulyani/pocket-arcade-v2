@@ -1,6 +1,6 @@
 
-import { advanceRound, useSelected } from './arcade.js?v=8.1';
-import { gridSize, pieceSlot, placementTarget, wallEdge } from './building.js?v=8.1';
+import { advanceRound, useSelected } from './arcade.js?v=8.3';
+import { gridSize, pieceSlot, placementTarget, wallEdge } from './building.js?v=8.3';
 
 const BUTTONS = ['w', 'a', 's', 'd', 'shift', 'crouch'];
 const TAU = Math.PI * 2;
@@ -52,17 +52,22 @@ function applyAction(state, seat, command, physics, builds) {
   if (command.kind === 'jump') {
     player.jumpBuffer = .125;
   } else if (command.kind === 'use' && !player.build) {
-    const aim = player.slot === 1 ? {} : actionAim(player, control, command, state.tiles);
+    const aim = player.slot === 1 ? {} : actionAim(player, control, command);
     if (aim) useSelected(state, aim, seat);
   } else if (command.kind === 'place' && player.build) {
     if (!safeInteger(command.k, 1, 4) || !safeInteger(command.rotation, 0, 3) ||
         !safeInteger(command.material, 0, 2)) return;
     const tile = placementTarget(player, control, command, state.tiles);
-    const result = builds.place(state, { ...tile, owner: seat });
-    if (!result) state.cues.push({ kind: 'build', source: seat, material: tile.material });
+    // Revalidate on the host without moving the build to another cell in transit.
+    const cellMatches = command.cell === undefined || (Array.isArray(command.cell) && command.cell.length === 3 &&
+      command.cell[0] === tile.x && command.cell[1] === tile.y && command.cell[2] === tile.l);
+    const reason = !cellMatches ? 'Aim moved before placement' :
+      builds.place(state, { ...tile, owner: seat });
+    state.cues.push({ kind: reason ? 'blockedBuild' : 'build', source: seat, material: tile.material,
+      ...(reason && { reason, command: command.id }) });
   } else if (command.kind === 'edit' && player.build) {
     const tile = state.tiles.find(piece => pieceSlot(piece) === command.tile);
-    if (!tile || tile.owner !== seat || tile.k === 3 || (tile.mask || 0) !== command.previous ||
+    if (!tile || tile.owner !== seat || (tile.mask || 0) !== command.previous ||
         !safeInteger(command.mask, 0, (1 << gridSize(tile) ** 2) - 1)) return;
     const { x, y } = tile.k === 1 ? wallEdge(tile) : { x: (tile.x + .5) * 4, y: (tile.y + .5) * 4 };
     const h = tile.l * 3 + (tile.k === 1 ? 1.5 : .2);
@@ -161,7 +166,7 @@ export function createOnlineMatch(createState, physics, builds) {
   function command(kind, extra = {}, control = local) {
     if (!connected() || state.match.phase !== 'play' || !validControls(local) || pending.length >= 12) return false;
     pending.push({ kind, ...extra, control, id: ++sequence });
-    return true;
+    return sequence;
   }
 
   function tick(control, dt, syncHealthy) {
@@ -236,5 +241,5 @@ export function createOnlineMatch(createState, physics, builds) {
     return notifications.splice(0);
   }
 
-  return { receive, connected, command, tick, request, sent, takeEvents };
+  return { receive, connected, command, tick, request, sent, takeEvents, placementState: () => state };
 }

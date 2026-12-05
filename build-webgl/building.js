@@ -9,8 +9,9 @@ const PRACTICE_LIMIT = 600;
 const MAX_LEVEL = 11;
 const GRID = 14;
 const THICKNESS = [0, 1, .16, .19, .14];
+const SURFACE_SLOTS = ['', '', 'floor', 'ramp', 'cone'];
 const clamp = (n, low, high) => Math.min(Math.max(n, low), high);
-export const gridSize = tile => tile.k === 1 ? 3 : tile.k === 3 ? 1 : 2;
+export const gridSize = tile => tile.k === 1 ? 3 : 2;
 export const removed = (tile, index) => Boolean((tile.mask || 0) & (1 << index));
 
 export function wallEdge(tile) {
@@ -19,7 +20,7 @@ export function wallEdge(tile) {
 }
 
 export function pieceSlot(tile) {
-  if (tile.k !== 1) return `surface/${tile.l}/${tile.x}/${tile.y}`;
+  if (tile.k !== 1) return `${SURFACE_SLOTS[tile.k]}/${tile.l}/${tile.x}/${tile.y}`;
   const { dx, x, y } = wallEdge(tile);
   return `wall/${tile.l}/${dx ? 'x' : 'y'}/${x}/${y}`;
 }
@@ -28,7 +29,7 @@ export function sections(tile, includeRemoved = false, split = false) {
   const { dx, dy, x: edgeX, y: edgeY } = wallEdge(tile);
   const level = tile.l * LEVEL_HEIGHT;
   const cx = (tile.x + .5) * TILE_SIZE, cy = (tile.y + .5) * TILE_SIZE;
-  const count = (tile.k === 2 && !tile.mask && !split) ? 1 : gridSize(tile);
+  const count = ((tile.k === 2 || tile.k === 3) && !tile.mask && !split) ? 1 : gridSize(tile);
   const width = TILE_SIZE / count;
   const result = [];
   for (let row = 0; row < count; row++) {
@@ -72,6 +73,19 @@ export function isSlope(box) {
   return box.k === 3 || box.k === 4;
 }
 
+function crossesSlope(tile, occupied) {
+  if (!isSlope(tile)) return false;
+  const other = occupied.get(pieceSlot({ ...tile, k: tile.k === 3 ? 4 : 3 }));
+  if (!other) return false;
+  const ramp = tile.k === 3 ? tile : other;
+  const cone = tile.k === 4 ? tile : other;
+  const [dx, dy] = DIRS[ramp.r];
+  // The ramp clears the cone in its upper half. Any retained cone section
+  // in the lower half intersects the ramp near its foot.
+  return [0, 1, 2, 3].some(i => !removed(cone, i) &&
+    ((i % 2 - .5) * dx + (Math.floor(i / 2) - .5) * dy < 0));
+}
+
 export function placementTarget(player, look, selection, tiles = []) {
   const aim = (Math.round(look.yaw / (Math.PI / 2)) % 4 + 4) % 4;
   const forwardX = Math.sin(look.yaw), forwardY = Math.cos(look.yaw);
@@ -80,17 +94,35 @@ export function placementTarget(player, look, selection, tiles = []) {
   const y = player.y + forwardY * distance - forwardX * .78;
   const rise = -Math.tan(look.pitch) * distance;
   const lift = rise > .86 ? 1 : rise < -2.55 ? -1 : 0;
+  const jumping = !player.ground && player.h >= player.buildGround - .18;
+  const height = jumping ? player.buildGround : player.h;
   const target = {
     k: selection.k, r: (aim + selection.rotation) % 4, material: selection.material, owner: 0,
     x: clamp(Math.floor(x / TILE_SIZE), 0, GRID - 1),
     y: clamp(Math.floor(y / TILE_SIZE), 0, GRID - 1),
-    l: clamp(Math.floor((player.h + .37) / LEVEL_HEIGHT) + lift, 0, MAX_LEVEL)
+    l: clamp(Math.floor((height + .002) / LEVEL_HEIGHT) + lift, 0, MAX_LEVEL)
   };
-  if (target.k === 3 && target.r === aim && lift === 0) {
+  if (!lift && target.l < MAX_LEVEL) {
     const [dx, dy] = DIRS[aim];
-    const riseFrom = tiles.find(tile => tile.k === 3 && tile.r === target.r &&
-      tile.x === target.x - dx && tile.y === target.y - dy && tile.l === target.l);
-    if (riseFrom && target.l < MAX_LEVEL) target.l++;
+    const previousRamp = (offset, level) => tiles.some(tile => tile.k === 3 && tile.r === aim &&
+      tile.x === target.x - offset * dx && tile.y === target.y - offset * dy && tile.l === level);
+    if (target.l + 2 <= MAX_LEVEL && previousRamp(1, target.l + 1) && previousRamp(2, target.l)) target.l += 2;
+    else if (previousRamp(1, target.l)) target.l++;
+    // From a ramp crest, aim through the next aligned segment to extend it when in reach.
+    const nextX = target.x + dx, nextY = target.y + dy;
+    if (target.k === 3 && target.r === aim && previousRamp(0, target.l) &&
+        target.l < MAX_LEVEL && nextX >= 0 && nextX < GRID && nextY >= 0 && nextY < GRID) {
+      const seamX = (target.x + .5 + .5 * dx) * TILE_SIZE;
+      const seamY = (target.y + .5 + .5 * dy) * TILE_SIZE;
+      const approachX = (target.x + .5 - .5 * dx) * TILE_SIZE;
+      const approachY = (target.y + .5 - .5 * dy) * TILE_SIZE;
+      if (Math.hypot(seamX - player.x, seamY - player.y) <= 6.15 &&
+          Math.hypot(approachX - player.x, approachY - player.y) <= 2.2 &&
+          height >= target.l * LEVEL_HEIGHT - .75 &&
+          !tiles.some(tile => tile.k === 3 && tile.x === nextX && tile.y === nextY && tile.l === target.l + 1)) {
+        Object.assign(target, { x: nextX, y: nextY, l: target.l + 1 });
+      }
+    }
   }
   return target;
 }
@@ -108,9 +140,13 @@ function contactPoints(tile) {
       if (!removed(tile, i)) add(x, y, tile.l + 1);
     }
   } else if (tile.k === 3) {
-    for (const offset of [-2, 0, 2]) {
-      add(cx - 2 * dx + offset * dy, cy - 2 * dy - offset * dx, tile.l);
-      add(cx + 2 * dx + offset * dy, cy + 2 * dy - offset * dx, tile.l + 1);
+    for (const box of sections(tile, false, true)) {
+      for (const x of [box.x - box.halfX, box.x + box.halfX]) {
+        for (const y of [box.y - box.halfY, box.y + box.halfY]) {
+          const along = (x - cx) * dx + (y - cy) * dy;
+          if (Math.abs(along) === 2) add(x, y, tile.l + Number(along > 0));
+        }
+      }
     }
   } else {
     for (const box of sections(tile, false, true)) {
@@ -157,7 +193,7 @@ function supportNetwork(tiles) {
       for (const neighbor of ports.get(point)) reached.add(neighbor);
     }
   }
-  return { count: reached.size, connected };
+  return { reached, connected };
 }
 
 export function createBuilding(physics) {
@@ -165,7 +201,7 @@ export function createBuilding(physics) {
   function sync(tiles) {
     if (tiles === previous) return;
     previous = tiles;
-    occupied = new Set(tiles.map(pieceSlot));
+    occupied = new Map(tiles.map(tile => [pieceSlot(tile), tile]));
     support = null;
   }
 
@@ -176,6 +212,7 @@ export function createBuilding(physics) {
       return 'Need ' + BUILD_COST + ' ' + MATERIALS[tile.material].toLowerCase();
     }
     if (occupied.has(pieceSlot(tile))) return 'Space already occupied';
+    if (crossesSlope(tile, occupied)) return 'Ramp and cone intersect';
     if (tile.l > 0) {
       support ??= supportNetwork(state.tiles);
       if (![...contactPoints(tile)].some(point => support.connected.has(point))) return 'Needs connected support';
@@ -195,15 +232,18 @@ export function createBuilding(physics) {
   function edit(state, original, mask) {
     const index = state.tiles.indexOf(original);
     if (index < 0) return 'Structure is gone';
-    if (!Number.isInteger(mask) || mask < 0 || mask >= 1 << gridSize(original) ** 2 || original.k === 3) return 'Invalid edit pattern';
+    if (!Number.isInteger(mask) || mask < 0 || mask >= 1 << gridSize(original) ** 2) return 'Invalid edit pattern';
     if ((original.mask || 0) === mask) return '';
     const changed = { ...original, mask };
     if (!isConnected(changed)) return 'Leave one connected shape';
+    sync(state.tiles);
+    if (crossesSlope(changed, occupied)) return 'Ramp and cone intersect';
     if (!physics.permitsPlacement(state, changed)) return 'Player in the way';
     const updated = state.tiles.slice();
     updated[index] = changed;
     const next = supportNetwork(updated);
-    if (next.count < supportNetwork(state.tiles).count) return 'This edit would remove support';
+    support ??= supportNetwork(state.tiles);
+    if ([...support.reached].some(i => !next.reached.has(i))) return 'This edit would remove support';
     state.tiles = updated;
     return '';
   }

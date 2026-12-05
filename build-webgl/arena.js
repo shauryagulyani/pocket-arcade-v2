@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three/three.module.js';
 import { createWorld } from './world.js';
-import { createModels } from './models.js';
-import { createCamera } from './camera.js';
+import { createModels } from './models.js?v=8.3';
+import { createCamera } from './camera.js?v=8.3';
 import { createAnimator } from './animation.js';
 import { createArcadeProps } from './arcade-props.js';
 import { ITEMS } from './items.js';
@@ -10,8 +10,8 @@ import { createDisplay } from './display.js';
 import { createShowcase } from './showcase.js';
 import { SKINS, TOOLS } from './settings.js';
 
-import { createConstructionModels } from './structures.js';
-import { LEVEL_HEIGHT, pieceSlot } from './building.js';
+import { createConstructionModels } from './structures.js?v=8.3';
+import { LEVEL_HEIGHT, pieceSlot } from './building.js?v=8.3';
 
 function disposeMesh(object) {
   object.removeFromParent();
@@ -111,11 +111,12 @@ export function createArena(canvas, initialState, physics, prefs) {
     renderer.shadowMap.needsUpdate = true;
   }
 
-  function select(player, objects, point = null) {
+  function select(player, objects, point = null, angle) {
     eye.set(player.x, player.h + 1.42, -player.y);
     cameraRig.camera.updateMatrixWorld();
     center.set(point?.x || 0,point?.y || 0);
     ray.setFromCamera(center, cameraRig.camera);
+    if (angle) ray.ray.direction.set(Math.sin(angle.yaw)*Math.cos(angle.pitch),-Math.sin(angle.pitch),-Math.cos(angle.yaw)*Math.cos(angle.pitch));
     ray.far = 17.5;
     const hits = ray.intersectObjects(objects.filter(object => object.getWorldPosition(worldPoint).distanceToSquared(eye) < 16 ** 2),false);
     const hit = hits[0];
@@ -132,12 +133,12 @@ export function createArena(canvas, initialState, physics, prefs) {
     return null;
   }
 
-  function pickCell(player, point, tile = editTile) {
+  function pickCell(player, point, tile = editTile, angle) {
     if (editTile !== tile) syncEdit(tile);
     if (!editGrid) return -1;
     editGrid.updateMatrixWorld(true);
     const other = [...builds.values()].filter(entry => entry.tile !== editTile).map(entry => entry.model);
-    const hit = select(player, [...editGrid.children, ...other], point);
+    const hit = select(player, [...editGrid.children, ...other], point, angle);
     return hit?.object.userData.index ?? -1;
   }
 
@@ -173,7 +174,7 @@ export function createArena(canvas, initialState, physics, prefs) {
 
     syncEdit(edit?.tile);
     physics.sync(state.tiles);
-    const clearance = cameraRig.update(state.p[seat], look, dt, physics, prefs.steadyCamera);
+    const clearance = cameraRig.update(state.p[seat], look, dt, physics, prefs);
     highlights.count = 0;
     for (const entry of builds.values()) {
       const { tile,model } = entry;

@@ -1,5 +1,42 @@
 # Build Battle 3D · WebGL rebuild
 
+## Stage 8.3 · Building, movement, camera and controller
+
+**Playtest:** Open [http://localhost:8023/pocket-arcade-v2/](http://localhost:8023/pocket-arcade-v2/) and select **Play → Build Battle 3D**. The local preview uses offline configuration. Open **Settings → Controller binds** for layouts and per-mode controls, or **Settings → Camera** for view controls.
+
+### Changes
+
+- Carried the Stage 8.2 placement fixes onto `shauryagulyani-patch-1`, the current GitHub Pages source. It was missing the merged PR #5 changes because that PR targeted the previous Pages branch.
+- Reproduced a stall on a wall at a ramp crest and a blocked door edit. The player now steps over small seams and ramps leading onto crest-height walls. The standing collider is 1.78 units tall and the narrower visible rig suits the existing collision width. A doorway needs two vertically adjacent cells reaching the floor. A single lower opening still blocks passage.
+- Preserved floor-and-slope stacking and allowed an aligned blueprint to extend beyond a reachable occupied ramp segment. Ramps and cones can be edited on a 2 × 2 grid. Ramp collision and support use retained panels. The host rejects edits that disconnect existing support or intersect a player. Faster camera sweeps sample intermediate edit cells.
+- Camera settings include FOV, distance, smoothing and reduced movement. Mouse, keyboard and controller yaw accumulate continuously across the 360° seam. The browser handles pointer lock and vertical limits remain in place.
+- Builder Pro uses dedicated piece buttons. Combat Pro uses bumper cycling and trigger placement. Standard uses the same piece cycling with the standard Pocket Arcade crouch and edit layout. Custom saves changes from any preset. Builds can place on the first dedicated button press or after selecting the piece, depending on the setting. Pocket Arcade uses its own inventory and item slots. Epic documents dedicated Builder Pro pieces and quick swaps in Combat Pro. These are Pocket Arcade adaptations. [Epic Builder Pro notes](https://www.fortnite.com/news/v3-5-patch-notes) · [Epic Combat Pro notes](https://www.fortnite.com/news/fortnitemares-update-1-8-patch-notes)
+- Gameplay, building, editing, inventory and menu bindings are independent. The binding editor offers manual selection, capture after release, swaps, clear and reset. Hold two buttons to cancel capture from the controller. Existing saved mappings migrate to Custom. The tester shows raw axes, processed axes and button values. Tuning includes acceleration, turn boost, sprint by default and vibration strength.
+- The live entry page now loads the existing wallet script once. The duplicate could raise a browser declaration error.
+
+### Verification
+
+- 28 automated tests passed via `node --test tests/build-placement.test.mjs tests/controller-input.test.mjs`. Cases include all four rotations and all twelve levels, three regular doorway positions, crest walls, ramp panel edits and collision, compatible stacking, jump building, host placement and edits, and gameplay dispatch for all 18 simulated buttons across the three named default presets.
+- Chrome and Edge browser tests passed saved custom remapping and an actual trigger-bound jump after reload, menu/inventory remaps, release-gated capture, multi-button rejection, repeated controller turns, keyboard look, and continuous controller building through a jump. Real Chrome pointer lock passed with simulated repeated relative mouse movement. The original report of a hard rotation cap was not reproduced on the baseline.
+- Browser tests also passed an actual ramp edit, wall drag/crosshair editing, confirm-on-release, camera obstruction, all three arenas and all CPU difficulties. All 23 arcade entries opened in a library smoke test. The two-browser private-room test used local PostgreSQL with simulated Supabase requests and covered shared floors and ramps, building, edits, movement, countdown, scoring, reconnect and rematch. No Supabase migration or production writes were needed.
+- Four-minute Radeon test with 500 pieces measured 60 FPS median on Low, Medium and Epic, and 58 on High while other suites were running. Post-GC heap was 8.2–8.8 MiB after clearing. The tracked WebGL buffer count returned to 89 after each reset. An isolated 90-second High run returned 60 FPS median, 16.7 ms at the 95th percentile, 89 buffers and an 8.4 MiB post-GC heap. Separate short 100/250/500-piece tests measured 16.7 ms median across all three samples.
+
+### Remaining checks
+
+Physical GameSir, Xbox and PlayStation controllers, vendor-specific extra buttons, vibration hardware, and hosted private rooms still need hands-on testing. Standard browser mappings and one additional exposed button were simulated. The local performance test measures JavaScript heap and selected WebGL resources.
+
+## Stage 8.2 · Structure placement and collision
+
+Stage 8.1 showed “Space already occupied” for a ramp over a floor. Placement, rendering and room editing shared one slot for floors, ramps and cones. The floor’s shallow lip could also prevent players from reaching the ramp surface and falsely trigger crouch at the seam.
+
+- Floors, ramps, cones and wall edges now have independent placement and edit identities. Floor-and-ramp and floor-and-cone combinations work in the same cell. Duplicate pieces, shared wall edges, unsupported builds and intersecting ramp/cone geometry are still rejected. An edited cone can share a cell when its retained panels clear the ramp.
+- Placement follows the connected ramp crest, keeps the launch level during a jump and validates the rotated geometry. The room host checks that an in-flight placement still resolves to the cell the player previewed.
+- Movement follows the floor lip and connects matched parallel slopes. Crouch still activates under low clearance, and ramp sides and undersides retain collision.
+- Run the automated placement suite with `node --test tests/build-placement.test.mjs` on Node.js 22 or newer. It covers paired pieces in both orders, rotation, all twelve supported levels, wall corner movement, jump building and host validation.
+- Chrome and Edge rechecked editing, camera, keyboard movement and all library entries. Mouse and simulated Xbox both built a ramp over a floor and traversed the result. A two-profile test with local PostgreSQL and simulated Supabase transport replicated a shared floor/ramp cell and continuous ramp building. Hosted matches and physical controllers remain untested.
+- Kept the item-shop script loaded once, before the arcade boots. The latest Pages commit had added a second copy of the same script.
+- Local preview is [http://localhost:8021/pocket-arcade-v2/](http://localhost:8021/pocket-arcade-v2/), with the production backend disabled. The hotfix starts from the current Pages source, `stage-8.1-ramp-hotfix`.
+
 ## Stage 8.1 · Ramp collision hotfix
 
 The Stage 8 release stopped a climber just short of a connected ramp because the movement solver only recognised ramp-to-floor connections. At the same time, continuous placement could snap a ramp ahead onto the lower storey while the player was still climbing. The shared placement calculation now connects same-direction ramps at the preceding ramp’s crest, and the collision solver follows connected ramp and floor surfaces uphill and downhill. Side, underside, body-overlap and camera tests still use the physical ramp surface.

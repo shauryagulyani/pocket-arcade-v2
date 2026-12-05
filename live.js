@@ -121,7 +121,7 @@ function mount(el,offline=null){let active=true,room=null,state=null,seat=0,mode
 function mountWebGL(el, initialMode){
  let active=true, stop=null;
  el.innerHTML='<p class="hint" role="status">Loading Alpine Arena…</p>';
- import('./build-webgl/practice.js?v=8.1').then(({mountPractice})=>{
+ import('./build-webgl/practice.js?v=8.3').then(({mountPractice})=>{
   if(active)stop=mountPractice(el,E,initialMode);
  }).catch(error=>{
   if(!active)return;

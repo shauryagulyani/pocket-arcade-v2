@@ -1,17 +1,17 @@
-import { createArena } from './arena.js';
-import { DEFAULT_PITCH, limitPitch } from './camera.js';
-import { createPhysics } from './physics.js?v=8.1';
-import { createBuilding, gridSize, MATERIALS, PIECES, pieceSlot, placementTarget } from './building.js?v=8.1';
+import { createArena } from './arena.js?v=8.3';
+import { DEFAULT_PITCH, limitPitch } from './camera.js?v=8.3';
+import { createPhysics } from './physics.js?v=8.3';
+import { createBuilding, MATERIALS, PIECES, pieceSlot, placementTarget } from './building.js?v=8.3';
 import { createBuildAudio } from './build-audio.js';
-import { createRound, harvestLabel, SCORE_LIMIT, tickRound, useSelected } from './arcade.js?v=8.1';
+import { createRound, harvestLabel, SCORE_LIMIT, tickRound, useSelected } from './arcade.js?v=8.3';
 import { ITEMS } from './items.js';
 import { arcadeHud, playlist, lobbyMarkup } from './arcade-ui.js';
-import { createOnlineMatch, encodeControls } from './online-match.js?v=8.1';
+import { createOnlineMatch, encodeControls } from './online-match.js?v=8.3';
 import { mountRoom } from './online-room.js';
 import { ARENAS, starterArena } from './arenas.js';
-import { createPad, padName, readPad } from './controller.js';
-import { controllerMarkup, mountController, navigatePad } from './controller-ui.js';
-import { createSettings, readSettings, settingsMarkup, mountSettings, TOOLS } from './settings.js';
+import { createPad, padName, readPad } from './controller.js?v=8.3';
+import { controllerMarkup, mountController, navigatePad } from './controller-ui.js?v=8.3';
+import { createSettings, readSettings, settingsMarkup, mountSettings, TOOLS } from './settings.js?v=8.3';
 
 const TAU = Math.PI * 2;
 const movements = ['w','a','s','d','shift','crouch'];
@@ -126,7 +126,7 @@ export function mountPractice(root, engine, initialMode = 'free') {
   const inventory = root.querySelector('[data-inventory]');
   const inventoryMaterials = root.querySelector('[data-inventory-materials]');
   let playlistMode = 'free', seat = 0, onlineSlot = 2, onlineRound = -1;
-  let inRoom = false, placementKey = '';
+  let inRoom = false, placementKey = '', placementCommand;
   let state = createRound(engine, playlistMode, difficulty.value, starterArena(prefs.arena,showcase));
   const physics = createPhysics();
   const building = createBuilding(physics);
@@ -144,8 +144,8 @@ export function mountPractice(root, engine, initialMode = 'free') {
   const pressed = new Set();
   const selection = { k: 1, rotation: 0, material: 0 };
   let mode = 'harvest', edit, held = false, message = '', messageUntil = 0;
-  let inputLayout, axes, padPlacement, padClock, promptContext;
-  let stroke, lastSample, drag = null, last, frame, lost = false, paused = false, lobby = true, nextPaint = 0;
+  let inputLayout, axes, padPlacement, padClock, promptContext, controllerOpener;
+  let stroke, lastSample, lastAimFrame, drag = null, last, frame, lost = false, paused = false, lobby = true, nextPaint = 0;
   let loadingUntil = 0, painted = 0, fpsAt = 0, heading = -1;
   let backdropAt = -Infinity;
   const locked = () => document.pointerLockElement === canvas;
@@ -158,7 +158,7 @@ export function mountPractice(root, engine, initialMode = 'free') {
     pressed.clear();
     padPlacement = axes = undefined;
     pad.clear();
-    stroke = lastSample = undefined;
+    stroke = lastSample = lastAimFrame = undefined;
     held = false;
     placementKey = '';
     if (playlistMode !== 'online') state.p[0].jumpBuffer = 0;
@@ -214,7 +214,7 @@ export function mountPractice(root, engine, initialMode = 'free') {
   const config = createSettings(prefs, applyPrefs);
   const padUI = mountController(padPanel,padPrefs,options,()=>{ clearInput(); renderPrompts(); });
   const pad = createPad(padPrefs,{device:setDevice,disconnect(){releasePad();setDevice();},
-    menu:padMenu,test:i=>padUI.button(i),look(x,y){ if(inputLayout)aim(x,y*(prefs.invert?-1:1)); },down:padDown,up:padUp});
+    menu:padMenu,capturing:padUI.capture,capture:padUI.buttons,look(x,y){ aim(x,y*(prefs.invert?-1:1)); },down:padDown,up:padUp});
   const settings = mountSettings(settingsPanel, prefs, config, options);
 
   function art() {
@@ -272,9 +272,9 @@ export function mountPractice(root, engine, initialMode = 'free') {
     padPrompts.hidden=!inputLayout||!prefs.hints;
     label(padPrompts,inputLayout ? padMode()==='editing' ?
       prompt('primary')+' Sweep cells · '+prompt('edit')+' Confirm · '+prompt('alternate')+' Reset' :
-      padMode()==='building' ? ['wall','floor','ramp','cone'].map((id,i)=>prompt(id)+' '+PIECES[i]).join(' · ') :
+      padMode()==='building' ? (padPrefs.binds.building.pieceNext === undefined ? ['wall','floor','ramp','cone'].map((id,i)=>prompt(id)+' '+PIECES[i]).join(' · ') : prompt('piecePrevious')+' / '+prompt('pieceNext')+' Cycle · '+prompt('primary')+' Place') :
       lobby||paused||!online.hidden||!inventory.hidden||!settingsPanel.hidden||!padPanel.hidden ?
-      padName(12,inputLayout)+' / '+padName(13,inputLayout)+' Navigate · '+padName(0,inputLayout)+' Select · '+padName(1,inputLayout)+' Back' :
+      ['up','down','select','back'].map(id=>padName(padPrefs.binds[inventory.hidden?'menu':'inventory'][id],inputLayout)).join(' / ')+' · Navigate / Select / Back' :
       prompt('jump')+' Jump · '+prompt('build')+' Build · '+prompt('inventory')+' Inventory · '+prompt('pause')+' Pause' : '');
   }
   function padMenu(id){
@@ -295,11 +295,12 @@ export function mountPractice(root, engine, initialMode = 'free') {
     }
     navigatePad(scope,id);
   }
-  function openPad(open){
+  function openPad(open, page, opener){
+    if(open){padUI.page(page);controllerOpener=opener;}
     padPanel.hidden=!open;
     clearInput();
     if(open)padPanel.querySelector('[data-pad-close]').focus();
-    else {padUI.cancel();settingsPanel.querySelector('[data-open-controller]').focus();}
+    else {padUI.cancel();(controllerOpener || settingsPanel.querySelector('[data-open-controller]')).focus();}
     renderPrompts();
   }
   function releasePad(){
@@ -317,7 +318,9 @@ export function mountPractice(root, engine, initialMode = 'free') {
       return;
     }
     if(context==='building'&&pieces.includes(id)&&canAct()){
+      const alreadySelected = selection.k === pieces.indexOf(id)+1;
       action(id);
+      if(!padPrefs.instantBuild && !alreadySelected)return;
       if(padPrefs.buildToggle&&held&&padPlacement===id){held=false;padPlacement=undefined;return;}
       primary();
       padPlacement=id;
@@ -373,7 +376,7 @@ export function mountPractice(root, engine, initialMode = 'free') {
   }
 
   function aim(dx, dy) {
-    aimTarget.yaw = (aimTarget.yaw + dx) % TAU;
+    aimTarget.yaw += dx;
     aimTarget.pitch = limitPitch(aimTarget.pitch + dy);
   }
 
@@ -465,16 +468,30 @@ export function mountPractice(root, engine, initialMode = 'free') {
     if(inputLayout)pad.vibration(editing?.13:.18);
   }
 
+  const placementState = () => (playlistMode === 'online' && net.placementState()) || state;
+
   function preview() {
-    return { ...placementTarget(state.p[seat],look,selection,state.tiles),owner:seat };
+    const { p, tiles } = placementState();
+    const aim = playlistMode === 'online' ? controls() : look;
+    return { ...placementTarget(p[seat],aim,selection,tiles),owner:seat };
+  }
+
+  function checkPlacement(tile) {
+    return building.check(placementState(), tile);
   }
 
   function place(tile = preview()) {
     if (playlistMode === 'online') {
-      const reason = building.check(state, { ...tile, owner: seat });
+      const reason = checkPlacement(tile);
       const key = pieceSlot(tile) + ':' + tile.k + ':' + tile.r + ':' + tile.material;
       if (reason) return reason;
-      if (placementKey !== key && net.command('place', selection, controls())) placementKey = key;
+      if (placementKey !== key) {
+        const command = net.command('place', { ...selection, cell: [tile.x, tile.y, tile.l] }, controls());
+        if (command) {
+          placementCommand = command;
+          placementKey = key;
+        }
+      }
       return '';
     }
     const reason = building.place(state, tile);
@@ -511,10 +528,6 @@ export function mountPractice(root, engine, initialMode = 'free') {
     }
     if (playlistMode === 'online' && tile.owner !== seat) {
       say('You can edit your own pieces');
-      return;
-    }
-    if (gridSize(tile) === 1) {
-      say('Select a wall, floor, or cone to edit');
       return;
     }
     held = false;
@@ -563,7 +576,10 @@ export function mountPractice(root, engine, initialMode = 'free') {
         else if (mode === 'build') {
           const kind = pieces.indexOf(id);
           if (id === 'edit' && canAct()) toggleEdit();
-          else if (!edit && kind >= 0) { selection.k = kind + 1; placementKey = ''; }
+          else if (!edit && (id==='pieceNext'||id==='piecePrevious')) {
+            selection.k = (selection.k - 1 + (id==='pieceNext'?1:3)) % 4 + 1;
+            placementKey = '';
+          } else if (!edit && kind >= 0) { selection.k = kind + 1; placementKey = ''; }
           else if (!edit && id === 'rotate') selection.rotation = (selection.rotation + 1) % 4;
         }
       }
@@ -589,9 +605,9 @@ export function mountPractice(root, engine, initialMode = 'free') {
     }
   }
 
-  function paintEdit(point) {
+  function paintEdit(point, direction) {
     if (!stroke || !edit) return;
-    const index = arena.pickCell(state.p[seat],point,edit.tile);
+    const index = arena.pickCell(state.p[seat],point,edit.tile,direction);
     if (index < 0) return;
     const bit = 1 << index;
     if (stroke.visited & bit) return;
@@ -623,6 +639,13 @@ export function mountPractice(root, engine, initialMode = 'free') {
       if (source === seat && kind === 'miss') say('Move closer and face a resource');
       if (source === seat && kind === 'edit') say('Edit confirmed');
       if (source === seat && kind === 'blockedEdit') say('Edit was blocked');
+      if (kind === 'blockedBuild') {
+        if (source === seat && placementKey && event.command === placementCommand) {
+          placementKey = '';
+          say(event.reason, .55);
+        }
+        continue;
+      }
       if (kind === 'tag') {
         say(source === seat ? 'Paint tag +1' : 'You were tagged', .85);
         if(inputLayout)pad.vibration(source===seat?.19:.35);
@@ -659,7 +682,7 @@ export function mountPractice(root, engine, initialMode = 'free') {
 
   const down = id => prefs.binds[id].some(code => pressed.has(code));
   const moveState = () => new Set(movements.filter(id=>down(id)||
-    (id==='shift'||id==='crouch')&&pad.held(id==='shift'?'sprint':id,padMode())));
+    (id==='shift'||id==='crouch')&&inputLayout&&pad.held(id==='shift'?'sprint':id,padMode())));
   function mixedAxes(keys) {
     if(!axes)return undefined;
     const [right,forward]=axes;
@@ -683,7 +706,7 @@ export function mountPractice(root, engine, initialMode = 'free') {
     frame = requestAnimationFrame(update);
     if (document.hidden) return;
     const menu = lobby||paused||!settingsPanel.hidden||!padPanel.hidden||!locker.hidden||!online.hidden||!inventory.hidden||!result.hidden;
-    const padSample=pad.poll(now,padClock===undefined?0:Math.min(.05,(now-padClock)/1000),padMode(),menu);
+    const padSample=pad.poll(now,padClock===undefined?0:Math.min(.05,(now-padClock)/1000),padMode(),menu ? inventory.hidden ? 'menu' : 'inventory' : null);
     padClock=now;
     axes=!menu&&padSample.left.some(Boolean)?[padSample.left[0],-padSample.left[1]]:undefined;
     padUI.sample(padSample);
@@ -705,9 +728,11 @@ export function mountPractice(root, engine, initialMode = 'free') {
     const turn = Number(down('lookRight')) - Number(down('lookLeft'));
     const tilt = Number(down('lookDown')) - Number(down('lookUp'));
     aim(turn * dt * 1.9, tilt * dt * .95);
-    const deltaYaw = Math.atan2(Math.sin(aimTarget.yaw - look.yaw), Math.cos(aimTarget.yaw - look.yaw));
-    const ease = 1 - Math.exp(-34 * dt);
-    look.yaw = (look.yaw + deltaYaw * ease) % TAU;
+    const ease = prefs.cameraSmoothing ? 1 - Math.exp(-34 * dt) : 1;
+    look.yaw += (aimTarget.yaw - look.yaw) * ease;
+    const turns = Math.trunc(look.yaw / TAU) * TAU;
+    look.yaw -= turns;
+    aimTarget.yaw -= turns;
     look.pitch += (aimTarget.pitch - look.pitch) * ease;
     const keys = moveState();
     const wasPlaying = state.match.phase === 'play';
@@ -722,13 +747,25 @@ export function mountPractice(root, engine, initialMode = 'free') {
     if (remote && !room.healthy() && state.match.phase !== 'result') label(netBrief, 'Waiting for connection');
     const active = mode === 'build' && state.match.phase !== 'result';
     const target = active && !edit ? preview() : null;
-    let reason = target ? building.check(state, target) : '';
+    let reason = target ? checkPlacement(target) : '';
     if (target && held && !reason && canAct()) {
       place(target);
-      reason = building.check(state, target);
+      reason = checkPlacement(target);
     }
     arena.draw(state, look, dt, { target, valid: !reason, building: active, edit, seat });
-    if (edit && stroke && (locked()||stroke.controller)) paintEdit(null);
+    if (edit && stroke && (locked() || stroke.controller)) {
+      // Sample intermediate view angles when a fast turn crosses the edit grid.
+      if (lastAimFrame) {
+        const yawStep = Math.atan2(Math.sin(look.yaw-lastAimFrame.yaw), Math.cos(look.yaw-lastAimFrame.yaw));
+        const pitchStep = look.pitch-lastAimFrame.pitch;
+        const samples = Math.min(12, Math.ceil(Math.hypot(yawStep,pitchStep)/.025));
+        for (let i=1;i<samples;i++) paintEdit(null, {
+          yaw:lastAimFrame.yaw+yawStep*i/samples, pitch:lastAimFrame.pitch+pitchStep*i/samples
+        });
+      }
+      paintEdit(null);
+      lastAimFrame = { ...look };
+    } else lastAimFrame = undefined;
     painted++;
     const player = state.p[seat];
     updateHud(player);
@@ -849,6 +886,7 @@ export function mountPractice(root, engine, initialMode = 'free') {
     }
   }, options);
   canvas.addEventListener('pointermove', event => {
+    if (locked()) return;
     if(event.movementX||event.movementY)setDevice();
     if (edit && !locked()) { if(!stroke?.controller)editPointer(event); return; }
     if (drag?.id !== event.pointerId) return;
@@ -879,7 +917,7 @@ export function mountPractice(root, engine, initialMode = 'free') {
     else if (button.dataset.slot) {
       selectSlot(Number(button.dataset.slot));
       setInventory(false);
-    } else if(button.matches('[data-open-controller]'))openPad(true);
+    } else if(button.matches('[data-open-controller]'))openPad(true,button.dataset.openController,button);
     else if(button.matches('[data-pad-close]'))openPad(false);
     else if(button.matches('[data-pad-rumble]'))pad.vibration(.4);
     else if (button.matches('[data-open-settings]')) settingsOpen(true);
@@ -911,8 +949,11 @@ export function mountPractice(root, engine, initialMode = 'free') {
     focus();
   }, options);
   document.addEventListener('mousemove', event => {
-    if(event.movementX||event.movementY)setDevice();
-    if (locked()) aim(event.movementX*prefs.horizontal*.000034,event.movementY*prefs.vertical*.000034*(prefs.invert ? -1 : 1));
+    if(event.isTrusted&&(event.movementX||event.movementY))setDevice();
+    if (locked()) {
+      const dx = Number(event.movementX) || 0, dy = Number(event.movementY) || 0;
+      aim(Math.sign(dx)*Math.min(Math.abs(dx),1600)*prefs.horizontal*.000034,Math.sign(dy)*Math.min(Math.abs(dy),1600)*prefs.vertical*.000034*(prefs.invert ? -1 : 1));
+    }
   }, options);
 
   const captureFailed = () => {
