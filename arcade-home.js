@@ -133,7 +133,7 @@ const arcadeHome = (() => {
     drawLibrary();
   }
 
-  function achievements(el) {
+  function personalBests(el) {
     const results = GAMES.filter(game => Object.hasOwn(store.d.best, game.id));
     el.innerHTML = `<section class="v5-panel arcade-reading"><h2>Personal bests</h2>
       ${results.length ? `<ul>${results.map(game => `<li><b>${esc(game.name)}</b> <span>${esc(game.fmt(best(game.id)))}</span></li>`).join('')}</ul>`
@@ -145,5 +145,5 @@ const arcadeHome = (() => {
       `<article><h2>${version}</h2><p>${description}</p></article>`).join('')}</section>`;
   }
 
-  return {render, recordPlay, achievements, changelog};
+  return {render, recordPlay, personalBests, changelog};
 })();

@@ -33,8 +33,8 @@ begin
     (host_id,true,true,true),(guest_id,false,false,false),(stranger_id,false,false,false);
   select p.code into host_code from public.arcade_profiles p where id=host_id;
   insert into public.arcade_ranks(player_id,game,period_start,score) values
-    (host_id,'minigolf',week,5),(guest_id,'minigolf',week,4),
-    (host_id,'minigolf',date '1970-01-01',5),(guest_id,'minigolf',date '1970-01-01',4),
+    (host_id,'minigolf',week,8),(guest_id,'minigolf',week,7),
+    (host_id,'minigolf',date '1970-01-01',8),(guest_id,'minigolf',date '1970-01-01',7),
     (guest_id,'snake',date '1970-01-01',2);
   insert into public.arcade_mp_rooms(game,host_id,guest_id,moves,created_at,expires_at)
     values ('chess',host_id,guest_id,'[{"from":100,"to":68,"promotion":""}]',now()-interval '10 minutes',now()+interval '2 hours')
@@ -69,10 +69,10 @@ begin
   perform public.arcade_rank_publish('parkingmaster','weekly',week,11);
   perform public.arcade_rank_publish('buildbattle','all',week,2);
   perform public.arcade_rank_publish('checkers','all',week,3);
-  perform public.arcade_rank_publish('minigolf','weekly',week,7);
+  perform public.arcade_rank_publish('minigolf','weekly',week,9);
   result := public.arcade_rank_list('minigolf','weekly');
   assert result->0->>'username'='Jules' and (result->0->>'rank')::int=1;
-  assert result->1->>'username'='CharlieArcade' and (result->1->>'score')::int=5 and (result->1->>'mine')::boolean;
+  assert result->1->>'username'='CharlieArcade' and (result->1->>'score')::int=8 and (result->1->>'mine')::boolean;
   assert result->1->>'icon'='rocket' and result->1->>'title'='champion';
   assert not (result->1 ?| array['code','player_id','admin']);
   assert public.arcade_rank_list('minigolf','all')->1->>'username'='CharlieArcade';

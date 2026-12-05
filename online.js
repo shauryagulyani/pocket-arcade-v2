@@ -313,5 +313,5 @@ const arcadeOnline = (() => {
   }
 
   return {render, ready, hasSession, profile:refreshStatus, refreshStatus, rollToken,
-    status:() => accountStatus, restore, syncTitle, icons, titleName, escape, rankRpc:rpc};
+    status:() => accountStatus, restore, syncTitle, icons, titleName, escape, applyGifts, rankRpc:rpc};
 })();

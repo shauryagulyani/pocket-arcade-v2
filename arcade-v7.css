@@ -140,3 +140,12 @@ body[data-view="friends"] main, body[data-view="changelog"] main, body[data-view
 .arcade-social summary { cursor: pointer; font-weight: 700; padding: 9px 0; }
 .arcade-social input[type="checkbox"] { width: auto; min-width: auto; }
 .arcade-social form[data-room-form="privacy"] label { display: block; margin-block: .6rem; }
+.arcade-progress-banner { display: flex; align-items: center; gap: 14px; border-radius: 13px; padding: 18px; margin-bottom: 14px; color: #f7f8ff; }
+.arcade-progress-banner h2 { margin: 0; }
+[data-banner="aurora"] { background: linear-gradient(120deg,#264172,#135f60); }
+[data-banner="neon"] { background: linear-gradient(120deg,#47286b,#723568); }
+[data-banner="sunrise"] { background: linear-gradient(120deg,#713933,#89473a); }
+[data-banner="ocean"] { background: linear-gradient(120deg,#203765,#185c7b); }
+.arcade-achievements { list-style: none; padding: 0; }
+.arcade-achievements li { display: grid; gap: 4px; padding-block: 8px; border-bottom: 1px solid var(--panel2); }
+.arcade-profile-icon[data-banner] { flex-shrink: 0; }

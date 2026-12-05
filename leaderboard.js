@@ -13,13 +13,14 @@ const arcadeRanks = (()=>{
  let selected='';
  function select(id){selected=id;}
  function render(el) {
-  let active = true, scope = 'weekly', game = GAMES.find(entry => entry.id === selected) || GAMES[0];
+  let active = true, scope = 'weekly', friendsOnly = false, game = GAMES.find(entry => entry.id === selected) || GAMES[0];
   let rows = [], status = '', busy = false, sequence = 0;
 
   function draw() {
    if (!active) return;
    const {escape,icons,titleName} = arcadeOnline;
    const connected = arcadeOnline.hasSession();
+   const mine = rows.find(row => row.mine);
    el.innerHTML = `<section class="v5-online arcade-ranks">
     <div class="v5-sectionhero"><h2>Leaderboards</h2><p>Weekly and all-time records</p></div>
     <div class="v5-panel">
@@ -38,19 +39,22 @@ const arcadeRanks = (()=>{
     </div>
     <div class="v5-panel">
      <h3>Online rankings</h3>
-     ${connected ? `<div class="rank-tabs">
+     ${connected ? `<div class="rank-tabs" aria-label="Ranking audience">
+      <button class="btn" data-rank="everyone" aria-pressed="${!friendsOnly}">Everyone</button>
+      <button class="btn" data-rank="friends" aria-pressed="${friendsOnly}">Friends only</button>
+     </div><p>${mine ? `Your rank <strong>#${mine.rank}</strong>` : 'Publish a record to get a rank.'}</p><div class="rank-tabs">
       <button class="btn" data-rank="refresh" ${busy?'disabled':''}>Refresh rankings</button>
       <button class="btn" data-rank="publish" ${busy||score(game.id,scope)===undefined?'disabled':''}>Publish my record</button>
      </div>` : arcadeOnline.ready ? '<button class="btn" data-rank="profile">Connect an online profile</button>' : '<p>Online rankings are unavailable. Personal records are saved locally.</p>'}
      <p role="status" class="v5-status">${escape(status)}</p>
      ${rows.length ? `<ol class="rank-list">${rows.map(row => `<li class="rank-line${row.mine?' rank-mine':''}">
       <span>#${row.rank}</span>
-      <span class="rank-player"><span aria-hidden="true" class="arcade-profile-icon">${icons[row.icon] || icons.gamepad}</span>
-       <span><strong>${escape(row.username)}${row.mine?' · You':''}</strong>${titleName(row.title)?`<small>${escape(titleName(row.title))}</small>`:''}</span>
+      <span class="rank-player"><span aria-hidden="true" class="arcade-profile-icon" data-banner="${arcadeProgress.banner(row.banner)}">${icons[row.icon] || icons.gamepad}</span>
+       <span><strong>${escape(row.username)}${row.mine?' · You':''}</strong><small>${escape(arcadeProgress.title(row.achievementTitle) || titleName(row.title))}</small></span>
       </span>
       <span>${escape(format(game,row.score))}</span>
      </li>`).join('')}</ol>` : connected && !busy ? '<p>No scores yet.</p>' : ''}
-     <p class="v5-muted">Players choose which records to publish. Rankings carry no rewards.</p>
+     <p class="v5-muted">Players submit casual scores from their browsers. The server checks supported score ranges. Rankings carry no rewards.</p>
     </div>
    </section>`;
   }
@@ -67,7 +71,7 @@ const arcadeRanks = (()=>{
      await arcadeOnline.syncTitle().catch(() => {});
      await arcadeOnline.rankRpc('arcade_rank_publish',{game_id:id,period,week_start:week(),value});
     }
-    const result = await arcadeOnline.rankRpc('arcade_rank_list',{game_id:id,period});
+    const result = await arcadeOnline.rankRpc('arcade_v7_rank_list',{game_id:id,period,friends_only:friendsOnly});
     if (request !== sequence || !active) return;
     rows = Array.isArray(result) ? result : [];
     status = publish ? 'Record published.' : '';
@@ -95,6 +99,11 @@ const arcadeRanks = (()=>{
     scope = action;
     rows = [];
     draw();
+    load();
+   }
+   if (action === 'friends' || action === 'everyone') {
+    friendsOnly = action === 'friends';
+    rows = [];
     load();
    }
    if (action === 'refresh') load();
