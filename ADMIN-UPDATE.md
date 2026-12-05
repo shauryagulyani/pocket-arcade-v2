@@ -1,6 +1,6 @@
 # Admin moderation update (6.5)
 1. Back up your Supabase database and GitHub branch. This update assumes the existing Stage 8 backend is installed.
-2. In Supabase SQL Editor, run the entire backend/admin-moderation.sql file. It adds columns and an audit table without deleting profiles, gifts or scores. Do not rerun the old setup SQL afterwards: it would replace the moderation-aware RPCs.
+2. In Supabase SQL Editor, run the entire [admin-moderation.sql](admin-moderation.sql) file on a pre-moderation database. It adds columns and an audit table without deleting profiles, gifts or scores. For the current upgrade order, see [ONLINE-SETUP.md](ONLINE-SETUP.md).
 3. Upload the contents of this folder to your GitHub website branch (replace matching files). Alternatively replace index.html, online.js, popup.js, games/item-shop.js and games/pirate-practice.js only, and retain the SQL file for reference.
 4. Open Online, reconnect or refresh gifts. An existing administrator can enter a recipient's player code and inspect, grant/revoke token, blacklist/unblacklist rewards, or ban/unban. Test with a separate account. Admin accounts are protected from moderation in the panel.
 

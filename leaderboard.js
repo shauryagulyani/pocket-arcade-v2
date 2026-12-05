@@ -1,7 +1,7 @@
 /* Pocket Arcade: local records and opt-in casual online rankings. */
 const arcadeRanks = (()=>{
  const lowerGames=new Set(['memory','minigolf','maze']);
- const cumulative=new Set(['chess','hoops','pong','pirate']);
+ const cumulative=new Set(['chess','hoops','pong','pirate','checkers','buildbattle']);
  const week=(date=new Date())=>{const d=new Date(date);d.setUTCHours(0,0,0,0);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10);};
  const valid=v=>Number.isSafeInteger(v)&&v>=0&&v<=1000000000;
  const better=(id,v,old)=>old===undefined||(lowerGames.has(id)?v<old:v>old);
@@ -12,11 +12,105 @@ const arcadeRanks = (()=>{
  function format(g,v){return v===undefined?'—':g.fmt(Number(v));}
  let selected='';
  function select(id){selected=id;}
- function render(el){let active=true,scope='weekly',g=GAMES.find(x=>x.id===selected)||GAMES[0],rows=[],status='',busy=false,seq=0;
- function draw(){if(!active)return;el.innerHTML=`<section class="v5-online arcade-ranks"><div class="v5-sectionhero"><small>POCKET ARCADE / COMPETITION</small><h2>Leaderboards</h2><p>Weekly & all-time records · Free casual play</p></div><div class="v5-panel"><label>Game<select id="rank-game">${GAMES.map(x=>`<option value="${x.id}" ${x.id===g.id?'selected':''}>${x.icon} ${x.name}</option>`).join('')}</select></label><div class="rank-tabs"><button class="btn" data-rank="weekly" aria-pressed="${scope==='weekly'}">Weekly</button><button class="btn" data-rank="all" aria-pressed="${scope==='all'}">All time</button></div><div class="rank-personal"><div><small>Your ${scope==='weekly'?'weekly':'all-time'} record</small><h2>${format(g,score(g.id,scope))}</h2></div><div><small>Week starting (UTC)</small><b>${week()}</b></div></div><p class="v5-muted">${lowerGames.has(g.id)?'Lower scores rank first.':'Higher scores rank first.'} ${cumulative.has(g.id)&&scope==='weekly'?'Only activity this week counts.':''} Weekly records reset on Monday at 00:00 UTC.</p><button class="btn" data-rank="play">Play ${g.name}</button></div><div class="v5-panel"><h3>Online rankings</h3><p>Publish only if you want to share your score under an automatically generated alias. No real names or private player codes are shown.</p>${arcadeOnline.ready?`<div class="rank-tabs"><button class="btn" data-rank="refresh" ${busy?'disabled':''}>Refresh rankings</button><button class="btn" data-rank="publish" ${busy||score(g.id,scope)===undefined?'disabled':''}>Publish my record</button></div>`:'<p>Online mode is not configured. Your personal records still work offline.</p>'}<p role="status" class="v5-status"></p><div class="rank-list"></div><p class="v5-muted">Scores are reported by players’ browsers and are not cheat-proof. No prizes or coin rewards are awarded for rankings.</p></div></section>`;el.querySelector('[role=status]').textContent=status;const list=el.querySelector('.rank-list');if(rows.length){rows.forEach((r,i)=>{const line=document.createElement('div');line.className='rank-line';for(const s of ['#'+(i+1),r.alias,format(g,r.score)]){const c=document.createElement('span');c.textContent=s;line.append(c);}list.append(line);});}else list.textContent='No scores loaded yet.';}
- async function load(publish=false){if(!arcadeOnline.ready)return;const token=++seq,id=g.id,period=scope,w=week(),v=score(id,period);busy=true;status=publish?'Publishing…':'Loading…';draw();try{if(publish){if(v===undefined)throw Error('Play the game first.');await arcadeOnline.rankRpc('arcade_rank_publish',{game_id:id,period:period,week_start:w,value:v});}const result=await arcadeOnline.rankRpc('arcade_rank_list',{game_id:id,period:period});if(token!==seq||!active)return;rows=Array.isArray(result)?result:[];status=publish?'Record published.':'Rankings updated.';}catch(e){if(token===seq)status=e.message+' If needed, create your profile in Online first.';}finally{if(token===seq&&active){busy=false;draw();}}}
- function change(e){if(e.target.id!=='rank-game')return;g=GAMES.find(x=>x.id===e.target.value)||GAMES[0];selected=g.id;rows=[];status='';seq++;busy=false;draw();load();}
- function click(e){const a=e.target.closest('[data-rank]')?.dataset.rank;if(!a)return;if(a==='play'){show(g.id);return;}if(a==='weekly'||a==='all'){scope=a;rows=[];status='';seq++;busy=false;draw();load();}else if(a==='refresh')load();else if(a==='publish')load(true);}
- el.addEventListener('click',click);el.addEventListener('change',change);draw();load();return()=>{active=false;seq++;el.removeEventListener('click',click);el.removeEventListener('change',change);};}
+ function render(el) {
+  let active = true, scope = 'weekly', game = GAMES.find(entry => entry.id === selected) || GAMES[0];
+  let rows = [], status = '', busy = false, sequence = 0;
+
+  function draw() {
+   if (!active) return;
+   const {escape,icons,titleName} = arcadeOnline;
+   const connected = arcadeOnline.hasSession();
+   el.innerHTML = `<section class="v5-online arcade-ranks">
+    <div class="v5-sectionhero"><h2>Leaderboards</h2><p>Weekly and all-time records</p></div>
+    <div class="v5-panel">
+     <label>Game<select id="rank-game">${GAMES.map(entry =>
+       `<option value="${entry.id}" ${entry.id===game.id?'selected':''}>${entry.icon} ${entry.name}</option>`).join('')}</select></label>
+     <div class="rank-tabs">
+      <button class="btn" data-rank="weekly" aria-pressed="${scope==='weekly'}">Weekly</button>
+      <button class="btn" data-rank="all" aria-pressed="${scope==='all'}">All time</button>
+     </div>
+     <div class="rank-personal"><div><small>Your ${scope==='weekly'?'weekly':'all-time'} record</small><h2>${format(game,score(game.id,scope))}</h2></div>
+      ${scope==='weekly'?`<div><small>Week starting (UTC)</small><b>${week()}</b></div>`:''}
+     </div>
+     <p class="v5-muted">${lowerGames.has(game.id)?'Lower scores rank first.':'Higher scores rank first.'}
+     ${cumulative.has(game.id)&&scope==='weekly'?'Only activity this week counts.':''}</p>
+     <button class="btn" data-rank="play">Play ${game.name}</button>
+    </div>
+    <div class="v5-panel">
+     <h3>Online rankings</h3>
+     ${connected ? `<div class="rank-tabs">
+      <button class="btn" data-rank="refresh" ${busy?'disabled':''}>Refresh rankings</button>
+      <button class="btn" data-rank="publish" ${busy||score(game.id,scope)===undefined?'disabled':''}>Publish my record</button>
+     </div>` : arcadeOnline.ready ? '<button class="btn" data-rank="profile">Connect an online profile</button>' : '<p>Online rankings are unavailable. Personal records are saved locally.</p>'}
+     <p role="status" class="v5-status">${escape(status)}</p>
+     ${rows.length ? `<ol class="rank-list">${rows.map(row => `<li class="rank-line${row.mine?' rank-mine':''}">
+      <span>#${row.rank}</span>
+      <span class="rank-player"><span aria-hidden="true" class="arcade-profile-icon">${icons[row.icon] || icons.gamepad}</span>
+       <span><strong>${escape(row.username)}${row.mine?' · You':''}</strong>${titleName(row.title)?`<small>${escape(titleName(row.title))}</small>`:''}</span>
+      </span>
+      <span>${escape(format(game,row.score))}</span>
+     </li>`).join('')}</ol>` : connected && !busy ? '<p>No scores yet.</p>' : ''}
+     <p class="v5-muted">Players choose which records to publish. Rankings carry no rewards.</p>
+    </div>
+   </section>`;
+  }
+
+  async function load(publish = false) {
+   if (!arcadeOnline.hasSession()) return;
+   const request = ++sequence, id = game.id, period = scope, value = score(id,period);
+   busy = true;
+   status = publish ? 'Publishing…' : 'Loading…';
+   draw();
+   try {
+    if (publish) {
+     if (value === undefined) throw Error('Play the game first.');
+     await arcadeOnline.syncTitle().catch(() => {});
+     await arcadeOnline.rankRpc('arcade_rank_publish',{game_id:id,period,week_start:week(),value});
+    }
+    const result = await arcadeOnline.rankRpc('arcade_rank_list',{game_id:id,period});
+    if (request !== sequence || !active) return;
+    rows = Array.isArray(result) ? result : [];
+    status = publish ? 'Record published.' : '';
+   } catch (error) {
+    if (request === sequence) status = error.message;
+   } finally {
+    if (request === sequence && active) { busy = false; draw(); }
+   }
+  }
+
+  function change(event) {
+   if (event.target.id !== 'rank-game') return;
+   game = GAMES.find(entry => entry.id === event.target.value) || GAMES[0];
+   selected = game.id;
+   rows = [];
+   draw();
+   load();
+  }
+
+  function click(event) {
+   const action = event.target.closest('[data-rank]')?.dataset.rank;
+   if (action === 'play') show(game.id);
+   if (action === 'profile') show('online');
+   if (action === 'weekly' || action === 'all') {
+    scope = action;
+    rows = [];
+    draw();
+    load();
+   }
+   if (action === 'refresh') load();
+   if (action === 'publish') load(true);
+  }
+
+  el.addEventListener('click',click);
+  el.addEventListener('change',change);
+  draw();
+  load();
+  return () => {
+   active = false;
+   sequence++;
+   el.removeEventListener('click',click);
+   el.removeEventListener('change',change);
+  };
+ }
  return {record,increment,score,week,select,render};
 })();

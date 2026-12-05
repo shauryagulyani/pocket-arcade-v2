@@ -96,6 +96,7 @@ export function createModels(own) {
       detail(body, energy[team], i * .041, .31, -.348, .023, .059, .012).rotation.z = -.38;
     }
     detail(body, energy[team], 0, .411, .228, .092, .034, .012);
+    avatar.scale.set(.72, .92, .85);
     avatar.traverse(part => { if (part.isMesh) part.castShadow = true; });
     return { root: avatar, body, head, hips, knees, ankles, shoulders, elbows, skin: color => suit.color.set(color) };
   }

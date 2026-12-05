@@ -1,12 +1,13 @@
 import { ARENA_SIZE } from './world.js';
-import { sections, isSlope, thickness, topAt, TILE_SIZE, LEVEL_HEIGHT } from './building.js?v=8.2';
+import { sections, isSlope, thickness, topAt, TILE_SIZE, LEVEL_HEIGHT } from './building.js?v=8.3';
 
 export const WALK_SPEED = 4.4;
 export const SPRINT_SPEED = 7.6;
 export const CROUCH_SPEED = 2.35;
 const BODY_RADIUS = .32;
-const STANDING = 1.94;
-const CROUCHING = 1.53;
+export const STANDING = 1.78;
+const CROUCHING = 1.40;
+const WALK_STEP = .17;
 const GRAVITY = 21;
 const JUMP_SPEED = 8;
 const EPSILON = .002;
@@ -26,8 +27,14 @@ function rampSpan(box, x, y, radius) {
   const half = box.dx ? box.halfY : box.halfX;
   const outside = Math.max(0, Math.abs(sideways - center) - half);
   const reach = Math.sqrt(Math.max(0, radius * radius - outside * outside));
-  const low = topAt(box, x - box.dx * reach, y - box.dy * reach);
-  const high = topAt(box, x + box.dx * reach, y + box.dy * reach);
+  const along = box.dx ? x : y;
+  const middle = box.dx ? box.x : box.y;
+  const halfLength = box.dx ? box.halfX : box.halfY;
+  const a = clamp(along - reach, middle - halfLength, middle + halfLength);
+  const b = clamp(along + reach, middle - halfLength, middle + halfLength);
+  const first = topAt(box, box.dx ? a : x, box.dx ? y : a);
+  const second = topAt(box, box.dx ? b : x, box.dx ? y : b);
+  const low = Math.min(first, second), high = Math.max(first, second);
   return [low - thickness(box), high];
 }
 
@@ -43,6 +50,7 @@ function intersects(box, x, y, feet, height, radius, rampVolume = false) {
 
 function parallelSeam(ramp, other) {
   if (other.k !== 3 || other.dx !== ramp.dx || other.dy !== ramp.dy || other.base !== ramp.base) return false;
+  if (ramp.tile === other.tile) return true;
   const dx = other.cx - ramp.cx, dy = other.cy - ramp.cy;
   return dx * ramp.dx + dy * ramp.dy === 0 && Math.abs(dx * ramp.dy - dy * ramp.dx) === TILE_SIZE;
 }
@@ -53,6 +61,14 @@ function leadsTo(ramp, floor) {
     Math.abs(floor.base - nextLevel) < EPSILON &&
     Math.abs(floor.cx - ramp.cx - TILE_SIZE * ramp.dx) < EPSILON &&
     Math.abs(floor.cy - ramp.cy - TILE_SIZE * ramp.dy) < EPSILON;
+}
+
+function meetsCrest(ramp, wall) {
+  if (wall.k !== 1 || wall.dx && !ramp.dx || wall.dy && !ramp.dy) return false;
+  const forward = (wall.x - ramp.cx) * ramp.dx + (wall.y - ramp.cy) * ramp.dy;
+  const sideways = (wall.x - ramp.cx) * ramp.dy - (wall.y - ramp.cy) * ramp.dx;
+  return Math.abs(forward - TILE_SIZE / 2) < EPSILON && Math.abs(sideways) < TILE_SIZE / 2 &&
+    Math.abs(wall.base + 1 - ramp.base - LEVEL_HEIGHT) < EPSILON;
 }
 
 export function createPhysics() {
@@ -110,8 +126,8 @@ export function createPhysics() {
       // Let the body reach the low edge before its centre steps onto the slope.
       if (box.k === 3 && feet >= box.base - EPSILON &&
           (x - box.cx) * box.dx + (y - box.cy) * box.dy <= -TILE_SIZE / 2 + EPSILON) return false;
-      if (supportingRamp && leadsTo(supportingRamp, box) &&
-          supportingRamp.base + LEVEL_HEIGHT - feet < BODY_RADIUS * LEVEL_HEIGHT / TILE_SIZE + .06) return false;
+      if (supportingRamp && (leadsTo(supportingRamp, box) || meetsCrest(supportingRamp, box)) &&
+          supportingRamp.base + LEVEL_HEIGHT - feet < (BODY_RADIUS + .105) * LEVEL_HEIGHT / TILE_SIZE + .04) return false;
       if (supportingRamp && (parallelSeam(supportingRamp, box) || box.k === 3 && leadsTo(box, supportingRamp))) return false;
       return intersects(box, x, y, feet, height, BODY_RADIUS, box.k === 3);
     }
@@ -135,7 +151,7 @@ export function createPhysics() {
     if (!dt) return;
 
     function stepTo(x, y) {
-      const stepUp = p.ground ? .105 : EPSILON;
+      const stepUp = p.ground ? WALK_STEP : EPSILON;
       let feet = p.h;
       for (const box of nearby) {
         const top = topAt(box, x, y);
@@ -148,7 +164,7 @@ export function createPhysics() {
       const downhill = p.ground && supportsAt(p.x, p.y, p.h);
       const ramp = supportsAt(x, y, feet) || (p.ground && nearby.find(box => box.k === 3 &&
         overlaps(box, x, y, EPSILON) && feet >= topAt(box, x, y) && feet - topAt(box, x, y) <= stepUp &&
-        (box === downhill || nearby.some(floor => leadsTo(box, floor) &&
+        (box === downhill || nearby.some(floor => (leadsTo(box, floor) || meetsCrest(box, floor)) &&
           overlaps(floor, p.x, p.y, BODY_RADIUS) && Math.abs(topAt(floor, p.x, p.y) - p.h) <= EPSILON))));
       if (nearby.some(box => blocksBody(box, x, y, feet, height, ramp, downhill))) return false;
       p.x = x;
@@ -172,7 +188,7 @@ export function createPhysics() {
       const downhill = p.ground && nearby.find(box => box.k === 3 && overlaps(box, p.x, p.y, .025) &&
         p.h - topAt(box, p.x, p.y) <= followSlope && topAt(box, p.x, p.y) <= p.h + EPSILON);
       for (const box of nearby) {
-        const contactRadius = isSlope(box) || (downhill && leadsTo(downhill, box)) ? .025 : BODY_RADIUS;
+        const contactRadius = isSlope(box) || (downhill && (leadsTo(downhill, box) || meetsCrest(downhill, box))) ? .025 : BODY_RADIUS;
         const top = topAt(box, p.x, p.y);
         if (top <= p.h + EPSILON && overlaps(box, p.x, p.y, contactRadius)) floor = Math.max(floor, top);
         if (rising && overlaps(box, p.x, p.y, BODY_RADIUS)) {
