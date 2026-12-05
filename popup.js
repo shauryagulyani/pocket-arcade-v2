@@ -136,43 +136,41 @@ let cleanup = null;
 function show(view, room) {
   if (arcadeOnline.status()?.banned && view !== 'online') view = 'online';
   if (cleanup) { cleanup(); cleanup = null; }
-  app.innerHTML = '';
-  document.body.dataset.view=view;
-  const navView = view === 'multiplayer-match' ? 'multiplayer' : view;
-  document.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.nav===navView)));
-  backBtn.hidden = view === 'menu';
-  if (view === 'menu') { titleEl.textContent = 'Pocket Arcade'; renderMenu(); }
-  else if (view === 'ranks') { titleEl.textContent = 'Leaderboards'; cleanup = arcadeRanks.render(app); }
-  else if (view === 'online') { titleEl.textContent = 'Online'; cleanup = arcadeOnline.render(app); }
+  app.replaceChildren();
+  document.body.dataset.view = view;
+  const navView = ['online', 'multiplayer', 'multiplayer-match', 'live'].includes(view) ? 'friends'
+    : view === 'locker' ? 'shop' : view === 'achievements' ? 'ranks' : view;
+  document.querySelectorAll('[data-nav]').forEach(button => {
+    if (button.dataset.nav === navView) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  backBtn.parentElement.hidden = view === 'menu';
+  if (view === 'menu') { titleEl.textContent = 'Pocket Arcade'; arcadeHome.render(app); }
+  else if (view === 'ranks') { titleEl.textContent = 'Scores'; cleanup = arcadeRanks.render(app); }
+  else if (view === 'achievements') { titleEl.textContent = 'Achievements'; cleanup = arcadeHome.achievements(app); }
+  else if (view === 'online') { titleEl.textContent = 'Account settings'; cleanup = arcadeOnline.render(app); }
   else if (view === 'live') { titleEl.textContent = 'Live Arena'; cleanup = arcadeLive.mount(app); }
-  else if (view === 'multiplayer') { titleEl.textContent = 'Multiplayer'; cleanup = arcadeRooms.render(app); }
+  else if (view === 'friends' || view === 'multiplayer') { titleEl.textContent = 'Friends'; cleanup = arcadeRooms.render(app); }
   else if (view === 'multiplayer-match') {
     titleEl.textContent = 'Multiplayer';
     cleanup = room.engine === 'turn' ? arcadeMultiplayer.mountMatch(app, room.code) : arcadeLive.mountMatch(app, room);
   }
-  else if (view === 'shop') { titleEl.textContent = 'Item Shop'; cleanup = arcadeWallet.render(app); }
-  else if (view === 'settings') { titleEl.textContent = 'Settings'; renderSettings(); }
-  else {
-    const g = GAMES.find(x => x.id === view);
-    if (!g || (store.d.settings.hiddenGames || []).includes(view)) { show("menu"); return; }
-    titleEl.textContent = g.icon + ' ' + (g.title || g.name);
-    arcadeRanks.select(g.id);
-    cleanup = g.fn(app);
-    store.d.last = view; store.save();
+  else if (view === 'shop' || view === 'locker') {
+    titleEl.textContent = view === 'locker' ? 'Locker' : 'Item Shop';
+    cleanup = arcadeWallet.render(app, view === 'locker' ? 'Locker' : 'All');
   }
-}
-
-function renderMenu() {
-  const categories={All:()=>true,Adventure:g=>['pirate-practice','pirate','pirateCollection','raredive','geoguess'].includes(g.id),Racing:g=>['moto','driftmasters','mtbrider','parkingmaster'].includes(g.id),Sports:g=>['hoops','minigolf','pong'].includes(g.id),Puzzle:g=>['chess','g2048','memory','tetris','higherlower','maze'].includes(g.id),Arcade:g=>['snake','dino','flappy','brickbreaker','cubejump'].includes(g.id)};
-  let category='All',query='';
-  app.innerHTML=`<section class="v5-lobby"><div class="v5-banner"><div><span class="v5-kicker">SEASON 06 / LEADERBOARDS</span><h2>YOUR ARCADE.<br>YOUR RULES.</h2><p>Explore ${GAMES.filter(g=>!(store.d.settings.hiddenGames||[]).includes(g.id)).length} games, earn coins, collect cosmetics and play your way.</p><button class="btn v5-feature" data-feature="pirate-practice">Play Pirate Practice →</button></div><div class="v5-bannerart" aria-hidden="true">🎮<span>✦</span></div></div><div class="v5-quick"><button data-feature="shop"><span>◈</span><b>Item Shop</b><small>Spend your coins</small></button><button data-feature="online"><span>◎</span><b>Online hub</b><small>Profiles & gifts</small></button><button data-feature="settings"><span>♫</span><b>Music & settings</b><small>Make it yours</small></button></div><div class="v5-libraryhead"><div><small>PLAY YOUR WAY</small><h2>Game library</h2></div><input id="game-search" type="search" placeholder="Search games" aria-label="Search games"></div><div class="v5-filters">${Object.keys(categories).map(c=>`<button data-filter="${c}" aria-pressed="${c==='All'}">${c}</button>`).join('')}</div><div class="menu" id="game-grid"></div><p class="hint">Free to play · Local progress and coins · No real purchases</p></section>`;
-  const grid=app.querySelector('#game-grid');
-  if ((store.d.settings.hiddenGames||[]).includes('pirate-practice') || !GAMES.some(g=>g.id==='pirate-practice')) app.querySelector('[data-feature="pirate-practice"]').hidden=true;
-  function draw(){const list=GAMES.filter(g=>!(store.d.settings.hiddenGames||[]).includes(g.id)).filter(g=>categories[category](g)&&(g.name+' '+g.desc).toLowerCase().includes(query));grid.innerHTML=list.map((g,i)=>{const b=best(g.id);return `<button class="gcard" data-id="${g.id}" style="--h:${(i*47+220)%360}"><span class="ico">${g.icon}</span><b>${g.name}</b><small>${b?(g.label||'Best')+': '+g.fmt(b):g.desc}</small><span class="v5-play">PLAY →</span></button>`;}).join('')||'<p>No games match your search.</p>';}
-  grid.addEventListener('click',e=>{const c=e.target.closest('.gcard');if(c)show(c.dataset.id);});
-  app.querySelectorAll('[data-feature]').forEach(b=>b.onclick=()=>show(b.dataset.feature));
-  app.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{category=b.dataset.filter;app.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();});
-  app.querySelector('#game-search').oninput=e=>{query=e.target.value.toLowerCase().trim();draw();};draw();
+  else if (view === 'settings') { titleEl.textContent = 'Settings'; renderSettings(); }
+  else if (view === 'changelog') { titleEl.textContent = 'Version history'; arcadeHome.changelog(app); }
+  else {
+    const game = GAMES.find(entry => entry.id === view);
+    if (!game || (store.d.settings.hiddenGames || []).includes(view)) { show('menu'); return; }
+    titleEl.textContent = game.icon + ' ' + (game.title || game.name);
+    arcadeRanks.select(game.id);
+    cleanup = game.fn(app);
+    store.d.last = view;
+    arcadeHome.recordPlay(view);
+  }
+  window.scrollTo(0, 0);
 }
 
 function renderSettings() {
@@ -212,7 +210,16 @@ function renderSettings() {
 
 backBtn.addEventListener('click', () => show(document.body.dataset.view === 'multiplayer-match' ? 'multiplayer' : 'menu'));
 document.getElementById('wallet-balance').addEventListener('click',()=>show('shop'));
-document.getElementById('gear').addEventListener('click', () => show('settings'));
+document.querySelectorAll('[data-route], [data-nav]').forEach(button => button.addEventListener('click', () => {
+  document.querySelector('.arcade-profile').open = false;
+  show(button.dataset.route || button.dataset.nav);
+  app.focus({preventScroll:true});
+}));
+document.querySelector('.arcade-profile').addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  event.currentTarget.open = false;
+  document.getElementById('profile-toggle').focus();
+});
 // =====================================================================
 //  SNAKE
 // =====================================================================
@@ -684,7 +691,6 @@ GAMES.sort((a, b) => (a.order || 100) - (b.order || 100));
 
 // ---------- start ----------
 arcadeMusic.boot();
-document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.nav)));
 applyTheme();
 arcadeWallet.update();
 show('menu');

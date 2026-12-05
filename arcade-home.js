@@ -1,0 +1,149 @@
+const arcadeHome = (() => {
+  const genres = {
+    Arcade: ['snake', 'dino', 'flappy', 'brickbreaker', 'cubejump', 'tetris'],
+    Racing: ['moto', 'driftmasters', 'mtbrider', 'parkingmaster'],
+    Sports: ['hoops', 'minigolf', 'pong'],
+    Puzzle: ['chess', 'checkers', 'g2048', 'memory', 'higherlower', 'maze', 'geoguess'],
+    Building: ['buildbattle'],
+    Multiplayer: ['buildbattle', 'chess', 'checkers', 'hoops', 'pong', 'snake', 'minigolf', 'moto', 'dino', 'brickbreaker', 'cubejump'],
+    Adventure: ['pirate-practice', 'pirate', 'pirateCollection', 'raredive']
+  };
+  const artwork = new Set(['buildbattle', 'moto', 'hoops', 'parkingmaster', 'minigolf', 'driftmasters', 'dino', 'brickbreaker']);
+  const releases = ['buildbattle', 'parkingmaster', 'pirate-practice', 'checkers'];
+  const stories = {
+    buildbattle: 'Design a practice arena, edit your structures and master the build. Jump into a private match when you’re ready.',
+    parkingmaster: 'Take on 12 precision driving challenges and earn stars for clean parking.',
+    'pirate-practice': 'Explore the treasure collection and try your luck with virtual chests.'
+  };
+  const versions = [
+    ['V7.0 · Stage 9', 'A new Play library, favourites, recently played games and a unified Friends area.'],
+    ['Stage 8.3', 'Account usernames, updated rankings, private multiplayer rooms and expanded Build Battle controls.'],
+    ['Stage 8.2', 'Improved ramp placement, stacking and collision in Build Battle.']
+  ];
+  const genre = id => Object.keys(genres).find(name => name !== 'Multiplayer' && genres[name].includes(id)) || 'Arcade';
+  const esc = value => arcadeOnline.escape(value);
+  const library = () => store.d.library ||= {recent: store.d.last ? [store.d.last] : [], favourites: [], plays: {}};
+
+  function recordPlay(id) {
+    const state = library();
+    state.recent = [id, ...state.recent.filter(game => game !== id)].slice(0, 12);
+    state.plays[id] = (state.plays[id] || 0) + 1;
+    store.save();
+  }
+
+  function render(el) {
+    const state = library();
+    const games = GAMES.filter(game => !(store.d.settings.hiddenGames || []).includes(game.id));
+    const find = id => games.find(game => game.id === id);
+    const featured = find('buildbattle') || games[0];
+    const isFavourite = id => state.favourites.includes(id);
+    let filter = 'All';
+    let query = '';
+
+    function card(game) {
+      const group = genre(game.id);
+      return `<article class="arcade-game-card" data-genre="${group}">
+        <button class="arcade-game-launch" data-play="${game.id}" aria-label="Play ${esc(game.name)}">
+          <span class="arcade-game-art">
+            ${artwork.has(game.id) ? `<img src="assets/${game.id}.webp" alt="" width="400" height="240" loading="lazy" decoding="async">`
+              : `<span class="arcade-game-icon" aria-hidden="true">${game.icon}</span>`}
+          </span>
+          <span class="arcade-game-meta"><small>${group}</small><strong>${esc(game.name)}</strong><span>${esc(game.desc)}</span></span>
+          <span class="arcade-game-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button class="arcade-favourite" data-favourite="${game.id}" aria-label="Favourite ${esc(game.name)}" aria-pressed="${isFavourite(game.id)}">
+          <span aria-hidden="true">${isFavourite(game.id) ? '♥' : '♡'}</span>
+        </button>
+      </article>`;
+    }
+
+    function shelf(title, entries, detail = '') {
+      if (!entries.length) return '';
+      return `<section class="arcade-shelf"><div class="arcade-section-head"><h2>${title}</h2>${detail ? `<span>${detail}</span>` : ''}</div>
+        <div class="arcade-game-grid">${entries.map(card).join('')}</div></section>`;
+    }
+
+    el.innerHTML = `<div class="arcade-home">
+      ${featured ? `<section class="arcade-hero" aria-label="Featured game"
+        ${artwork.has(featured.id) ? `style="--hero-art:url('assets/${featured.id === 'buildbattle' ? 'arcade-social' : featured.id}.webp')"` : ''}>
+        <div class="arcade-hero-content"><span class="arcade-feature-label">Featured game</span>
+          <h1>${esc(featured.name)}</h1><p>${esc(stories[featured.id] || featured.desc)}</p>
+          <button class="arcade-primary" data-play="${featured.id}">Play now <span aria-hidden="true">→</span></button>
+        </div>
+      </section>` : ''}
+      <div data-personal-shelves></div>
+      ${shelf('New releases', releases.map(find).filter(Boolean))}
+      <section class="arcade-library" aria-labelledby="library-title">
+        <div class="arcade-section-head"><h2 id="library-title">Game library</h2>
+          <label class="arcade-search"><span aria-hidden="true">⌕</span><input id="game-search" type="search" placeholder="Search games" aria-label="Search games"></label></div>
+        <div class="arcade-filters" aria-label="Game categories">${['All', ...Object.keys(genres)].map(name =>
+          `<button data-filter="${name}" aria-pressed="${name === filter}">${name}</button>`).join('')}</div>
+        <p class="arcade-results" role="status"></p>
+        <div class="arcade-game-grid" id="game-grid"></div>
+      </section>
+    </div>`;
+
+    const grid = el.querySelector('#game-grid');
+    const search = el.querySelector('#game-search');
+    function drawLibrary() {
+      const matches = games.filter(game => (filter === 'All' || genres[filter].includes(game.id)) &&
+        `${game.name} ${game.desc} ${genre(game.id)}`.toLowerCase().includes(query));
+      grid.innerHTML = matches.map(card).join('');
+      el.querySelector('.arcade-results').textContent = matches.length ? `${matches.length} games` : 'No games match your search.';
+    }
+    function drawPersonal() {
+      const recent = state.recent.map(find).filter(Boolean).slice(0, 4);
+      const favourites = state.favourites.map(find).filter(Boolean);
+      const popular = games.filter(game => state.plays[game.id]).sort((a, b) => state.plays[b.id] - state.plays[a.id]).slice(0, 4);
+      el.querySelector('[data-personal-shelves]').innerHTML =
+        shelf('Recently played', recent) + shelf('Favourites', favourites) + shelf('Popular games', popular, 'Most played on this device');
+    }
+    function click(event) {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.dataset.play) {
+        show(button.dataset.play);
+        el.focus({preventScroll:true});
+      }
+      if (button.dataset.filter) {
+        filter = button.dataset.filter;
+        el.querySelectorAll('[data-filter]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        drawLibrary();
+      }
+      if (button.dataset.favourite) {
+        const id = button.dataset.favourite;
+        const source = button.closest('.arcade-shelf')?.querySelector('h2')?.textContent;
+        state.favourites = isFavourite(id) ? state.favourites.filter(value => value !== id) : [...state.favourites, id];
+        store.save();
+        drawPersonal();
+        el.querySelectorAll(`[data-favourite="${id}"]`).forEach(item => {
+          item.setAttribute('aria-pressed', String(isFavourite(id)));
+          item.firstElementChild.textContent = isFavourite(id) ? '♥' : '♡';
+        });
+        if (!button.isConnected) {
+          const preferred = [...el.querySelectorAll(`[data-favourite="${id}"]`)].find(item =>
+            item.closest('.arcade-shelf')?.querySelector('h2')?.textContent === source);
+          (preferred || grid.querySelector(`[data-favourite="${id}"]`) || search).focus({preventScroll:true});
+        }
+      }
+    }
+    el.querySelector('.arcade-home').addEventListener('click', click);
+    search.addEventListener('input', () => { query = search.value.trim().toLowerCase(); drawLibrary(); });
+    drawPersonal();
+    drawLibrary();
+  }
+
+  function achievements(el) {
+    const results = GAMES.filter(game => Object.hasOwn(store.d.best, game.id));
+    el.innerHTML = `<section class="v5-panel arcade-reading"><h2>Personal bests</h2>
+      ${results.length ? `<ul>${results.map(game => `<li><b>${esc(game.name)}</b> <span>${esc(game.fmt(best(game.id)))}</span></li>`).join('')}</ul>`
+        : '<p>Earn a personal best by playing a game.</p>'}</section>`;
+  }
+
+  function changelog(el) {
+    el.innerHTML = `<section class="v5-panel arcade-reading">${versions.map(([version, description]) =>
+      `<article><h2>${version}</h2><p>${description}</p></article>`).join('')}</section>`;
+  }
+
+  return {render, recordPlay, achievements, changelog};
+})();
