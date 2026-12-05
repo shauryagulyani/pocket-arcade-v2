@@ -1,6 +1,6 @@
 
-import { advanceRound, useSelected } from './arcade.js?v=8.2';
-import { gridSize, pieceSlot, placementTarget, wallEdge } from './building.js?v=8.2';
+import { advanceRound, useSelected } from './arcade.js?v=8.3';
+import { gridSize, pieceSlot, placementTarget, wallEdge } from './building.js?v=8.3';
 
 const BUTTONS = ['w', 'a', 's', 'd', 'shift', 'crouch'];
 const TAU = Math.PI * 2;
@@ -67,7 +67,7 @@ function applyAction(state, seat, command, physics, builds) {
       ...(reason && { reason, command: command.id }) });
   } else if (command.kind === 'edit' && player.build) {
     const tile = state.tiles.find(piece => pieceSlot(piece) === command.tile);
-    if (!tile || tile.owner !== seat || tile.k === 3 || (tile.mask || 0) !== command.previous ||
+    if (!tile || tile.owner !== seat || (tile.mask || 0) !== command.previous ||
         !safeInteger(command.mask, 0, (1 << gridSize(tile) ** 2) - 1)) return;
     const { x, y } = tile.k === 1 ? wallEdge(tile) : { x: (tile.x + .5) * 4, y: (tile.y + .5) * 4 };
     const h = tile.l * 3 + (tile.k === 1 ? 1.5 : .2);

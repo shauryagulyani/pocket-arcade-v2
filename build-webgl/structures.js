@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three/three.module.js';
 import { FINISHES } from './settings.js';
-import { LEVEL_HEIGHT, TILE_SIZE, removed, sections, thickness, topAt } from './building.js';
+import { LEVEL_HEIGHT, TILE_SIZE, removed, sections, thickness, topAt } from './building.js?v=8.3';
 
 function texture(draw) {
   const canvas = document.createElement('canvas');

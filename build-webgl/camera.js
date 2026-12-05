@@ -13,16 +13,17 @@ export function createCamera() {
   const damp = THREE.MathUtils.damp;
   let height, stance = 0, sprint = 0, distance;
 
-  function update(player, look, dt, physics, steady = false) {
+  function update(player, look, dt, physics, prefs = {}) {
+    const { steadyCamera = false, cameraFov = 58, cameraDistance = 5.17, cameraSmoothing = true } = prefs;
     stance = damp(stance, Number(!!player.crouched), 12, dt);
-    sprint = damp(sprint, Number(!!player.sprinting && !steady), 7, dt);
+    sprint = damp(sprint, Number(!!player.sprinting && !steadyCamera), 7, dt);
     const floorHeight = player.h + 1.52 - stance * .54;
-    height = height === undefined ? floorHeight : damp(height, floorHeight, 14, dt);
+    height = !cameraSmoothing || height === undefined ? floorHeight : damp(height, floorHeight, 14, dt);
     height = THREE.MathUtils.clamp(height, floorHeight - .22, floorHeight + .22);
     focus.set(player.x, height, -player.y);
     forward.set(Math.sin(look.yaw), 0, -Math.cos(look.yaw));
     side.set(Math.cos(look.yaw), 0, Math.sin(look.yaw));
-    const length = 5.17 + .94 * sprint - .55 * stance;
+    const length = cameraDistance + .94 * sprint - .55 * stance;
     const shoulder = 1.13 - .21 * stance;
     offset.copy(forward).multiplyScalar(-length * Math.cos(look.pitch)).addScaledVector(side, shoulder);
     offset.y = length * Math.sin(look.pitch);
@@ -30,12 +31,12 @@ export function createCamera() {
     offset.divideScalar(reach);
 
     const clearance = physics.cameraClearance(focus, offset, reach);
-    distance = distance === undefined ? clearance : Math.min(clearance, damp(distance, reach, 8, dt));
+    distance = !cameraSmoothing || distance === undefined ? clearance : Math.min(clearance, damp(distance, reach, 8, dt));
     camera.position.copy(focus).addScaledVector(offset, distance);
     viewTarget.copy(camera.position).addScaledVector(forward, 8);
     viewTarget.y -= Math.tan(look.pitch) * 8;
     camera.lookAt(viewTarget);
-    const fov = 58 + 6 * sprint - 2 * stance;
+    const fov = cameraFov + 6 * sprint - 2 * stance;
     if (Math.abs(camera.fov - fov) > .025) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
