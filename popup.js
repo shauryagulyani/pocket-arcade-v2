@@ -171,6 +171,7 @@ function show(view, room) {
     arcadeHome.recordPlay(view);
   }
   window.scrollTo(0, 0);
+  arcadeSocial.heartbeat();
 }
 
 function renderSettings() {
@@ -696,9 +697,14 @@ arcadeWallet.update();
 show('menu');
 window.addEventListener('arcade-account-status', () => {
   arcadeWallet.update();
+  const account = arcadeOnline.status();
+  document.getElementById('profile-toggle').textContent = arcadeOnline.icons[account?.icon] || arcadeOnline.icons.gamepad;
+  arcadeSocial.heartbeat();
   if (arcadeOnline.status()?.banned && document.body.dataset.view !== 'online') show('online');
 });
 arcadeOnline.restore();
 setInterval(() => {
-  if (arcadeOnline.hasSession()) arcadeOnline.refreshStatus().catch(() => {});
+  if (arcadeOnline.hasSession() && !document.hidden) {
+    arcadeOnline.refreshStatus().then(arcadeSocial.heartbeat).catch(() => {});
+  }
 }, 15000);

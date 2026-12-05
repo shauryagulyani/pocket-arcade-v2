@@ -136,3 +136,7 @@ body[data-view="friends"] main, body[data-view="changelog"] main, body[data-view
   .arcade-game-art img { transition: none; }
   .arcade-game-launch:hover img { transform: none; }
 }
+.arcade-notifications { display: inline-block; min-width: 1.2em; padding: 0 .24em; margin-left: 2px; border-radius: 1em; background: var(--arcade-lime); color: #12141e; font-size: .75em; }
+.arcade-social summary { cursor: pointer; font-weight: 700; padding: 9px 0; }
+.arcade-social input[type="checkbox"] { width: auto; min-width: auto; }
+.arcade-social form[data-room-form="privacy"] label { display: block; margin-block: .6rem; }
