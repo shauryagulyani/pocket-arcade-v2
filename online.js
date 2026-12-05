@@ -45,25 +45,230 @@ const arcadeOnline = (() => {
     })();try{return await pending;}finally{pending=null;}
   }
   async function rpc(name,args={},signal){const s=await connect();return request('/rest/v1/rpc/'+name,args,s.access_token,signal);}
-  function applyGifts(gifts){
-    const w=arcadeWallet.state();w.onlineGifts=w.onlineGifts||{};
-    let n=0;for(const g of gifts){if(w.onlineGifts[g.id])continue;
-      if(g.kind==='coins'&&Number.isSafeInteger(g.amount)&&g.amount>0)w.coins+=g.amount;
-      else if(g.kind==='item'&&arcadeWallet.catalogue.some(i=>i.id===g.item)){if(!w.owned.includes(g.item))w.owned.push(g.item);}
-      else continue;
-      w.onlineGifts[g.id]=true;n++;
-    }store.save();arcadeWallet.update();return n;
+  const icons = {gamepad:'🎮', rocket:'🚀', ghost:'👻', cat:'🐱', star:'⭐', gem:'💎'};
+  const hasSession = () => ready && !!(session?.access_token || session?.refresh_token);
+  const titleName = id => arcadeWallet.catalogue.find(item => item.type === 'Title' && item.id === id)?.name || '';
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+
+  function applyGifts(gifts) {
+    const wallet = arcadeWallet.state();
+    wallet.onlineGifts ||= {};
+    let added = 0;
+    for (const gift of gifts) {
+      if (wallet.onlineGifts[gift.id]) continue;
+      if (gift.kind === 'coins' && Number.isSafeInteger(gift.amount) && gift.amount > 0) wallet.coins += gift.amount;
+      else if (gift.kind === 'item' && arcadeWallet.catalogue.some(item => item.id === gift.item)) {
+        if (!wallet.owned.includes(gift.item)) wallet.owned.push(gift.item);
+      } else continue;
+      wallet.onlineGifts[gift.id] = true;
+      added++;
+    }
+    if (added) {
+      store.save();
+      arcadeWallet.update();
+    }
+    return added;
   }
-  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  function render(el){
-    let active=true,profile=null,gifts=[],message='',working=false;
-    function draw(){if(!active)return;el.innerHTML=`<section class="v5-online"><div class="v5-sectionhero"><small>POCKET ARCADE NETWORK</small><h2>Online hub</h2><p>Private player codes · gifts from the arcade owner</p></div><div class="v5-panel"><h3>${!ready?'Online setup required':profile?'Your player profile':'Connect your profile'}</h3><p>${!ready?'The website still works offline. The owner needs to configure the database using ONLINE-SETUP.md.':profile?'Share your player code only with people you know.':'Create a private, browser-bound player profile. No real name, email or public chat is needed.'}</p>${ready&&!profile?`<button class="btn big" data-online="connect" ${working?'disabled':''}>${session?'Reconnect':'Create online profile'}</button>`:''}${profile?`<div class="v5-code"><code>${escape(profile.code)}</code><button class="btn" data-online="copy">Copy</button></div><p class="v5-muted">Keep this browser data to retain your profile. Coins earned in games stay on this device.</p><button class="btn" data-online="refresh" ${working?'disabled':''}>Refresh gifts</button>`:''}<p role="status" class="v5-status">${escape(message)}</p></div>${profile?`<div class="v5-panel"><h3>Gift inbox</h3>${gifts.length?gifts.map(g=>`<div class="v5-gift"><span>🎁 ${g.kind==='coins'?escape(g.amount)+' coins':escape(arcadeWallet.catalogue.find(i=>i.id===g.item)?.name||g.item)}</span><small>Added to your local locker / wallet</small></div>`).join(''):'<p>No gifts yet.</p>'}</div>`:''}${profile?.admin?`<div class="v5-panel"><h3>Administrator · Send a gift</h3><label>Recipient player code<input id="gift-code" autocomplete="off" placeholder="Paste their code"></label><label>Gift type<select id="gift-kind"><option value="coins">Coins</option><option value="item">Cosmetic</option></select></label><label>Coins (1–10000)<input type="number" id="gift-amount" min="1" max="10000" value="100"></label><label>Cosmetic<select id="gift-item">${arcadeWallet.catalogue.map(i=>`<option value="${i.id}">${escape(i.name)}</option>`).join('')}</select></label><button class="btn big" data-online="give" ${working?'disabled':''}>Send gift</button><p class="v5-muted">Admin access is verified on the server, not by the browser.</p></div>`:''}</section>`;}
-    async function refresh(){profile=await rpc('arcade_profile');gifts=await rpc('arcade_inbox');const n=applyGifts(gifts);message=n?`${n} new gift${n===1?'':'s'} added!`:'Inbox is up to date.';}
-    async function click(e){const b=e.target.closest('[data-online]');if(!b||working)return;const a=b.dataset.online;
-      if(a==='copy'){try{await navigator.clipboard.writeText(profile.code);message='Player code copied.';}catch(_){message='Copy the player code shown above.';}draw();return;}
-      let args;if(a==='give'){const kind=el.querySelector('#gift-kind').value;args={recipient:el.querySelector('#gift-code').value.trim(),gift_kind:kind,gift_amount:kind==='coins'?Number(el.querySelector('#gift-amount').value):null,gift_item:kind==='item'?el.querySelector('#gift-item').value:null};if(!/^[0-9a-f-]{36}$/i.test(args.recipient)||kind==='coins'&&(!Number.isInteger(args.gift_amount)||args.gift_amount<1||args.gift_amount>10000)){message='Enter a valid player code and amount.';draw();return;}if(!confirm('Send this gift to the selected player?'))return;}
-      working=true;message='Connecting…';draw();try{if(a==='connect')await connect(true);if(a==='give'){await rpc('arcade_send_gift',args);message='Gift sent successfully.';}else await refresh();}catch(err){message=err.message;}finally{working=false;draw();}}
-    el.addEventListener('click',click);draw();if(ready&&session){working=true;draw();refresh().catch(e=>{message=e.message;}).finally(()=>{working=false;draw();});}return()=>{active=false;el.removeEventListener('click',click);};
+
+  async function profile() {
+    const account = await rpc('arcade_profile');
+    arcadeWallet.setOnlineToken(!!account.pirate_token && !account.banned);
+    return account;
   }
-  return {render,ready,rankRpc:rpc};
+
+  let titleUpdate = Promise.resolve();
+  function syncTitle() {
+    if (!hasSession()) return titleUpdate;
+    const wallet = arcadeWallet.state();
+    const equipped = wallet.equipped.Title;
+    const title = wallet.owned.includes(equipped) && titleName(equipped) ? equipped : null;
+    titleUpdate = titleUpdate.catch(() => {}).then(() => rpc('arcade_profile_title', {title_id:title}));
+    return titleUpdate;
+  }
+
+  function render(el) {
+    let active = true, account = null, gifts = [], busy = false;
+    const items = arcadeWallet.catalogue.map(item => `<option value="${item.id}">${escape(item.name)}</option>`).join('');
+    const playerInput = '<label>Username<input name="player_name" required pattern="[A-Za-z0-9_]{3,20}" maxlength="20" autocomplete="off" spellcheck="false"></label>';
+    el.innerHTML = `<section class="v5-online">
+      <div class="v5-sectionhero"><h2>Online profile</h2><p>Your Pocket Arcade username, icon and gifts.</p></div>
+      <div data-online-profile></div><p class="v5-status" role="status"></p>
+      <div data-online-gifts></div><div data-online-admin></div>
+    </section>`;
+    const status = el.querySelector('[role=status]');
+    const profilePanel = el.querySelector('[data-online-profile]');
+    const giftPanel = el.querySelector('[data-online-gifts]');
+    const adminPanel = el.querySelector('[data-online-admin]');
+    const tell = value => { if (active) status.textContent = value; };
+
+    function drawProfile() {
+      if (!active) return;
+      profilePanel.innerHTML = `<div class="v5-panel">${!ready
+        ? '<p>Online play needs the Supabase setup. Your games and local saves are available.</p>'
+        : !account ? `<p>Your profile is linked to this browser. Choose a gaming name to share with other players.</p>
+          <button class="btn big" data-online="connect">${hasSession()?'Reconnect':'Create profile'}</button>`
+        : account.banned ? `<h3>Account suspended</h3><p>${escape(account.ban_reason || 'Online play is unavailable for this account.')}</p>`
+        : `<h3>${escape(account.username || 'Choose your username')}</h3>
+          <form data-online-form="profile">
+            <label>Gaming username<input name="username" value="${escape(account.username)}" required pattern="[A-Za-z0-9_]{3,20}" minlength="3" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="username-format"></label>
+            <p id="username-format" class="v5-muted">Use 3–20 letters, numbers or underscores.</p>
+            <label>Profile icon<select name="icon">${Object.entries(icons).map(([id, icon]) =>
+              `<option value="${id}" ${id===account.icon?'selected':''}>${icon} ${id[0].toUpperCase()+id.slice(1)}</option>`).join('')}</select></label>
+            <div class="v5-actions"><button class="btn big">Save profile</button><button class="btn" type="button" data-online="rooms">Browse multiplayer rooms</button></div>
+          </form>`}</div>`;
+    }
+
+    function drawGifts() {
+      if (!active) return;
+      giftPanel.innerHTML = account && !account.banned ? `<section class="v5-panel">
+        <h3>Gift inbox</h3>
+        ${account.pirate_token ? '<p>🏴‍☠️ Pirate Token active</p>' : ''}
+        ${gifts.length ? gifts.map(gift => `<div class="v5-gift"><span>🎁 ${gift.kind==='coins'
+          ? escape(gift.amount)+' coins'
+          : escape(arcadeWallet.catalogue.find(item => item.id===gift.item)?.name || gift.item)}</span><small>Added to your wallet or locker</small></div>`).join('')
+          : '<p>No gifts yet.</p>'}
+        <button class="btn" data-online="refresh">Refresh gifts</button>
+      </section>` : '';
+    }
+
+    function drawAdmin() {
+      if (!active) return;
+      adminPanel.innerHTML = account?.admin && !account.banned ? `<section class="v5-panel">
+        <h3>Send a gift</h3>
+        <form data-online-form="gift">
+          ${playerInput}
+          <label>Gift<select name="kind"><option value="coins">Coins</option><option value="item">Cosmetic</option><option value="pirate_token">Pirate Token</option></select></label>
+          <label data-gift-field="coins">Coins<input type="number" name="amount" min="1" max="10000" value="100"></label>
+          <label data-gift-field="item" hidden>Cosmetic<select name="item">${items}</select></label>
+          <div class="v5-actions"><button class="btn big">Send gift</button><button class="btn" value="lookup">Find player</button></div>
+        </form>
+      </section>
+      <details class="v5-panel"><summary>Player moderation</summary>
+        <form data-online-form="moderate">
+          ${playerInput}
+          <label>Action<select name="command"><option value="inspect">Look up player</option><option value="remove">Remove Pirate Token</option><option value="blacklist">Restrict Pirate Token rolls</option><option value="unblacklist">Restore Pirate Token rolls</option><option value="ban">Suspend account</option><option value="unban">Lift suspension</option></select></label>
+          <div data-ban-fields hidden><label>Reason<input name="reason" maxlength="250"></label>
+          <label>Days<input name="days" type="number" min="1" max="365" placeholder="Leave blank for permanent"></label></div>
+          <button class="btn">Apply</button>
+        </form><p data-moderation-result></p>
+      </details>` : '';
+    }
+
+    async function refreshGifts() {
+      gifts = await rpc('arcade_inbox');
+      const count = applyGifts(gifts);
+      drawGifts();
+      return count;
+    }
+
+    async function refresh() {
+      account = await profile();
+      drawProfile();
+      drawAdmin();
+      if (account.banned) { drawGifts(); tell(''); return; }
+      const count = await refreshGifts();
+      tell(count ? `${count} new gift${count===1?'':'s'} added.` : '');
+      if (account.username) syncTitle().catch(() => {});
+    }
+
+    async function run(task) {
+      if (busy) return;
+      busy = true;
+      tell('Connecting…');
+      try { await task(); }
+      catch (error) { tell(error.message); }
+      finally { busy = false; }
+    }
+
+    function click(event) {
+      const action = event.target.closest('[data-online]')?.dataset.online;
+      if (action === 'rooms') show('multiplayer');
+      if (action === 'connect') run(async () => { await connect(true); await refresh(); });
+      if (action === 'refresh') run(refresh);
+    }
+
+    function change(event) {
+      const control = event.target;
+      if (control.name === 'kind') {
+        for (const field of control.form.querySelectorAll('[data-gift-field]')) field.hidden = field.dataset.giftField !== control.value;
+      }
+      if (control.name === 'command') control.form.querySelector('[data-ban-fields]').hidden = control.value !== 'ban';
+    }
+
+    function submit(event) {
+      const action = event.target.dataset.onlineForm;
+      if (!action) return;
+      event.preventDefault();
+      const fields = new FormData(event.target);
+      if (action === 'profile') {
+        run(async () => {
+          account = await rpc('arcade_profile_save', {player_name:fields.get('username'), icon:fields.get('icon')});
+          drawProfile();
+          tell('Profile saved.');
+          syncTitle().catch(() => {});
+        });
+      } else if (action === 'gift') {
+        const username = fields.get('player_name'), kind = fields.get('kind');
+        if (event.submitter?.value === 'lookup') {
+          return run(async () => {
+            const result = await rpc('arcade_admin_by_name', {player_name:username, command:'inspect'});
+            tell(result.banned ? `${result.username} is suspended.` : `Found ${result.username}.`);
+          });
+        }
+        if (busy || !confirm(`Send this gift to ${username}?`)) return;
+        run(async () => {
+          await rpc('arcade_gift_by_name', {
+            player_name:username, gift_kind:kind,
+            gift_amount:kind==='coins' ? Number(fields.get('amount')) : null,
+            gift_item:kind==='item' ? fields.get('item') : null
+          });
+          tell(`Gift sent to ${username}.`);
+          if (username.toLowerCase() === account.username?.toLowerCase()) {
+            account = await profile();
+            await refreshGifts();
+          }
+        });
+      } else if (action === 'moderate') {
+        const username = fields.get('player_name'), command = fields.get('command');
+        if (busy || (command !== 'inspect' && !confirm(`Apply this action to ${username}?`))) return;
+        run(async () => {
+          const result = await rpc('arcade_admin_by_name', {
+            player_name:username, command, reason:fields.get('reason'),
+            days:command==='ban' && fields.get('days') ? Number(fields.get('days')) : null
+          });
+          if (!active) return;
+          adminPanel.querySelector('[data-moderation-result]').textContent = [
+            result.username, result.admin ? 'Admin' : 'Player',
+            result.pirate_token ? 'Pirate Token active' : 'No Pirate Token',
+            result.token_blacklisted ? 'Pirate Token rolls restricted' : '',
+            result.banned ? 'Suspended' : ''
+          ].filter(Boolean).join(' · ');
+          tell(command === 'inspect' ? 'Player found.' : 'Player updated.');
+        });
+      }
+    }
+
+    el.addEventListener('click', click);
+    el.addEventListener('submit', submit);
+    el.addEventListener('change', change);
+    drawProfile();
+    if (hasSession()) run(refresh);
+    return () => {
+      active = false;
+      el.removeEventListener('click', click);
+      el.removeEventListener('submit', submit);
+      el.removeEventListener('change', change);
+    };
+  }
+
+  function restore() {
+    if (hasSession()) profile().then(account => {
+      if (account.banned) return;
+      if (account.username) syncTitle().catch(() => {});
+      return rpc('arcade_inbox').then(applyGifts);
+    }).catch(() => {});
+  }
+
+  return {render, ready, hasSession, profile, restore, syncTitle, icons, titleName, escape, rankRpc:rpc};
 })();

@@ -7,7 +7,7 @@ import { createRound, harvestLabel, SCORE_LIMIT, tickRound, useSelected } from '
 import { ITEMS } from './items.js';
 import { arcadeHud, playlist, lobbyMarkup } from './arcade-ui.js';
 import { createOnlineMatch, encodeControls } from './online-match.js?v=8.3';
-import { mountRoom } from './online-room.js';
+import { mountRoom } from './online-room.js?v=9';
 import { ARENAS, starterArena } from './arenas.js';
 import { createPad, padName, readPad } from './controller.js?v=8.3';
 import { controllerMarkup, mountController, navigatePad } from './controller-ui.js?v=8.3';
@@ -25,7 +25,7 @@ const showcase = [
   { x: 2, y: 7, l: 0, r: 3, k: 1, owner: 1 }
 ];
 
-export function mountPractice(root, engine, initialMode = 'free') {
+export function mountPractice(root, engine, initialMode = 'free', roomCode) {
   root.innerHTML = `
     <section class="bb-webgl" aria-label="Build Battle 3D practice">
       <div class="bb-shell">
@@ -424,7 +424,9 @@ export function mountPractice(root, engine, initialMode = 'free') {
     } else focus();
   }
 
+  let recordedWin = false;
   function resetRound(next = playlistMode) {
+    recordedWin = false;
     if (soundOn() && !lobby) audio.unlock();
     if (locked()) document.exitPointerLock();
     clearInput();
@@ -446,7 +448,8 @@ export function mountPractice(root, engine, initialMode = 'free') {
       countdown.hidden = result.hidden = true;
       netBar.hidden = true;
       setPaused(false);
-      room.open();
+      room.open(roomCode);
+      roomCode = undefined;
       root.querySelector('[data-room-create]').focus();
       return;
     }
@@ -669,7 +672,11 @@ export function mountPractice(root, engine, initialMode = 'free') {
     }
     result.hidden = match.phase !== 'result' || (playlistMode === 'online' && !online.hidden);
     if (!result.hidden) {
-      label(resultTitle, match.winner === -1 ? 'Draw' : match.winner === seat ? 'You win' : match.mode === 'cpu' ? 'CPU wins' : 'Rival wins');
+      if (playlistMode === 'cpu' && match.winner === 0 && !recordedWin) {
+        recordedWin = true;
+        submit('buildbattle', best('buildbattle') + 1);
+      }
+      label(resultTitle, match.winner === -1 ? 'Draw' : match.winner === seat ? 'You win' : match.mode === 'cpu' ? 'CPU wins' : opponent.textContent + ' wins');
       label(resultScore, state.p[seat].score + ' – ' + state.p[1 - seat].score + ' · First to ' + SCORE_LIMIT + ' tags');
     }
     if (match.mode === 'free') return;

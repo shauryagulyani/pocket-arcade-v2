@@ -1,16 +1,16 @@
-(()=>{
+const arcadeLive = (()=>{
 const E=window.ArcadeLiveEngine;if(!E)return;
 const rpc=(action,args={})=>arcadeOnline.rankRpc('arcade_live',{action,...args});
-function mount(el,offline=null){let active=true,room=null,state=null,seat=0,mode=null,inFlight=false,raf=0,timer=0,last=0,notice='',remote={},remoteAt=0,localKeys=new Set(),aim={x:360,y:220},queue=[],batch=null,seq=0,session=Math.random().toString(36).slice(2),canvas=null,ctx=null,scoreEl=null,msg=null,net=null,botClock=0,shotStart=null,drag=null,buildView={};
+function mount(el,offline=null,lobbyCode=null){let active=true,room=null,state=null,seat=0,mode=null,inFlight=false,raf=0,timer=0,last=0,notice='',remote={},remoteAt=0,localKeys=new Set(),aim={x:360,y:220},queue=[],batch=null,seq=0,session=Math.random().toString(36).slice(2),canvas=null,ctx=null,scoreEl=null,msg=null,net=null,botClock=0,shotStart=null,drag=null,buildView={},recordedWin=false;
  const id=()=>session+':'+(++seq);
  const newInput=()=>({keys:[...localKeys].join(','),x:aim.x,y:aim.y,seq:batch?.seq||null,acts:batch?.acts||[]});
  function collect(){if(!batch&&queue.length)batch={seq:id(),acts:queue.splice(0,12)};return newInput();}
  function acknowledge(){if(batch&&state?.last?.[seat]===batch.seq)batch=null;}
  function add(a){if(queue.length<24)queue.push(a);}
  function say(t){notice=t;if(msg)msg.textContent=t;}
- function lobby(){el.innerHTML=`<section class="mp-wrap"><div class="v5-sectionhero"><small>POCKET ARCADE / LIVE V3.2</small><h2>Live arena</h2><p>Play with a friend in a private room, or practise against the CPU.</p></div><div class="mp-panel"><button class="btn big" data-live="webgl">Build Battle 3D · Private WebGL rooms</button><hr><label>Classic live game<select id="live-mode">${Object.entries(E.names).map(([g,n])=>`<option value="${g}">${n}</option>`).join('')}</select></label><div class="mp-actions"><button class="btn big" data-live="create">Create room</button><button class="btn" data-live="practice">Practice offline</button></div><label>Room code<input id="live-code" maxlength="20" autocomplete="off" placeholder="20-character invite code"></label><div class="mp-actions"><button class="btn" data-live="join">Join / reconnect</button><button class="btn" data-live="profile">Online profile</button></div><p class="hint">Live games are casual, host-simulated, and update around 2–4 times per second. Hoops Pro and Build Battle 3D require both players to install the same version and start a new room. Use Multiplayer for the older score challenges.</p></div><p id="live-msg" role="status"></p></section>`;msg=el.querySelector('#live-msg');say(notice);canvas=null;}
+ function lobby(){el.innerHTML=`<section class="mp-wrap"><div class="v5-sectionhero"><h2>Live Arena</h2><p>Join a multiplayer lobby or practise offline against the CPU.</p></div><div class="mp-panel"><div class="mp-actions"><button class="btn big" data-live="browser">Room browser</button><button class="btn" data-live="webgl">Build Battle 3D · WebGL</button></div><label>Classic live game<select id="live-mode">${Object.entries(E.names).map(([g,n])=>`<option value="${g}">${n}</option>`).join('')}</select></label><div class="mp-actions"><button class="btn" data-live="practice">Practice offline</button></div></div><p id="live-msg" role="status"></p></section>`;msg=el.querySelector('#live-msg');say(notice);canvas=null;}
  function match(){el.innerHTML=`<section class="mp-wrap"><div class="v5-sectionhero"><small>${offline?'OFFLINE PRACTICE':'PRIVATE LIVE ROOM'}</small><h2>${E.names[mode]}</h2><p>${E.hints[mode]}</p></div><div class="mp-panel" style="margin:8px 0"><div id="live-score" style="font-size:19px;font-weight:700;text-align:center"></div><p id="live-net" class="hint" style="text-align:center"></p>${room?`<p>Invite code: <b class="mp-code">${room.code}</b> <button class="btn" data-live="copy">Copy</button></p>`:''}<canvas id="live-canvas" tabindex="0" width="720" height="440" aria-label="${E.names[mode]} game" style="display:block;width:100%;height:auto;max-width:720px;touch-action:none;border-radius:12px;background:#101a29"></canvas><div class="mp-actions"><button class="btn" data-live="leave">${offline?'Back':'Close room'}</button>${offline?'<button class="btn" data-live="restart">Restart</button>':''}</div><p id="live-msg" role="status"></p></div></section>`;canvas=el.querySelector('#live-canvas');ctx=canvas.getContext('2d');scoreEl=el.querySelector('#live-score');net=el.querySelector('#live-net');msg=el.querySelector('#live-msg');canvas.focus();say(notice);}
- function start(g,off){mode=g;drag=null;buildView={};if(g==='build')aim={x:seat===0?0:360,y:220};offline=off?g:null;state=E.init(g);localKeys.clear();queue=[];batch=null;remote={};remoteAt=0;last=0;botClock=0;shotStart=null;match();}
+ function start(g,off){recordedWin=false;mode=g;drag=null;buildView={};if(g==='build')aim={x:seat===0?0:360,y:220};offline=off?g:null;state=E.init(g);localKeys.clear();queue=[];batch=null;remote={};remoteAt=0;last=0;botClock=0;shotStart=null;match();}
  function install(r){room=r;seat=r.seat;mode=r.game;if(r.snapshot?.g===mode&&(!state||seat===1||!canvas))state=r.snapshot;if(!state||state.g!==mode)state=E.init(mode);if(seat===0){remote=r.input||{};remoteAt=Date.now()-(Number(r.guestAge)||0)*1000;}if(r.closed)say('Room closed. Return to the lobby.');}
  async function connect(action,args){
   if(inFlight)return;
@@ -56,12 +56,16 @@ function mount(el,offline=null){let active=true,room=null,state=null,seat=0,mode
   }
   const ready=offline||room?.joined&&!room.closed&&Date.now()-remoteAt<5000;
   if(offline||seat===0&&ready){E.step(state,[collect(),offline?cpu(dt):remote],dt);acknowledge();}
+  if(offline==='checkers' && state.done && state.winner===0 && !recordedWin){
+   recordedWin=true;
+   submit('checkers',best('checkers')+1);
+  }
   const held=mode==='hoops'&&shotStart!==null?Math.min(1.5,(performance.now()-shotStart)/1000):0;
   E.draw(ctx,state,seat,held,mode==='build'?aim.x*Math.PI/360:undefined,buildView);
   if(mode==='hoops'&&(state.owner!==seat||state.ball||state.done||state.delay>0))shotStart=null;
   const [a,b]=E.score(state);
-  scoreEl.textContent=`P1 ${a}  •  ${b} P2  |  ${state.done?'Finished':Math.floor(state.time)+'s'}`;
-  net.textContent=offline?'Offline · You are P1':room?.closed?'Room closed':!room?.joined?'Waiting for your friend…':seat===0&&!ready?'Waiting for opponent connection…':seat===1&&Number(room.hostAge)>5?'Host disconnected — waiting…':`You are P${seat+1} · Private match`;
+  scoreEl.textContent=`${room?.players?.[0] || 'P1'} ${a}  •  ${b} ${room?.players?.[1] || 'P2'}  |  ${state.done?'Finished':Math.floor(state.time)+'s'}`;
+  net.textContent=offline?'Offline · You are P1':room?.closed?'Room closed':!room?.joined?'Waiting for your friend…':seat===0&&!ready?'Waiting for opponent connection…':seat===1&&Number(room.hostAge)>5?'Host disconnected — waiting…':`You are ${room?.players?.[seat] || 'P'+(seat+1)} · Private match`;
  }
  function key(e,down){
   if(!canvas||/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -114,15 +118,15 @@ function mount(el,offline=null){let active=true,room=null,state=null,seat=0,mode
   if(cleanup)cleanup();
   document.body.dataset.view='buildbattle';titleEl.textContent='🧱 Build Battle 3D';
   cleanup=mountWebGL(app,'online');return;
- }if(a==='profile'){show('online');return;}if(a==='create')connect('create',{game_id:el.querySelector('#live-mode').value});if(a==='join'){let code=el.querySelector('#live-code').value.trim().toLowerCase();if(!/^[0-9a-f]{20}$/.test(code)){say('Enter the 20-character room code.');return;}connect('join',{room_code:code});}if(a==='practice'){seat=0;room=null;start(el.querySelector('#live-mode').value,true);}if(a==='restart'){seat=0;start(mode,true);}if(a==='copy'){try{await navigator.clipboard.writeText(room.code);say('Room code copied.');}catch(_){say('Select and copy the room code.');}}if(a==='leave'){if(room&&!room.closed){if(inFlight){say('Try again once sync finishes.');return;}if(!confirm('Close this room for both players?'))return;inFlight=true;try{await rpc('leave',{room_code:room.code});}catch(err){say(err.message);return;}finally{inFlight=false;}}room=null;offline=null;state=null;canvas=null;localKeys.clear();shotStart=null;say('');lobby();}}
+ }if(a==='browser'){show('multiplayer');return;}if(a==='practice'){seat=0;room=null;start(el.querySelector('#live-mode').value,true);}if(a==='restart'){seat=0;start(mode,true);}if(a==='copy'){try{await navigator.clipboard.writeText(room.code);say('Room code copied.');}catch(_){say('Select and copy the room code.');}}if(a==='leave'){if(room&&!room.closed){if(inFlight){say('Try again once sync finishes.');return;}if(!confirm('Close this room for both players?'))return;inFlight=true;try{await rpc('leave',{room_code:room.code});}catch(err){say(err.message);return;}finally{inFlight=false;}}if(lobbyCode){show('multiplayer');return;}room=null;offline=null;state=null;canvas=null;localKeys.clear();shotStart=null;say('');lobby();}}
  const pointerEvents=['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'];
- document.addEventListener('keydown',kd);document.addEventListener('keyup',ku);window.addEventListener('blur',blur);el.addEventListener('click',click);for(const event of pointerEvents)el.addEventListener(event,pointer);if(offline)start(offline,true);else lobby();raf=requestAnimationFrame(frame);let lastSync=0;timer=setInterval(()=>{const now=Date.now();if(now-lastSync>=(mode==='hoops'||mode==='build'?245:490)){lastSync=now;sync();}},250);return()=>{active=false;clearInterval(timer);cancelAnimationFrame(raf);document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);window.removeEventListener('blur',blur);el.removeEventListener('click',click);for(const event of pointerEvents)el.removeEventListener(event,pointer);};}
+ document.addEventListener('keydown',kd);document.addEventListener('keyup',ku);window.addEventListener('blur',blur);el.addEventListener('click',click);for(const event of pointerEvents)el.addEventListener(event,pointer);if(offline)start(offline,true);else{lobby();if(lobbyCode)connect('get',{room_code:lobbyCode});}raf=requestAnimationFrame(frame);let lastSync=0;timer=setInterval(()=>{const now=Date.now();if(now-lastSync>=(mode==='hoops'||mode==='build'?245:490)){lastSync=now;sync();}},250);return()=>{active=false;clearInterval(timer);cancelAnimationFrame(raf);document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);window.removeEventListener('blur',blur);el.removeEventListener('click',click);for(const event of pointerEvents)el.removeEventListener(event,pointer);};}
 
-function mountWebGL(el, initialMode){
+function mountWebGL(el, initialMode, roomCode){
  let active=true, stop=null;
  el.innerHTML='<p class="hint" role="status">Loading Alpine Arena…</p>';
- import('./build-webgl/practice.js?v=8.3').then(({mountPractice})=>{
-  if(active)stop=mountPractice(el,E,initialMode);
+ import('./build-webgl/practice.js?v=9').then(({mountPractice})=>{
+  if(active)stop=mountPractice(el,E,initialMode,roomCode);
  }).catch(error=>{
   if(!active)return;
   console.error('Build Battle WebGL could not start',error);
@@ -132,4 +136,8 @@ function mountWebGL(el, initialMode){
 }
 const nav=document.querySelector('.v5-nav');if(nav&&!nav.querySelector('[data-live-nav]')){let b=document.createElement('button');b.type='button';b.dataset.liveNav='true';b.textContent='Live Arena';nav.insertBefore(b,nav.querySelector('[data-nav="settings"]'));b.onclick=()=>{if(cleanup)cleanup();app.innerHTML='';titleEl.textContent='Live Arena';if(typeof backBtn!=='undefined')backBtn.hidden=false;document.body.dataset.view='live';nav.querySelectorAll('[aria-current]').forEach(n=>n.setAttribute('aria-current','false'));b.setAttribute('aria-current','true');cleanup=mount(app);};new MutationObserver(()=>{if(document.body.dataset.view!=='live')b.setAttribute('aria-current','false');}).observe(document.body,{attributes:true,attributeFilter:['data-view']});}
 if(typeof registerGame==='function'){registerGame({id:'checkers',name:'Checkers',icon:'🔴',desc:'Classic draughts vs CPU',order:94,fmt:v=>v+' wins',fn:el=>mount(el,'checkers')});registerGame({id:'buildbattle',name:'Build Battle 3D',icon:'🧱',desc:'Build freely or paint-tag a CPU rival',order:95,fmt:v=>v+' wins',fn:mountWebGL});if(document.body.dataset.view==='menu'&&typeof show==='function')show('menu');}
+return {mountMatch(el, room) {
+ if(room.engine==='webgl') return mountWebGL(el,'online',room.code);
+ return mount(el,null,room.code);
+}};
 })();
