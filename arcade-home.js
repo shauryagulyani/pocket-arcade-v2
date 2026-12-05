@@ -16,7 +16,7 @@ const arcadeHome = (() => {
     'pirate-practice': 'Explore the treasure collection and try your luck with virtual chests.'
   };
   const versions = [
-    ['V7.0 · Stage 9', 'A new Play library, favourites, recently played games and a unified Friends area.'],
+    ['V7.0 · Stage 9', 'A new game library, username friend requests, direct invitations, XP and daily rewards, cosmetic previews, save backups and offline play.'],
     ['Stage 8.3', 'Account usernames, updated rankings, private multiplayer rooms and expanded Build Battle controls.'],
     ['Stage 8.2', 'Improved ramp placement, stacking and collision in Build Battle.']
   ];
@@ -49,7 +49,7 @@ const arcadeHome = (() => {
               : `<span class="arcade-game-icon" aria-hidden="true">${game.icon}</span>`}
           </span>
           <span class="arcade-game-meta"><small>${group}</small><strong>${esc(game.name)}</strong><span>${esc(game.desc)}</span></span>
-          <span class="arcade-game-arrow" aria-hidden="true">↗</span>
+          <span class="arcade-game-arrow" aria-hidden="true">→</span>
         </button>
         <button class="arcade-favourite" data-favourite="${game.id}" aria-label="Favourite ${esc(game.name)}" aria-pressed="${isFavourite(game.id)}">
           <span aria-hidden="true">${isFavourite(game.id) ? '♥' : '♡'}</span>

@@ -125,12 +125,19 @@ const arcadeRooms = (() => {
       const lastRoom = room;
       const lastMutation = mutation;
       try {
+        const refreshSocial = !social || Date.now() - lastSocialRefresh >= 7500;
         if (lastRoom) {
           if (lastRoom.phase === 'closed') return;
-          const next = await lobby('get', {engine:lastRoom.engine,lobby_id:lastRoom.id});
-          if (active && !busy && mutation === lastMutation && room === lastRoom) install(next, true);
+          const needsFriends = refreshSocial && lastRoom.seat === 0 && lastRoom.phase === 'lobby' && !lastRoom.players[1];
+          const [next, connections] = await Promise.all([
+            lobby('get', {engine:lastRoom.engine,lobby_id:lastRoom.id}),
+            needsFriends ? arcadeSocial.call('list') : null
+          ]);
+          if (active && !busy && mutation === lastMutation && room === lastRoom) {
+            if (connections) { drawSocial(connections); lastSocialRefresh = Date.now(); }
+            install(next, true);
+          }
         } else {
-          const refreshSocial = !social || Date.now() - lastSocialRefresh >= 7500;
           const [rooms, connections] = await Promise.all([rpc('arcade_room_list'), refreshSocial ? arcadeSocial.call('list') : null]);
           if (active && !busy && mutation === lastMutation && !room) {
             drawRooms(rooms);

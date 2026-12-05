@@ -46,14 +46,19 @@ Object.assign(THEMES, {
 });
 function lum(hex) {
   const n = parseInt(hex.slice(1), 16);
-  return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255;
+  const linear = value => {
+    const channel = value / 255;
+    return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+  };
+  return .2126 * linear(n >> 16 & 255) + .7152 * linear(n >> 8 & 255) + .0722 * linear(n & 255);
 }
 function applyTheme() {
   const s = store.d.settings, t = THEMES[s.theme] || THEMES.purple, st = document.documentElement.style;
   for (const k in t) if (k.startsWith('--')) st.setProperty(k, t[k]);
   const acc = /^#[0-9a-f]{6}$/i.test(s.accent) ? s.accent : t['--accent'];
   st.setProperty('--accent', acc);
-  st.setProperty('--onaccent', lum(acc) > 0.6 ? '#111111' : '#ffffff');
+  st.setProperty('--onaccent', lum(acc) > .179 ? '#000000' : '#ffffff');
+  st.setProperty('--onbad', lum(t['--bad']) > .179 ? '#000000' : '#ffffff');
 }
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const colors = () => ({ bg: css('--canvas'), good: css('--good'), bad: css('--bad'), text: css('--text'), accent: css('--accent') });
@@ -166,9 +171,28 @@ function show(view, room) {
     if (!game || (store.d.settings.hiddenGames || []).includes(view)) { show('menu'); return; }
     titleEl.textContent = game.icon + ' ' + (game.title || game.name);
     arcadeRanks.select(game.id);
-    cleanup = game.fn(app);
-    store.d.last = view;
-    arcadeHome.recordPlay(view);
+    const launch = implementation => {
+      cleanup = implementation.fn(app);
+      store.d.last = view;
+      arcadeHome.recordPlay(view);
+    };
+    if (!game.load) launch(game);
+    else {
+      let pending = true;
+      cleanup = () => { pending = false; };
+      app.innerHTML = '<p role="status">Loading game…</p>';
+      game.load().then(implementation => {
+        if (pending) launch(implementation);
+      }).catch(error => {
+        if (!pending) return;
+        console.error('Game could not start', error);
+        app.innerHTML = `<p role="status">${navigator.onLine
+          ? 'This game could not load. Try again in a moment.'
+          : 'This game needs an internet connection to load for the first time.'}</p>
+          <button class="btn" data-game-retry>Try again</button>`;
+        app.querySelector('[data-game-retry]').onclick = () => show(view);
+      });
+    }
   }
   window.scrollTo(0, 0);
   arcadeSocial.heartbeat();
@@ -176,13 +200,13 @@ function show(view, room) {
 
 function renderSettings() {
   const s = store.d.settings;
-  const effective = /^#[0-9a-f]{6}$/i.test(s.accent) ? s.accent : THEMES[s.theme]['--accent'];
+  const effective = /^#[0-9a-f]{6}$/i.test(s.accent) ? s.accent : (THEMES[s.theme] || THEMES.purple)['--accent'];
   app.innerHTML = `<section class="settings">
     <h3>Theme</h3>
     <div class="pills">${Object.entries(THEMES).filter(([id])=>!id.startsWith('shop-')||arcadeWallet.catalogue.some(i=>i.type==='Theme'&&i.value===id&&arcadeWallet.state().owned.includes(i.id))).map(([id, t]) =>
       `<button class="pill ${s.theme === id ? 'on' : ''}" data-t="${id}"><i style="background:${t['--accent']}"></i>${t.name}</button>`).join('')}</div>
     <h3>Accent colour</h3>
-    <div class="line"><input type="color" id="acc" value="${effective}">
+    <div class="line"><input type="color" id="acc" aria-label="Accent colour" value="${effective}">
       <button class="btn small" id="accReset">Use theme colour</button></div>
     <h3>Sound</h3>
     <label class="line"><input type="checkbox" id="snd" ${s.sound ? 'checked' : ''}> Sound effects</label>
@@ -190,7 +214,8 @@ function renderSettings() {
     <p class="hint">Uncheck games to hide them from Play. Your scores and saves stay intact.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px">${GAMES.map(g=>`<label class="line"><input type="checkbox" data-visible-game="${g.id}" ${!(s.hiddenGames||[]).includes(g.id)?'checked':''}> ${g.icon} ${g.name}</label>`).join('')}</div>
     <button class="btn small" id="restore-games">Show all games</button>
-    <h3>Data</h3>
+    <h3>Saved games</h3>
+    <div data-save-panel></div>
     <button class="btn small danger" id="wipe">Reset scores &amp; saved games</button>
   </section>`;
   app.querySelectorAll('.pill').forEach(b => b.addEventListener('click', () => {
@@ -202,10 +227,16 @@ function renderSettings() {
   app.querySelectorAll('[data-visible-game]').forEach(b=>b.onchange=()=>{const hidden=new Set(s.hiddenGames||[]); if(b.checked)hidden.delete(b.dataset.visibleGame);else hidden.add(b.dataset.visibleGame);s.hiddenGames=[...hidden];store.save();});
   app.querySelector('#restore-games').onclick=()=>{s.hiddenGames=[];store.save();renderSettings();};
   arcadeMusic.settings(app);
+  arcadeSaves.render(app.querySelector('[data-save-panel]'));
   const wipe = app.querySelector('#wipe'); let armed = false;
   wipe.addEventListener('click', () => {
     if (!armed) { armed = true; wipe.textContent = 'Click again to confirm'; return; }
-    store.d.best = {}; store.d.saves = {}; delete store.d.ranks; const received=arcadeWallet.state().onlineGifts; delete store.d.wallet; if(received)arcadeWallet.state().onlineGifts=received; if(s.theme.startsWith('shop-'))s.theme='purple';s.accent='';store.save();applyTheme();arcadeWallet.update(); wipe.textContent = 'Done ✓'; armed = false;
+    store.d.best = {};
+    store.d.saves = {};
+    delete store.d.ranks;
+    store.save();
+    wipe.textContent = 'Scores and saves reset.';
+    armed = false;
   });
 }
 
@@ -229,6 +260,12 @@ function snake(el) {
     <div class="hud"><span>Score <b id="s">0</b></span><span>Best <b id="b">0</b></span>
     <button class="btn" id="r">Restart</button></div>
     <canvas width="360" height="360"></canvas>
+    <div class="arcade-touch-pad" aria-label="Snake direction controls">
+      <button class="btn" data-direction="ArrowLeft" aria-label="Left">←</button>
+      <button class="btn" data-direction="ArrowUp" aria-label="Up">↑</button>
+      <button class="btn" data-direction="ArrowDown" aria-label="Down">↓</button>
+      <button class="btn" data-direction="ArrowRight" aria-label="Right">→</button>
+    </div>
     <p class="hint">Arrow keys / WASD to move · Space restarts</p>`;
   const cv = el.querySelector('canvas'), ctx = cv.getContext('2d');
   const N = 18, S = 20, C = colors();
@@ -265,12 +302,17 @@ function snake(el) {
     body.forEach((p, i) => { ctx.fillStyle = i ? C.good : C.text; ctx.fillRect(p.x*S+1, p.y*S+1, S-2, S-2); });
     if (dead) overlay(ctx, 360, 360, 'Game over', 'Press Space or Restart');
   }
+  const directions = {ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
+  function turn([x,y]) {
+    if (x !== -dir.x || y !== -dir.y) queued = {x,y};
+  }
+  el.querySelectorAll('[data-direction]').forEach(button => button.addEventListener('click', () => turn(directions[button.dataset.direction])));
   const off = onKeys(e => {
-    const m = {ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[e.key];
+    const m = directions[e.key];
     if (e.key === ' ') { e.preventDefault(); if (dead) reset(); return; }
     if (!m) return;
     e.preventDefault();
-    if (m[0] !== -dir.x || m[1] !== -dir.y) queued = {x: m[0], y: m[1]};
+    turn(m);
   });
   wireRestart(el, reset);
   reset();
@@ -568,9 +610,25 @@ function g2048(el) {
     <div class="hud"><span>Score <b id="s">0</b></span><span>Best <b id="b">0</b></span>
     <button class="btn" id="r">New game</button></div>
     <div class="board"></div>
-    <p class="hint">Arrow keys / WASD to slide · your game is saved</p>`;
+    <p class="hint">Swipe, use the arrow keys or press WASD to slide · your game is saved</p>`;
   const board = el.querySelector('.board');
+  board.dataset.swipe = '';
+  let gesture = null;
+  board.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
+    gesture = {id:event.pointerId, x:event.clientX, y:event.clientY};
+    board.setPointerCapture(event.pointerId);
+  });
+  board.addEventListener('pointerup', event => {
+    if (gesture?.id !== event.pointerId) return;
+    const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
+    gesture = null;
+    if (Math.max(Math.abs(dx),Math.abs(dy)) < 16) return;
+    move(Math.abs(dx) >= Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up');
+  });
+  board.addEventListener('pointercancel', event => { if (gesture?.id === event.pointerId) gesture = null; });
   const $s = el.querySelector('#s'), $b = el.querySelector('#b');
+  let restored = false;
   let grid, score, rewardedTile=128;
 
   function addTile() {
@@ -581,7 +639,7 @@ function g2048(el) {
     grid[i][j] = Math.random() < .9 ? 2 : 4;
   }
   function reset() {
-    grid = Array.from({length: 4}, () => [0, 0, 0, 0]); score = 0; rewardedTile=128;
+    grid = Array.from({length: 4}, () => [0, 0, 0, 0]); score = 0; rewardedTile=128; restored=false;
     addTile(); addTile(); render();
   }
   function slideLine(line) {
@@ -605,7 +663,7 @@ function g2048(el) {
       if (a.some((v, n) => v !== b[n])) changed = true;
     }
     if (!changed) return;
-    addTile(); const max=Math.max(...grid.flat()); while(max>rewardedTile){rewardedTile*=2;arcadeWallet.complete('g2048');} render();
+    addTile(); const max=Math.max(...grid.flat()); while(max>rewardedTile){rewardedTile*=2;if (!restored) arcadeWallet.complete('g2048');} render();
     if (!canMove()) sfx.over(); else if (score > before) sfx.score(); else sfx.move();
   }
   function canMove() {
@@ -619,9 +677,9 @@ function g2048(el) {
   function render() {
     board.innerHTML = grid.flat().map(v =>
       `<div class="tile${v > 2048 ? ' big' : ''}" data-v="${v}">${v || ''}</div>`).join('');
-    submit('g2048', score);
-    $s.textContent = score; $b.textContent = best('g2048');
-    if (canMove()) store.d.saves.g2048 = {grid, score, rewardedTile}; else { delete store.d.saves.g2048; $s.textContent = score + ' · game over · Space to retry'; }
+    if (!restored) submit('g2048', score);
+    $s.textContent = restored ? score + ' · Restored practice board' : score; $b.textContent = best('g2048');
+    if (canMove()) store.d.saves.g2048 = {grid, score, rewardedTile, restored}; else { delete store.d.saves.g2048; $s.textContent = score + ' · game over · Space to retry'; }
     store.save();
   }
   const off = onKeys(e => {
@@ -632,7 +690,7 @@ function g2048(el) {
   });
   wireRestart(el, reset);
   const sv = store.d.saves.g2048;
-  if (sv && Array.isArray(sv.grid) && sv.grid.length === 4) { grid = sv.grid; score = sv.score || 0; rewardedTile=sv.rewardedTile||Math.max(128,...grid.flat()); render(); } else reset();
+  if (sv && Array.isArray(sv.grid) && sv.grid.length === 4) { restored = sv.restored === true; grid = sv.grid; score = sv.score || 0; rewardedTile=sv.rewardedTile||Math.max(128,...grid.flat()); render(); } else reset();
   return off;
 }
 
@@ -703,6 +761,7 @@ window.addEventListener('arcade-account-status', () => {
   if (arcadeOnline.status()?.banned && document.body.dataset.view !== 'online') show('online');
 });
 arcadeOnline.restore();
+arcadeSaves.offline();
 setInterval(() => {
   if (arcadeOnline.hasSession() && !document.hidden) {
     arcadeOnline.refreshStatus().then(arcadeSocial.heartbeat).catch(() => {});

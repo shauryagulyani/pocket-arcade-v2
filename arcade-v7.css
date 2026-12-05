@@ -184,3 +184,12 @@ body[data-view="locker"] main { max-width: none; }
 .arcade-theme-sample { background: var(--sample-bg); color: var(--sample-text); }
 .arcade-theme-sample span { background: var(--sample-panel); padding: 7px; border-radius: 4px; }
 @media (max-width: 760px) { .arcade-shop-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+.arcade-offline { padding: 10px 13px; border-radius: 9px; color: #fff3d1; background: #453823; }
+.arcade-touch-pad { display: none; gap: 5px; justify-content: center; }
+.arcade-touch-pad button { min-width: 44px; min-height: 44px; }
+[data-swipe] { touch-action: none; }
+[data-save-panel] input[type="file"] { display: block; max-width: 100%; font: inherit; }
+[data-save-panel] .v5-actions { margin-block: .7rem; }
+@media (pointer: coarse) { .arcade-touch-pad { display: flex; } }
+.arcade-top button, .arcade-pagebar button, .arcade-game-launch, .arcade-favourite { touch-action: manipulation; }
+.btn.danger { color: var(--onbad,#000); }
