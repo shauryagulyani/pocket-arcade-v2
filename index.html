@@ -3,48 +3,72 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pocket Arcade</title>
+  <title>Pocket Arcade · Free browser games</title>
+  <meta name="description" content="Play free arcade, racing, sports, puzzle and building games in your browser. Set personal bests, collect cosmetics and play multiplayer with friends.">
+  <meta name="theme-color" content="#12141e">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pocket Arcade">
+  <meta property="og:description" content="Free browser games, from quick arcade rounds to private multiplayer matches.">
+  <meta property="og:url" content="https://shauryagulyani.github.io/pocket-arcade-v2/">
+  <meta property="og:image" content="https://shauryagulyani.github.io/pocket-arcade-v2/assets/arcade-social.webp">
+  <meta property="og:image:alt" content="A Build Battle 3D arena in Pocket Arcade">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="popup.css?v=9">
   <link rel="stylesheet" href="build-webgl/practice.css?v=8.3">
+  <link rel="stylesheet" href="arcade-v7.css?v=7.0">
 </head>
 <body>
-  <header>
-    <button id="back" title="Back to menu" hidden>←</button>
-    <h1 id="title">Pocket Arcade</h1>
-    <div class="wallet-head"><button id="wallet-balance" title="Open item shop">◉ 0</button><small id="wallet-title" hidden></small></div>
-    <button id="gear" title="Settings">⚙</button>
+  <a class="arcade-skip" href="#app">Skip to content</a>
+  <header class="arcade-top">
+    <button class="arcade-brand" data-route="menu" aria-label="Pocket Arcade home">
+      <img width="34" height="34" src="assets/favicon.svg" alt="">
+      <span>Pocket <strong>Arcade</strong></span>
+    </button>
+    <nav class="arcade-nav" aria-label="Main navigation">
+      <button data-nav="menu">Play</button>
+      <button data-nav="shop">Shop</button>
+      <button data-nav="ranks">Scores</button>
+      <button data-nav="friends">Friends <span id="friends-unread" class="arcade-notifications" aria-hidden="true" hidden></span></button>
+      <button data-nav="settings">Settings</button>
+    </nav>
+    <div class="arcade-account">
+      <div class="wallet-head"><button id="wallet-balance" title="Open item shop">◉ 0</button><small id="wallet-title" hidden></small></div>
+      <details class="arcade-profile">
+        <summary id="profile-toggle" aria-label="Profile menu">🎮</summary>
+        <div class="arcade-profile-links">
+          <button data-route="locker">Locker</button>
+          <button data-route="achievements">Achievements</button>
+          <button data-route="online">Account settings</button>
+        </div>
+      </details>
+    </div>
   </header>
-  <nav class="v5-nav" aria-label="Main navigation"><button data-nav="menu">Play</button><button data-nav="shop">Shop & locker</button><button data-nav="ranks">Scores</button><button data-nav="online">Online</button><button data-nav="multiplayer">Multiplayer</button><button data-nav="settings">Settings</button></nav>
-  <main id="app"></main>
+  <div class="arcade-pagebar" hidden>
+    <button id="back" class="btn" aria-label="Back to Play">←</button>
+    <h1 id="title">Pocket Arcade</h1>
+  </div>
+  <p id="arcade-offline" class="arcade-offline" role="status" hidden></p>
+  <main id="app" tabindex="-1"></main>
+  <noscript><p class="arcade-no-script">Pocket Arcade uses JavaScript to run its games. Enable JavaScript and reload this page to play.</p></noscript>
   <aside id="music-dock" class="v5-music" hidden><div><b>♫ Spotify</b><span></span><button id="music-toggle">Minimise</button><button id="music-stop">Close</button></div><div id="music-frame"></div></aside>
-  <footer>POCKET ARCADE / V6.7 · FREE TO PLAY · LOCAL GAME SAVES</footer>
-  <script src="games/registry.js?v=6.1"></script>
-  <!-- one line per game: -->
-  <script src="games/moto.js?v=6.1"></script>
-  <script src="games/hoops.js?v=6.1"></script>
-  <script src="games/minigolf.js?v=6.3"></script>
-  <script src="games/dino.js?v=6.1"></script>
-  <script src="games/brickbreaker.js?v=6.1"></script>
-  <script src="games/raredive.js?v=6.3"></script>
-  <script src="games/geoguess.js?v=6.3"></script>
-  <script src="games/higherlower.js?v=6.3"></script>
-  <script src="games/driftmasters.js?v=6.3"></script>
-  <script src="games/mtbrider.js?v=6.3"></script>
-  <script src="games/cubejump.js?v=6.3"></script>
-  <script src="games/chess.js?v=6.3"></script>
-  <script src="games/pirate-practice.js?v=9.1"></script>
-  <script src="games/item-shop.js?v=9.1"></script>
-  <script src="online-config.js?v=6.1"></script>
-  <script src="online.js?v=9.1"></script>
-  <script src="music.js?v=6.1"></script>
-  <script src="games/maze.js?v=6.3"></script>
-  <script src="leaderboard.js?v=9"></script>
-  <script src="games/parkingmaster.js?v=6.3"></script>
-  <script src="popup.js?v=9.1"></script>
-  <script src="multiplayer.js?v=9"></script>
-  <script src="live-engine.js?v=3.1"></script>
-  <script src="build3d.js?v=3.5"></script>
-  <script src="live.js?v=9.1"></script>
-  <script src="room-browser.js?v=9"></script>
+  <footer class="arcade-footer"><span>Pocket Arcade V7.0</span><button data-route="changelog">Version history</button></footer>
+  <script defer src="games/registry.js?v=7.0"></script>
+  <script defer src="games/catalogue.js?v=7.0"></script>
+  <script defer src="games/item-shop.js?v=7.0"></script>
+  <script defer src="online-config.js?v=6.1"></script>
+  <script defer src="online.js?v=7.0"></script>
+  <script defer src="music.js?v=6.1"></script>
+  <script defer src="leaderboard.js?v=7.0"></script>
+  <script defer src="multiplayer.js?v=9"></script>
+  <script defer src="live-engine.js?v=3.1"></script>
+  <script defer src="build3d.js?v=3.5"></script>
+  <script defer src="live.js?v=9.1"></script>
+  <script defer src="arcade-social.js?v=7.0"></script>
+  <script defer src="room-browser.js?v=7.0"></script>
+  <script defer src="arcade-home.js?v=7.0"></script>
+  <script defer src="arcade-progress.js?v=7.0"></script>
+  <script defer src="arcade-saves.js?v=7.0"></script>
+  <script defer src="popup.js?v=7.0"></script>
 </body>
 </html>

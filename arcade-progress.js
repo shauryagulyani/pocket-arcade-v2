@@ -1,0 +1,92 @@
+const arcadeProgress = (() => {
+  const {escape, icons, rankRpc: rpc} = arcadeOnline;
+  const achievements = {
+    duo: {name:'Arcade Duo', description:'Make your first friend.', xp:50},
+    competitor: {name:'Match Ready', description:'Start a private match with another player.', xp:75},
+    regular: {name:'Arcade Regular', description:'Claim a daily bonus on seven days.', xp:100}
+  };
+  const banners = {aurora:'Aurora', neon:'Neon', sunrise:'Sunrise', ocean:'Ocean'};
+  const title = id => achievements[id]?.name || '';
+  const banner = id => Object.hasOwn(banners,id) ? id : 'aurora';
+
+  function render(root) {
+    let active = true, busy = false, data = null, status = '';
+    root.innerHTML = '<div data-progression></div><div data-personal-bests></div>';
+    arcadeHome.personalBests(root.querySelector('[data-personal-bests]'));
+    const panel = root.querySelector('[data-progression]');
+
+    function draw() {
+      if (!active) return;
+      const account = arcadeOnline.status();
+      const resolvedBanner = banner(data?.banner);
+      const levelProgress = data ? data.xp % 100 : 0;
+      panel.innerHTML = `<section class="v5-panel arcade-reading">
+        <div class="arcade-progress-banner" data-banner="${resolvedBanner}">
+          <span class="arcade-profile-icon" aria-hidden="true">${icons[account?.icon] || icons.gamepad}</span>
+          <div><h2>${escape(account?.username || 'Player progression')}</h2>
+          ${data ? `<span>Level ${data.level} · ${data.xp} XP${title(data.title) ? ' · ' + title(data.title) : ''}</span>` : ''}</div>
+        </div>
+        ${data ? `<label>Next level <progress max="100" value="${levelProgress}"></progress> ${levelProgress}/100 XP</label>
+        <div class="v5-actions"><button class="btn" data-progress="claim" ${data.claimedToday || busy ? 'disabled' : ''}>
+          ${data.claimedToday ? 'Daily bonus claimed' : 'Claim 30 coins + 25 XP'}</button><small>Resets at midnight UTC</small></div>
+        <h3>Achievements</h3><ul class="arcade-achievements">${Object.entries(achievements).map(([id,item]) =>
+          `<li><strong>${item.name}</strong><span>${item.description} · ${item.xp} XP · ${data.achievements.includes(id) ? 'Unlocked' : 'Locked'}</span></li>`).join('')}</ul>
+        <h3>Profile appearance</h3><form data-progress-style>
+          <label>Banner <select name="banner">${Object.entries(banners).map(([id,name]) =>
+            `<option value="${id}" ${id===resolvedBanner?'selected':''}>${name}</option>`).join('')}</select></label>
+          <label>Achievement title <select name="title"><option value="">Use locker title</option>${data.achievements.map(id =>
+            `<option value="${escape(id)}" ${id===data.title?'selected':''}>${escape(title(id))}</option>`).join('')}</select></label>
+          <button class="btn" ${busy?'disabled':''}>Save appearance</button>
+          <button class="btn" type="button" data-progress="profile">Change avatar</button>
+        </form>` : busy ? '<p>Loading your profile…</p>' : `<button class="btn" data-progress="profile">
+          ${account?.username ? 'Open account settings' : 'Set up your profile'}</button>
+          ${account?.username ? '<button class="btn" data-progress="retry">Try again</button>' : ''}`}
+        <p class="v5-status" role="status">${escape(status)}</p>
+      </section>`;
+    }
+
+    async function run(action, fields = {}) {
+      if (!active || busy) return;
+      if (!arcadeOnline.hasSession()) { draw(); return; }
+      busy = true;
+      status = '';
+      draw();
+      try {
+        const account = await arcadeOnline.profile();
+        if (!account.username) { status = 'Choose a username to unlock online progression.'; return; }
+        data = await rpc('arcade_v7_progress', {action, ...fields});
+        if (action === 'claim') {
+          if (data.gift) arcadeOnline.applyGifts([data.gift]);
+          else arcadeOnline.applyGifts(await rpc('arcade_inbox'));
+          status = data.newClaim ? 'Daily bonus added to your wallet.' : 'You already claimed today’s bonus.';
+        }
+        if (action === 'style') status = 'Appearance saved.';
+      } catch (error) { status = error.message; }
+      finally { busy = false; draw(); }
+    }
+
+    function click(event) {
+      const action = event.target.closest('[data-progress]')?.dataset.progress;
+      if (action === 'profile') show('online');
+      if (action === 'claim') run('claim');
+      if (action === 'retry') run('get');
+    }
+    function submit(event) {
+      if (!event.target.matches('[data-progress-style]')) return;
+      event.preventDefault();
+      const fields = new FormData(event.target);
+      run('style', {banner:fields.get('banner'), title:fields.get('title') || null});
+    }
+    function change(event) {
+      if (event.target.name === 'banner') panel.querySelector('[data-banner]').dataset.banner = banner(event.target.value);
+    }
+    panel.addEventListener('click',click);
+    panel.addEventListener('submit',submit);
+    panel.addEventListener('change',change);
+    draw();
+    run('get');
+    return () => { active = false; };
+  }
+
+  return {render, title, banner};
+})();

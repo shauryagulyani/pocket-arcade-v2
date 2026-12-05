@@ -11,6 +11,8 @@ const arcadeOnline = (() => {
   function saveSession(s){session=s; if(s)localStorage.setItem(storageKey,JSON.stringify(s));else localStorage.removeItem(storageKey);}
   function requestError(path,status,body){
     const code=body.error_code||body.code;
+    if(code==='PGRST202' && path.startsWith('/rest/v1/rpc/arcade_v7_'))
+      return 'This feature needs the Stage 9 Supabase migration.';
     if(path==='/auth/v1/signup'){
       if(code==='anonymous_provider_disabled'||code==='signup_disabled')
         return 'Online profile creation is disabled in this project. Ask the arcade owner to check Supabase Auth settings.';
@@ -26,7 +28,14 @@ const arcadeOnline = (() => {
   }
   async function request(path,body,token,signal){
     if(!ready)throw Error('Online mode has not been configured.');
-    const r=await fetch(base+path,{method:'POST',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body),signal});
+    if(!navigator.onLine)throw Error('You’re offline. Reconnect to use online features.');
+    let r;
+    try {
+      r=await fetch(base+path,{method:'POST',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body),signal});
+    } catch (error) {
+      if (error.name==='AbortError') throw error;
+      throw Error('Could not reach Pocket Arcade online. Check your connection and try again.');
+    }
     let d;try{d=await r.json();}catch(_){d={};}
     if(!r.ok)throw Error(requestError(path,r.status,d||{}));return d;
   }
@@ -54,7 +63,7 @@ const arcadeOnline = (() => {
   let accountStatus = null, statusPending = null;
 
   function publishStatus(next) {
-    const changed = !accountStatus || ['pirate_token','banned','token_blacklisted','code']
+    const changed = !accountStatus || ['pirate_token','banned','token_blacklisted','code','username','icon']
       .some(field => accountStatus[field] !== next[field]);
     accountStatus = next;
     if (changed) window.dispatchEvent(new Event('arcade-account-status'));
@@ -313,5 +322,5 @@ const arcadeOnline = (() => {
   }
 
   return {render, ready, hasSession, profile:refreshStatus, refreshStatus, rollToken,
-    status:() => accountStatus, restore, syncTitle, icons, titleName, escape, rankRpc:rpc};
+    status:() => accountStatus, restore, syncTitle, icons, titleName, escape, applyGifts, rankRpc:rpc};
 })();

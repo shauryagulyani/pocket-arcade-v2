@@ -1,0 +1,18 @@
+// Metadata for games loaded on demand. Each game still registers its existing implementation.
+[
+  {"id":"moto","name":"Moto Rush","icon":"🏍️","desc":"Closed course","order":1, fmt: v => v + ' pts'},
+  {"id":"hoops","name":"Hoops","icon":"🏀","desc":"Half-court 1v1 · timed shots","order":2, fmt: v=>v+' wins'},
+  {"id":"minigolf","name":"Mini Golf","icon":"⛳","desc":"6-hole course","order":4, fmt: v=>v+' strokes'},
+  {"id":"dino","name":"Dino Run","icon":"🦖","desc":"Jump & duck","order":5, fmt: v=>v+' pts'},
+  {"id":"brickbreaker","name":"Brick Breaker","icon":"🧱","desc":"Smash bricks, catch power-ups","order":6, fmt: v=>v+' pts'},
+  {"id":"raredive","name":"Rare Dive","icon":"🌊","desc":"Rare answers","order":20, fmt: v=>v+' pts'},
+  {"id":"geoguess","name":"GeoGuess","icon":"🌍","desc":"Flags & capitals","order":21, fmt: v=>v+'/10'},
+  {"id":"higherlower","name":"Higher or Lower","icon":"📈","desc":"Compare values","order":22, fmt: v=>v+' streak'},
+  {"id":"driftmasters","name":"Drift Masters","icon":"🏎️","desc":"Closed-track drifting","order":23, fmt: v=>v+' pts'},
+  {"id":"mtbrider","name":"MTB Rider","icon":"🚴","desc":"Trail time trials","order":24, fmt: v=>v+' m'},
+  {"id":"cubejump","name":"Cube Jump","icon":"🟨","desc":"Neon platformer","order":25, fmt: v=>v+'%'},
+  {"id":"chess","name":"Chess","icon":"♟️","desc":"CPU or 2 players","label":"Wins","order":20, fmt: v=>String(v)},
+  {"id":"pirate-practice","name":"Pirate Token Practice","icon":"🏴‍☠️","desc":"Treasure chest simulator","label":"Collected","title":"Pirate Token Practice","order":18, fmt: v=>`${v}/22 treasures`},
+  {"id":"maze","name":"Maze Escape","icon":"🌀","desc":"Procedural maze · timed","order":29, fmt: v=>v+' sec'},
+  {"id":"parkingmaster","name":"Parking Master","icon":"🅿️","desc":"12 parking challenges","order":24, fmt: v=>v+' stars'}
+].forEach(game => registerLazyGame(game, `games/${game.id}.js?v=7.0`));

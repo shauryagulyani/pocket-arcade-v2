@@ -26,14 +26,172 @@ const arcadeWallet = (()=>{
  function token(){state().token=true;store.save();update();}
  function needsAccess(i){return i.type==='Chest style'||i.id==='captain';}
  function canBuy(i){const w=sync();return !!i&&!w.owned.includes(i.id)&&(w.token||w.coins>=i.price)&&(!needsAccess(i)||unlocked());}
- function buy(id){const w=sync(),i=catalogue.find(x=>x.id===id);if(!canBuy(i))return false;if(!w.token)w.coins-=i.price;w.owned.push(id);store.save();update();return true;}
  function equip(id){const w=state(),i=catalogue.find(x=>x.id===id);if(!i||!w.owned.includes(id))return false;w.equipped[i.type]=id;if(i.type==='Theme'){store.d.settings.theme=i.value;store.d.settings.accent='';delete w.equipped.Accent;applyTheme();}if(i.type==='Accent'){store.d.settings.accent=i.value;applyTheme();}store.save();update();if(i.type==='Title')arcadeOnline.syncTitle().catch(()=>{});return true;}
  function unequip(type){const w=state();delete w.equipped[type];if(type==='Theme'){store.d.settings.theme='purple';store.d.settings.accent='';delete w.equipped.Accent;applyTheme();}if(type==='Accent'){store.d.settings.accent='';applyTheme();}store.save();update();if(type==='Title')arcadeOnline.syncTitle().catch(()=>{});}
- function render(el){let tab='All',notice='';function draw(){const w=sync(),access=unlocked(),done=Object.keys(w.completed).length;el.innerHTML=`<section class="is-shop"><div class="is-hero"><div><small>POCKET ARCADE / COSMETICS</small><h2>ITEM SHOP</h2><p>${w.token?'Pirate Token active: every item is free':access?'All cosmetics unlocked':'Standard cosmetics are open. Pirate exclusives unlock with a Pirate Token or objectives in five different games.'}</p></div><b class="is-balance">◉ ${w.coins.toLocaleString()}</b></div><div class="is-access"><b>${access?'✓ ALL ITEMS AVAILABLE':'🔒 PIRATE EXCLUSIVES'}</b><span>${w.token?'Pirate Token collected · free shop':Math.min(done,5)+' / 5 game objectives'}</span></div><nav class="is-tabs" aria-label="Shop categories">${['All','Theme','Accent','Title','Chest style','Locker','Earn'].map(x=>`<button data-tab="${x}" aria-pressed="${x===tab}">${x}</button>`).join('')}</nav><p class="is-notice" role="status">${notice}</p>${tab==='Earn'?`<div class="is-objectives"><b>Pirate Practice: 20% chance of 2 coins per free chest · max 30 coins per UTC day</b>${objectives.map(([id,label,n])=>`<div>${w.completed[id]?'✓ ':''}${label}<strong>+${n}</strong></div>`).join('')}</div>`:`<div class="is-grid">${catalogue.filter(i=>tab==='All'||tab===i.type||tab==='Locker'&&w.owned.includes(i.id)).map(i=>{let own=w.owned.includes(i.id),eq=w.equipped[i.type]===i.id;return `<article class="is-card" style="--item:${i.color}"><div class="is-art"><span>${i.icon}</span><small>${needsAccess(i)?'PIRATE EXCLUSIVE':i.type.toUpperCase()}</small></div><div class="is-info"><b>${i.name}</b><span>${own?'OWNED':w.token?'FREE':'◉ '+i.price}</span><button data-item="${i.id}" data-action="${eq?'unequip':own?'equip':'buy'}" ${!own&&(!canBuy(i))?'disabled':''}>${eq?'Unequip':own?'Equip':w.token?'Claim free':needsAccess(i)&&!access?'Pirate exclusive':w.coins<i.price?'Not enough coins':'Buy'}</button></div></article>`;}).join('')||'<p>No owned items yet.</p>'}</div>`}<p class="is-foot">All coins and items are virtual, earned through free gameplay. No real purchases, random shop items or Fortnite account connection.</p></section>`;}
- async function click(e){const b=e.target.closest('button');if(!b)return;if(b.dataset.tab){tab=b.dataset.tab;notice='';draw();return;}let i=catalogue.find(x=>x.id===b.dataset.item);if(!i)return;if(b.dataset.action==='buy'){if(b.disabled)return;b.disabled=true;try{if(arcadeOnline.hasSession())await arcadeOnline.refreshStatus();}catch(err){notice='Cannot verify account: '+err.message;draw();return;}if(!active)return;if(arcadeOnline.status()?.banned){notice='Account banned.';draw();return;}if(buy(i.id)){notice=i.name+' added to your locker.';sfx.match();}else notice='Purchase unavailable. Check your coins and access.';}else if(b.dataset.action==='equip'){equip(i.id);notice=i.name+' equipped.';}else{unequip(i.type);notice=i.name+' unequipped.';}draw();}
- let active=true;const onStatus=()=>{if(active)draw();};window.addEventListener('arcade-account-status',onStatus);el.addEventListener('click',click);draw();if(arcadeOnline.hasSession())arcadeOnline.refreshStatus().then(()=>{if(active)draw();}).catch(()=>{if(active){notice='Could not verify token status. Check Online or ask the owner to install the token sync SQL.';draw();}});return()=>{active=false;window.removeEventListener('arcade-account-status',onStatus);el.removeEventListener('click',click);};}
- return {state,unlocked,update,earn,complete,chest,chestRemaining,token,buy,equip,unequip,render,catalogue,canBuy};
+ function localPurchase(id) {
+  const wallet = state();
+  const item = catalogue.find(entry => entry.id === id);
+  if (!item || wallet.owned.includes(id) || wallet.coins < item.price ||
+      (needsAccess(item) && Object.keys(wallet.completed).length < 5)) return false;
+  wallet.coins -= item.price;
+  wallet.owned.push(id);
+  store.save();
+  update();
+  return true;
+ }
+
+ function render(el, initialTab = 'All') {
+  const rarities = ['Common','Rare','Epic','Legendary'];
+  const types = ['Theme','Accent','Title','Chest style'];
+  const featured = ['forest','violet','captain','chestgold'];
+  const root = document.createElement('section');
+  root.className = 'arcade-shop';
+  el.append(root);
+  let active = true, section = initialTab === 'Locker' ? 'Locker' : 'Shop';
+  let category = 'All', rarity = 'All', notice = '', busy = false;
+
+  const grade = item => ['captain','chestgold'].includes(item.id) ? 'Legendary'
+    : needsAccess(item) ? 'Epic' : item.price >= 150 ? 'Rare' : 'Common';
+  const art = item => `<div class="arcade-item-art" style="--item:${item.color}" data-rarity="${grade(item)}">
+    <span aria-hidden="true">${item.icon}</span><small>${grade(item)}</small></div>`;
+
+  function card(item, wallet) {
+    const owned = wallet.owned.includes(item.id);
+    const equipped = wallet.equipped[item.type] === item.id;
+    const access = unlocked();
+    const action = equipped ? 'unequip' : owned ? 'equip' : 'buy';
+    const label = equipped ? 'Unequip' : owned ? 'Equip' : wallet.token ? 'Claim free'
+      : needsAccess(item) && !access ? 'Pirate exclusive' : wallet.coins < item.price ? 'Not enough coins' : 'Buy';
+    return `<article class="arcade-item">
+      <button class="arcade-item-preview" data-preview="${item.id}" aria-label="Preview ${item.name}">${art(item)}</button>
+      <div class="arcade-item-info"><small>${item.type}${needsAccess(item) ? ' · Pirate exclusive' : ''}</small>
+        <h3>${item.name}</h3><span>${equipped ? 'Equipped' : owned ? 'Owned' : wallet.token ? 'Free with Pirate Token' : `${item.price} coins`}</span>
+        <button class="btn" data-item="${item.id}" data-action="${action}" ${busy || !owned && !canBuy(item) ? 'disabled' : ''}>${label}</button>
+      </div>
+    </article>`;
+  }
+
+  function draw() {
+    if (!active) return;
+    const wallet = sync();
+    const progress = Math.min(5,Object.keys(wallet.completed).length);
+    const matches = catalogue.filter(item => (category === 'All' || item.type === category)
+      && (rarity === 'All' || grade(item) === rarity) && (section !== 'Locker' || wallet.owned.includes(item.id)));
+    const makeCards = items => `<div class="arcade-shop-grid">${items.map(item => card(item,wallet)).join('')}</div>`;
+    root.innerHTML = `<div class="arcade-shop-hero">
+      <div><h2>${section === 'Locker' ? 'Your locker' : 'Item shop'}</h2><p>${wallet.token
+        ? 'Pirate Token active. Claim every item free.'
+        : progress === 5 ? 'Pirate exclusives are unlocked.' : `Pirate exclusives unlock at 5 game objectives or with a Pirate Token. ${progress}/5 complete.`}</p></div>
+      <b>◉ ${wallet.coins.toLocaleString()} coins</b>
+    </div>
+    <nav class="arcade-shop-tabs" aria-label="Shop sections">${['Shop','Locker','Earn coins'].map(tab =>
+      `<button class="btn" data-shop-section="${tab}" aria-pressed="${tab===section}">${tab}</button>`).join('')}</nav>
+    <p class="v5-status" role="status">${arcadeOnline.escape(notice)}</p>
+    ${section === 'Earn coins' ? `<section class="v5-panel"><h3>Game objectives</h3>
+      <p>Earn virtual coins through gameplay and daily bonuses.</p><button class="btn" data-shop-bonus>Daily bonus</button>
+      <ul class="arcade-shop-objectives">${objectives.map(([id,label,coins]) =>
+        `<li><span>${wallet.completed[id] ? '✓ ' : ''}${label}</span><strong>+${coins} coins</strong></li>`).join('')}</ul></section>`
+      : `${section === 'Shop' && category === 'All' && rarity === 'All'
+        ? `<section><h3>Featured items</h3>${makeCards(featured.map(id => catalogue.find(item => item.id===id)))}</section>` : ''}
+      <div class="arcade-shop-filters">
+        <label>Category <select name="cosmetic-category">${['All',...types].map(type =>
+          `<option ${type===category ? 'selected' : ''}>${type}</option>`).join('')}</select></label>
+        <label>Rarity <select name="cosmetic-rarity">${['All',...rarities].map(value =>
+          `<option ${value===rarity ? 'selected' : ''}>${value}</option>`).join('')}</select></label>
+      </div>
+      <section><h3>${section==='Shop' ? 'All cosmetics' : 'Owned cosmetics'}</h3>
+        ${matches.length ? makeCards(matches) : `<p>${section==='Locker' && !wallet.owned.length
+          ? 'Your locker is empty. Visit the shop to get a cosmetic.' : 'No cosmetics match these filters.'}</p>`}</section>`}
+    <dialog class="arcade-preview-dialog" aria-labelledby="cosmetic-preview-title"></dialog>`;
+  }
+
+  function preview(item, source) {
+    const dialog = root.querySelector('dialog');
+    const theme = item.type === 'Theme' ? THEMES[item.value] : null;
+    const sample = theme
+      ? `<div class="arcade-theme-sample" style="--sample-bg:${theme['--bg']};--sample-panel:${theme['--panel']};--sample-text:${theme['--text']};--sample-accent:${theme['--accent']}"><strong>Pocket Arcade</strong><span>Theme preview</span></div>`
+      : item.type === 'Accent' ? `<div class="arcade-accent-sample" style="--sample-accent:${item.value}">Accent colour ${item.value}</div>`
+      : item.type === 'Title' ? `<p class="arcade-title-sample">${arcadeOnline.escape(arcadeOnline.status()?.username || 'Your username')} <strong>${item.value}</strong></p>` : '';
+    dialog.innerHTML = `<form method="dialog"><h3 id="cosmetic-preview-title">${item.name}</h3>
+      ${art(item)}${sample}<p>${item.type}${needsAccess(item) ? ' · Pirate exclusive' : ''}</p>
+      <button class="btn">Close preview</button></form>`;
+    dialog.addEventListener('close', () => source.focus({preventScroll:true}), {once:true});
+    dialog.showModal();
+  }
+
+  async function purchase(item) {
+    busy = true;
+    draw();
+    try {
+      const account = arcadeOnline.hasSession() ? await arcadeOnline.refreshStatus() : null;
+      if (!active) return;
+      if (account?.banned) throw Error('This account is suspended.');
+      if (account?.pirate_token) {
+        const gift = await arcadeOnline.rankRpc('arcade_v7_claim_cosmetic',{item_id:item.id});
+        arcadeOnline.applyGifts([gift]);
+      } else if (!localPurchase(item.id)) {
+        throw Error('Purchase unavailable. Check your coins and item access.');
+      }
+      notice = item.name + ' added to your locker.';
+      sfx.match();
+    } catch (error) {
+      notice = error.message;
+    } finally {
+      busy = false;
+      draw();
+    }
+  }
+
+  function click(event) {
+    const control = event.target.closest('button');
+    if (!control || busy) return;
+    if (control.dataset.shopSection) {
+      section = control.dataset.shopSection;
+      category = rarity = 'All';
+      notice = '';
+      draw();
+      root.querySelector('[aria-pressed=true]')?.focus();
+    } else if (control.hasAttribute('data-shop-bonus')) {
+      show('achievements');
+    } else if (control.dataset.preview) {
+      preview(catalogue.find(item => item.id === control.dataset.preview),control);
+    } else if (control.dataset.item) {
+      const item = catalogue.find(entry => entry.id === control.dataset.item);
+      if (control.dataset.action === 'buy') return purchase(item);
+      if (control.dataset.action === 'equip') equip(item.id);
+      else unequip(item.type);
+      notice = item.name + (control.dataset.action === 'equip' ? ' equipped.' : ' unequipped.');
+      draw();
+      root.querySelector(`[data-item="${item.id}"]`)?.focus({preventScroll:true});
+    }
+  }
+
+  function change(event) {
+    const control = event.target;
+    if (control.name === 'cosmetic-category') category = control.value;
+    else if (control.name === 'cosmetic-rarity') rarity = control.value;
+    else return;
+    draw();
+    root.querySelector(`[name="${control.name}"]`)?.focus();
+  }
+
+  const onStatus = () => { if (!busy && !root.querySelector('dialog')?.open) draw(); };
+  root.addEventListener('click',click);
+  root.addEventListener('change',change);
+  window.addEventListener('arcade-account-status',onStatus);
+  draw();
+  if (arcadeOnline.hasSession()) arcadeOnline.refreshStatus().catch(error => {
+    notice = error.message;
+    onStatus();
+  });
+  return () => {
+    active = false;
+    window.removeEventListener('arcade-account-status',onStatus);
+  };
+ }
+ return {state,unlocked,update,earn,complete,chest,chestRemaining,token,equip,unequip,render,catalogue,canBuy};
 })();
 addStyle('item-shop',`
-.is-shop{background:linear-gradient(145deg,#182c70,#10224d 70%);color:#fff;padding:16px;border-radius:14px;text-align:left;font-family:system-ui,sans-serif}.is-hero{display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(120deg,#225ed1,#553aba);padding:18px;border-radius:10px}.is-hero h2{font-size:clamp(27px,6vw,50px);font-weight:1000;font-style:italic;letter-spacing:-.06em;margin:0}.is-hero small{letter-spacing:.13em;font-size:10px;font-weight:800}.is-hero p{font-size:12px;margin:4px 0}.is-balance{color:#ffe279;white-space:nowrap}.is-access{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#102043;padding:10px;border-radius:8px;margin:10px 0;font-size:12px}.is-access b{color:#ffdc72}.is-tabs{display:flex;gap:5px;flex-wrap:wrap}.is-tabs button,.is-info button{border:0;padding:8px 10px;background:#243f86;color:#fff;font-weight:700;cursor:pointer;border-radius:5px}.is-tabs button[aria-pressed=true]{background:#f9dc66;color:#172043}.is-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.is-card{overflow:hidden;border-radius:8px;border:1px solid #ffffff30;background:#13244e}.is-art{height:128px;display:grid;place-items:center;position:relative;background:radial-gradient(ellipse at 50% 45%,#ffffff45,transparent 65%),linear-gradient(140deg,var(--item),#142346);overflow:hidden}.is-art:before{content:'';position:absolute;width:160%;height:160%;background:repeating-linear-gradient(125deg,transparent 0 30px,#ffffff0c 31px 32px);transform:rotate(8deg)}.is-art span{font-size:60px;filter:drop-shadow(0 8px 8px #0006);position:relative}.is-art small{position:absolute;top:7px;left:7px;background:#0d173caa;padding:3px 5px;font-size:9px;font-weight:800}.is-info{display:grid;gap:6px;padding:10px}.is-info b{font-size:14px}.is-info span{color:#ffe27c;font-size:12px;font-weight:800}.is-info button{background:#ffe16e;color:#18213c;width:100%}.is-info button:disabled{opacity:.5;cursor:default}.is-notice{min-height:18px;font-size:12px;color:#ffdf6c}.is-foot{font-size:11px;color:#c2d4ff;margin-bottom:0}.is-objectives{display:grid;gap:6px;font-size:12px}.is-objectives div{display:flex;justify-content:space-between;padding:8px;background:#20386d;border-radius:5px}.is-objectives strong{color:#ffdd6a}.is-objectives>b{padding:9px;background:#324578}.wallet-head{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.wallet-head button{width:auto;min-width:54px;padding:0 8px;font-weight:800;color:#ffdb67;font-size:13px;background:#253455}.wallet-head small{font-size:9px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wallet-link{display:block;width:100%;padding:13px;margin-bottom:12px;background:linear-gradient(110deg,#2764ce,#6638b8);color:#fff;border:0;border-radius:9px;font-weight:900;font-size:16px;cursor:pointer}main:has(.is-shop){max-width:1000px}body[data-chest-style=ice] .pp-chest{filter:hue-rotate(170deg) saturate(1.3) drop-shadow(0 10px 12px #5bdfff55)}body[data-chest-style=violet] .pp-chest{filter:hue-rotate(230deg) saturate(1.4) drop-shadow(0 10px 12px #a45cff55)}body[data-chest-style=green] .pp-chest{filter:hue-rotate(80deg) saturate(1.4) drop-shadow(0 10px 12px #61ff9855)}body[data-chest-style=gold] .pp-chest{filter:saturate(1.8) brightness(1.3) drop-shadow(0 10px 15px #ffcb5266)}@media(max-width:480px){.is-shop{padding:9px}.is-hero{padding:11px}.is-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.is-art{height:100px}.is-art span{font-size:44px}}
+.wallet-head{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.wallet-head button{width:auto;min-width:54px;padding:0 8px;font-weight:800;color:#ffdb67;font-size:13px;background:#253455}.wallet-head small{font-size:9px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wallet-link{display:block;width:100%;padding:13px;margin-bottom:12px;background:linear-gradient(110deg,#2764ce,#6638b8);color:#fff;border:0;border-radius:9px;font-weight:900;font-size:16px;cursor:pointer}
+body[data-chest-style=ice] .pp-chest{filter:hue-rotate(170deg) saturate(1.3) drop-shadow(0 10px 12px #5bdfff55)}body[data-chest-style=violet] .pp-chest{filter:hue-rotate(230deg) saturate(1.4) drop-shadow(0 10px 12px #a45cff55)}body[data-chest-style=green] .pp-chest{filter:hue-rotate(80deg) saturate(1.4) drop-shadow(0 10px 12px #61ff9855)}body[data-chest-style=gold] .pp-chest{filter:saturate(1.8) brightness(1.3) drop-shadow(0 10px 15px #ffcb5266)}
 `);
