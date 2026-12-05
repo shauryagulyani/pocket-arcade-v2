@@ -85,7 +85,7 @@ export function mountRoom(root, { receive, request, sent, leaving, readyToPlay }
       const elapsed = last - start;
       measured = measured === undefined ? elapsed : measured * .77 + elapsed * .23;
       current = next;
-      stored(next.phase === 'closed' ? null : next.code);
+      stored(task.action === 'leave' || next.phase === 'closed' ? null : next.code);
       if (task.action === 'sync') sent(task.payload, next);
       receive(next);
       if (task.action === 'leave') {
@@ -156,9 +156,9 @@ export function mountRoom(root, { receive, request, sent, leaving, readyToPlay }
     } catch {}
   }, options);
 
-  function open() {
+  function open(initialCode) {
     enabled = true;
-    const saved = stored();
+    const saved = initialCode || stored();
     render();
     if (current) queue('join', current.code);
     else if (saved && CODE.test(saved)) {

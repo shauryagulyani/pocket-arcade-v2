@@ -23,7 +23,7 @@ store.save();
 
 const best = g => store.d.best[g] || 0;
 function submit(g, v, lower = false) {
-  if(g==='chess') arcadeRanks.increment(g,1,v); else arcadeRanks.record(g,v);
+  if (['chess','checkers','buildbattle'].includes(g)) arcadeRanks.increment(g,1,v); else arcadeRanks.record(g,v);
   const b = store.d.best[g];
   if (!b || (lower ? v < b : v > b)) { store.d.best[g] = v; store.save(); return true; }
   return false;
@@ -133,15 +133,21 @@ const titleEl = document.getElementById('title');
 const backBtn = document.getElementById('back');
 let cleanup = null;
 
-function show(view) {
+function show(view, room) {
   if (cleanup) { cleanup(); cleanup = null; }
   app.innerHTML = '';
   document.body.dataset.view=view;
-  document.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.nav===view)));
+  const navView = view === 'multiplayer-match' ? 'multiplayer' : view;
+  document.querySelectorAll('[data-nav]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.nav===navView)));
   backBtn.hidden = view === 'menu';
   if (view === 'menu') { titleEl.textContent = 'Pocket Arcade'; renderMenu(); }
   else if (view === 'ranks') { titleEl.textContent = 'Leaderboards'; cleanup = arcadeRanks.render(app); }
   else if (view === 'online') { titleEl.textContent = 'Online'; cleanup = arcadeOnline.render(app); }
+  else if (view === 'multiplayer') { titleEl.textContent = 'Multiplayer'; cleanup = arcadeRooms.render(app); }
+  else if (view === 'multiplayer-match') {
+    titleEl.textContent = 'Multiplayer';
+    cleanup = room.engine === 'turn' ? arcadeMultiplayer.mountMatch(app, room.code) : arcadeLive.mountMatch(app, room);
+  }
   else if (view === 'shop') { titleEl.textContent = 'Item Shop'; cleanup = arcadeWallet.render(app); }
   else if (view === 'settings') { titleEl.textContent = 'Settings'; renderSettings(); }
   else {
@@ -202,7 +208,7 @@ function renderSettings() {
   });
 }
 
-document.getElementById('back').addEventListener('click', () => show('menu'));
+backBtn.addEventListener('click', () => show(document.body.dataset.view === 'multiplayer-match' ? 'multiplayer' : 'menu'));
 document.getElementById('wallet-balance').addEventListener('click',()=>show('shop'));
 document.getElementById('gear').addEventListener('click', () => show('settings'));
 // =====================================================================
@@ -679,4 +685,5 @@ arcadeMusic.boot();
 document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.nav)));
 applyTheme();
 arcadeWallet.update();
+arcadeOnline.restore();
 show('menu');
