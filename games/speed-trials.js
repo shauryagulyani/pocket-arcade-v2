@@ -228,8 +228,7 @@ function speedTrials(root) {
       if (select) { select.value=next; select.dispatchEvent(new Event('change',{bubbles:true})); }
     }
     padButtons = Array.from(pad?.buttons || [],button=>button.value>.55);
-    const x = pad?.axes[0] || 0;
-    return {x:Math.abs(x)>.17?x:0,throttle:value(7),brake:value(6)};
+    return {x:arcadeControllerNav.axis(pad,0,.17),throttle:value(7),brake:value(6)};
   }
 
   function drive(pad) {

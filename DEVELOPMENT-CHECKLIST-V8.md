@@ -32,7 +32,8 @@
 - [ ] Stage 14 player, shop, game, event and analytics management.
 - [x] Stage 15 installability, offline download controls, shell gamepad navigation and frame timing.
 - [x] Stage 15 Low, Medium, High, Ultra and Custom graphics for Speed Trials and Block World, a drawing-buffer budget and measured low-FPS suggestions.
-- [ ] Stage 15 universal controls, graphics coverage across more games, full gamepad coverage and performance tuning.
+- [x] Stage 15 swap menu Select and Back, persist controller-operated sliders, tune stick deadzone in four games, and invert vertical look in Block World.
+- [ ] Stage 15 universal per-action keyboard and controller remapping, graphics coverage across more games, and performance tuning.
 - [x] Stage 16 local golf editor, map imports and exports, drafts and shot replays.
 - [x] Stage 16 private Mini Golf Workshop shares to accepted friends, playable snapshots and revocation.
 - [x] Stage 16 Speed Trials replays for the latest race and saved personal bests, with scrubbing, speed selection and camera changes.

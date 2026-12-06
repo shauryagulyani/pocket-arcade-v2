@@ -107,3 +107,7 @@ The isolated SQL suite checked the map schema, reachability, safe request retrie
 ## Speed Trials replays
 
 Chromium completed a new keyboard race and verified replay playback, pause, timeline seeking to the finish, double speed, rewind and return to race results. An offline reload reopened the saved personal best from the track garage. The Node test covers the final replay pose, missing recordings and respawn jumps.
+
+## Controller preferences
+
+A simulated standard gamepad verified swapping Select and Back, controller-operated range persistence, deadzone, camera inversion and preference reload. Mobile-size offline Chromium checks again verified touch and simulated gamepad input in Speed Trials and Block World. The branch passed 49 Node tests and 21 isolated SQL suites.

@@ -3,10 +3,47 @@ const arcadeControllerNav = (() => {
     'achievements','changelog','report','owner','creative']);
   const selectors = 'button:not(:disabled), a[href], summary, input:not(:disabled), textarea:not(:disabled), select:not(:disabled)';
   const focus = target => target?.focus({preventScroll:true});
-  let activePad = null, previous = [], previousDirection = null, repeatAt = 0;
+  let activePad = null, previous = [], previousDirection = null, repeatAt = 0, confirmButton = 0;
   const pressed = (pad,index) => !!pad.buttons[index]?.pressed;
   const focusable = root => [...root.querySelectorAll(selectors)].filter(element=>element.getClientRects().length &&
     element.tabIndex>=0 && !element.closest('[inert]'));
+
+  function deadzone(fallback) {
+    const configured = store.d.settings.controllerDeadzone;
+    return Number.isFinite(configured) ? Math.max(.05,Math.min(.55,configured)) : fallback;
+  }
+
+  function axis(pad,index,fallback = .18) {
+    const value = pad?.axes[index] || 0;
+    if (Math.abs(value)<=deadzone(fallback)) return 0;
+    return index===3 && store.d.settings.controllerInvertLook ? -value : value;
+  }
+
+  function settings(root) {
+    const prefs = store.d.settings;
+    root.innerHTML = `<label class="line">Menu buttons <select data-controller-confirm>
+      <option value="0">A / Cross to select</option><option value="1">B / Circle to select</option></select></label>
+      <label class="line">Stick deadzone <select data-controller-deadzone>
+        <option value="default">Game default</option><option value="0.08">8%</option>
+        <option value="0.18">18%</option><option value="0.3">30%</option><option value="0.45">45%</option>
+      </select></label>
+      <p class="hint">Deadzone adjusts analog input in Speed Trials, Rocket Arena, Block World and Mini Golf Courses.</p>
+      <label class="line"><input type="checkbox" data-controller-invert> Invert vertical camera in Block World</label>`;
+    const confirm = root.querySelector('[data-controller-confirm]');
+    const zone = root.querySelector('[data-controller-deadzone]');
+    const invert = root.querySelector('[data-controller-invert]');
+    confirm.value = prefs.controllerSwapMenu ? '1' : '0';
+    zone.value = prefs.controllerDeadzone ?? 'default';
+    if (!zone.value) zone.value = 'default';
+    invert.checked = !!prefs.controllerInvertLook;
+    confirm.addEventListener('change',()=>{ prefs.controllerSwapMenu = confirm.value==='1'; store.save(); });
+    zone.addEventListener('change',()=>{
+      if (zone.value==='default') delete prefs.controllerDeadzone;
+      else prefs.controllerDeadzone = Number(zone.value);
+      store.save();
+    });
+    invert.addEventListener('change',()=>{ prefs.controllerInvertLook = invert.checked; store.save(); });
+  }
 
   function direction(pad) {
     const [x,y] = pad.axes;
@@ -37,6 +74,7 @@ const arcadeControllerNav = (() => {
       if (current.type==='range') {
         if (delta===1) current.stepUp(); else current.stepDown();
         current.dispatchEvent(new Event('input',{bubbles:true}));
+        current.dispatchEvent(new Event('change',{bubbles:true}));
         return;
       }
     }
@@ -90,13 +128,15 @@ const arcadeControllerNav = (() => {
     function tick() {
       if (document.hidden) return;
       const pad = Array.from(navigator.getGamepads?.() || []).find(item=>item?.mapping==='standard');
-      if (pad?.id !== activePad) {
+      const button = store.d.settings.controllerSwapMenu ? 1 : 0;
+      if (pad?.id !== activePad || button!==confirmButton) {
         activePad = pad?.id;
+        confirmButton = button;
         previous = pad?.buttons.map(button=>button.pressed) || [];
         previousDirection = null;
         const playstation = /dualshock|dualsense|playstation|054c/i.test(activePad || '');
-        status.textContent = pad ? (playstation ? 'Controller connected · D-pad navigate · Cross select · Circle back'
-          : 'Controller connected · D-pad navigate · A select · B back') : '';
+        const labels = playstation ? ['Cross','Circle'] : ['A','B'];
+        status.textContent = pad ? `Controller connected · D-pad navigate · ${labels[confirmButton]} select · ${labels[1-confirmButton]} back` : '';
       }
       status.hidden = !pad || !shellViews.has(document.body.dataset.view);
       if (!pad) return;
@@ -106,11 +146,11 @@ const arcadeControllerNav = (() => {
         if (dir && (dir!==previousDirection || performance.now()>=repeatAt)) {
           move(dir);
           repeatAt = performance.now()+(dir===previousDirection?145:310);
-        } else if (edge(0)) {
+        } else if (edge(confirmButton)) {
           const current = document.activeElement;
           if (current.matches(selectors)) current.click();
           else move('down');
-        } else if (edge(1)) goBack();
+        } else if (edge(1-confirmButton)) goBack();
         else if (edge(4)) switchTab(-1);
         else if (edge(5)) switchTab(1);
         else if (pressed(pad,6) || pressed(pad,7)) window.scrollBy(0,pressed(pad,7)?62:-62);
@@ -122,5 +162,5 @@ const arcadeControllerNav = (() => {
     window.addEventListener('gamepadconnected',tick);
     window.addEventListener('gamepaddisconnected',tick);
   }
-  return {mount};
+  return {mount,deadzone,axis,settings};
 })();

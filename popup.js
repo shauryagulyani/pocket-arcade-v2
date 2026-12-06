@@ -231,6 +231,8 @@ function renderSettings() {
     <p class="hint">Uncheck games to hide them from Play. Your scores and saves stay intact.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px">${GAMES.map(g=>`<label class="line"><input type="checkbox" data-visible-game="${g.id}" ${!(s.hiddenGames||[]).includes(g.id)?'checked':''}> ${g.icon} ${g.name}</label>`).join('')}</div>
     <button class="btn small" id="restore-games">Show all games</button>
+    <h3>Controller</h3>
+    <div data-controller-panel></div>
     <h3>Performance</h3>
     <div data-graphics-panel></div>
     <label class="line"><input type="checkbox" id="performance-toggle" ${s.performanceOverlay ? 'checked' : ''}> Show frame timing</label>
@@ -248,6 +250,7 @@ function renderSettings() {
   app.querySelectorAll('[data-visible-game]').forEach(b=>b.onchange=()=>{const hidden=new Set(s.hiddenGames||[]); if(b.checked)hidden.delete(b.dataset.visibleGame);else hidden.add(b.dataset.visibleGame);s.hiddenGames=[...hidden];store.save();});
   app.querySelector('#restore-games').onclick=()=>{s.hiddenGames=[];store.save();renderSettings();};
   arcadeMusic.settings(app);
+  arcadeControllerNav.settings(app.querySelector('[data-controller-panel]'));
   arcadePerformance.settings(app.querySelector('[data-graphics-panel]'));
   app.querySelector('#performance-toggle').addEventListener('change',event=>{
     s.performanceOverlay = event.target.checked;

@@ -198,10 +198,10 @@ function rocketArena(root) {
     const touch=key=>Array.from(pointers.values()).includes(key);
     const pressed=(...codes)=>codes.some(code=>keys.has(code));
     const left=pressed('KeyA','ArrowLeft')||touch('left'), right=pressed('KeyD','ArrowRight')||touch('right');
-    const turn=pad?.axes[0]||0;
+    const turn=arcadeControllerNav.axis(pad,0,.17);
     const drive=pressed('KeyW','ArrowUp')||touch('drive')?1:button(7);
     const brake=pressed('KeyS','ArrowDown')||touch('brake')?1:button(6);
-    return {turn:left||right?Number(right)-Number(left):Math.abs(turn)>.17?turn:0,drive:drive-brake,
+    return {turn:left||right?Number(right)-Number(left):turn,drive:drive-brake,
       jump:pressed('Space')||touch('jump')||button(0)>.55,
       boost:pressed('ShiftLeft','ShiftRight')||touch('boost')||button(2)>.55};
   }

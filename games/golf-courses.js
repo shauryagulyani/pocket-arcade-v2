@@ -332,7 +332,7 @@ function playGolfCourses(root, options) {
     const buttons = pad.buttons;
     const x = pad.axes[0] || 0, y = pad.axes[1] || 0;
     if (!paused && !rolling && !result && !replay) {
-      if (Math.hypot(x,y) > .26) angle = Math.atan2(y,x);
+      if (Math.hypot(x,y) > arcadeControllerNav.deadzone(.26)) angle = Math.atan2(y,x);
       if (buttons[12]?.pressed && !controller.left) setPower(power+5);
       if (buttons[13]?.pressed && !controller.right) setPower(power-5);
     }

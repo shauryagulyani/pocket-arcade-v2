@@ -226,7 +226,7 @@ function blockWorld(root) {
   function gamepad(dt) {
     const pad=Array.from(navigator.getGamepads?.()||[]).find(item=>item?.mapping==='standard');
     const button=index=>pad?.buttons[index]?.value||0;
-    const axis=index=>{const value=pad?.axes[index]||0;return Math.abs(value)>.18?value:0;};
+    const axis=index=>arcadeControllerNav.axis(pad,index);
     const edge=index=>button(index)>.55 && !padBefore[index];
     if (edge(4)) select(hotbar-1);
     else if (edge(5)) select(hotbar+1);

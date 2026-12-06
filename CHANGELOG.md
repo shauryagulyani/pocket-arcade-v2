@@ -12,6 +12,7 @@
 - Added five graphics presets for Speed Trials and Block World, with custom render resolution, anti-aliasing and FPS-based suggestions.
 - Added private Mini Golf Workshop sharing of saved holes with accepted friends, with server validation and revocable access.
 - Added Speed Trials replays for the latest run and saved personal bests, with a timeline, three playback speeds and camera selection.
+- Added controller menu button swapping, shared deadzone settings and optional inverted vertical camera control in Block World.
 
 ## V7.0
 

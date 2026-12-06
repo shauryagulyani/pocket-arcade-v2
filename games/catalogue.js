@@ -20,18 +20,18 @@
 registerLazyGame({
   id:'golf-courses', name:'Mini Golf Courses', icon:'⛳', desc:'18 holes · 3 courses', order:3, localOnly:true,
   fmt:value=>value+' strokes'
-}, 'games/golf-courses.js?v=2', ['games/golf-courses-data.js?v=1','games/golf-physics.js?v=1']);
+}, 'games/golf-courses.js?v=3', ['games/golf-courses-data.js?v=1','games/golf-physics.js?v=1']);
 
 registerLazyGame({
   id:'speed-trials',name:'Speed Trials',icon:'🏁',desc:'3D track racing · 5 circuits',order:1.5,localOnly:true,
   fmt:value=>value.toFixed(3)+'s'
-}, 'games/speed-trials.js?v=3', ['games/speed-trials-core.js?v=2','games/speed-trials-render.js?v=1']);
+}, 'games/speed-trials.js?v=4', ['games/speed-trials-core.js?v=2','games/speed-trials-render.js?v=1']);
 
 registerLazyGame({
   id:'rocket-arena',name:'Rocket Arena',icon:'⚽',desc:'Car football · training and bot matches',order:3.5,
   localOnly:true,fmt:value=>value+' goals'
-}, 'games/rocket-arena.js?v=1', ['games/rocket-arena-core.js?v=1']);
+}, 'games/rocket-arena.js?v=2', ['games/rocket-arena-core.js?v=1']);
 
 registerLazyGame({
   id:'block-world',name:'Block World',icon:'🧊',desc:'3D creative sandbox · saved worlds',order:6.5,localOnly:true,fmt:String
-}, 'games/block-world.js?v=2', ['games/block-world-core.js?v=1']);
+}, 'games/block-world.js?v=3', ['games/block-world-core.js?v=1']);
