@@ -1,10 +1,32 @@
 const scope = self.registration.scope;
 const prefix = 'pocket-arcade-offline:' + scope + ':';
-const cacheName = prefix + '7.0.0';
+const cacheName = prefix + '8.0.0-dev.17';
 const shell = new URL('index.html', scope).href;
 const files = [
+  'arcade-auth.js',
+  'arcade-account-wallet.js',
   'arcade-home.js',
+  'arcade-install.js',
+  'arcade-controller-nav.js',
+  'arcade-performance.js',
+  'arcade.webmanifest',
+  'assets/icon-192.png',
+  'assets/icon-512.png',
+  'assets/icon-maskable.png',
+  'assets/apple-touch-icon.png',
   'arcade-progress.js',
+  'arcade-season.js',
+  'arcade-golf-maps.js',
+  'arcade-creative.js',
+  'arcade-reports.js',
+  'arcade-legacy-wallet.js',
+  'arcade-clubs.js',
+  'arcade-parties.js',
+  'arcade-quick-play.js',
+  'arcade-rematch.js',
+  'arcade-spectate.js',
+  'arcade-friend-activity.js',
+  'arcade-v8.css',
   'arcade-saves.js',
   'arcade-social.js',
   'arcade-v7.css',
@@ -15,6 +37,10 @@ const files = [
   'assets/driftmasters.webp',
   'assets/favicon.svg',
   'assets/hoops.webp',
+  'assets/golf-courses.webp',
+  'assets/golf-pine.webp',
+  'assets/golf-mesa.webp',
+  'assets/golf-bay.webp',
   'assets/minigolf.webp',
   'assets/moto.webp',
   'assets/parkingmaster.webp',
@@ -57,6 +83,9 @@ const files = [
   'games/geoguess.js',
   'games/higherlower.js',
   'games/hoops.js',
+  'games/golf-courses.js',
+  'games/golf-courses-data.js',
+  'games/golf-physics.js',
   'games/item-shop.js',
   'games/maze.js',
   'games/minigolf.js',
@@ -80,9 +109,31 @@ const files = [
 ];
 const release = new Set(files.map(path => new URL(path,scope).href));
 
-self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache =>
-    cache.addAll([...release].map(url => new Request(url, {cache:'reload'})))));
+const download = async () => {
+  const cache = await caches.open(cacheName);
+  await cache.addAll([...release].map(url => new Request(url, {cache:'reload'})));
+};
+
+self.addEventListener('install', event => event.waitUntil(download()));
+
+self.addEventListener('message', event => {
+  const action = event.data?.action;
+  if (action==='activate') {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
+  const port = event.ports[0];
+  if (!port || !['status','remove','download'].includes(action)) return;
+  event.waitUntil((async () => {
+    try {
+      if (action==='download') await download();
+      if (action==='remove') await caches.delete(cacheName);
+      const cache = await caches.has(cacheName) ? await caches.open(cacheName) : null;
+      port.postMessage({ok:true,downloaded:!!cache && (await cache.keys()).length === release.size});
+    } catch {
+      port.postMessage({ok:false});
+    }
+  })());
 });
 
 self.addEventListener('activate', event => {

@@ -26,8 +26,8 @@ const arcadeWallet = (()=>{
  function token(){state().token=true;store.save();update();}
  function needsAccess(i){return i.type==='Chest style'||i.id==='captain';}
  function canBuy(i){const w=sync();return !!i&&!w.owned.includes(i.id)&&(w.token||w.coins>=i.price)&&(!needsAccess(i)||unlocked());}
- function equip(id){const w=state(),i=catalogue.find(x=>x.id===id);if(!i||!w.owned.includes(id))return false;w.equipped[i.type]=id;if(i.type==='Theme'){store.d.settings.theme=i.value;store.d.settings.accent='';delete w.equipped.Accent;applyTheme();}if(i.type==='Accent'){store.d.settings.accent=i.value;applyTheme();}store.save();update();if(i.type==='Title')arcadeOnline.syncTitle().catch(()=>{});return true;}
- function unequip(type){const w=state();delete w.equipped[type];if(type==='Theme'){store.d.settings.theme='purple';store.d.settings.accent='';delete w.equipped.Accent;applyTheme();}if(type==='Accent'){store.d.settings.accent='';applyTheme();}store.save();update();if(type==='Title')arcadeOnline.syncTitle().catch(()=>{});}
+ function equip(id, syncProfile = true){const w=state(),i=catalogue.find(x=>x.id===id);if(!i||!w.owned.includes(id))return false;w.equipped[i.type]=id;if(i.type==='Theme'){store.d.settings.theme=i.value;store.d.settings.accent='';delete w.equipped.Accent;applyTheme();}if(i.type==='Accent'){store.d.settings.accent=i.value;applyTheme();}store.save();update();if(syncProfile && i.type==='Title')arcadeOnline.syncTitle().catch(()=>{});return true;}
+ function unequip(type, syncProfile = true){const w=state();delete w.equipped[type];if(type==='Theme'){store.d.settings.theme='purple';store.d.settings.accent='';delete w.equipped.Accent;applyTheme();}if(type==='Accent'){store.d.settings.accent='';applyTheme();}store.save();update();if(syncProfile && type==='Title')arcadeOnline.syncTitle().catch(()=>{});}
  function localPurchase(id) {
   const wallet = state();
   const item = catalogue.find(entry => entry.id === id);
@@ -59,6 +59,9 @@ const arcadeWallet = (()=>{
     const owned = wallet.owned.includes(item.id);
     const equipped = wallet.equipped[item.type] === item.id;
     const access = unlocked();
+    const accountWallet = arcadeAccountWallet.status();
+    const shared = accountWallet?.owned?.includes(item.id);
+    const accountPurchase = !owned && !wallet.token && !needsAccess(item) && accountWallet?.opened;
     const action = equipped ? 'unequip' : owned ? 'equip' : 'buy';
     const label = equipped ? 'Unequip' : owned ? 'Equip' : wallet.token ? 'Claim free'
       : needsAccess(item) && !access ? 'Pirate exclusive' : wallet.coins < item.price ? 'Not enough coins' : 'Buy';
@@ -67,6 +70,9 @@ const arcadeWallet = (()=>{
       <div class="arcade-item-info"><small>${item.type}${needsAccess(item) ? ' · Pirate exclusive' : ''}</small>
         <h3>${item.name}</h3><span>${equipped ? 'Equipped' : owned ? 'Owned' : wallet.token ? 'Free with Pirate Token' : `${item.price} coins`}</span>
         <button class="btn" data-item="${item.id}" data-action="${action}" ${busy || !owned && !canBuy(item) ? 'disabled' : ''}>${label}</button>
+        ${shared ? '<small>Account cosmetic</small>' : ''}
+        ${accountPurchase ? `<button class="btn" data-item="${item.id}" data-action="account-buy"
+          ${busy || accountWallet.balance < item.price || !navigator.onLine ? 'disabled' : ''}>Buy with account coins</button>` : ''}
       </div>
     </article>`;
   }
@@ -74,6 +80,7 @@ const arcadeWallet = (()=>{
   function draw() {
     if (!active) return;
     const wallet = sync();
+    const accountWallet = arcadeAccountWallet.status();
     const progress = Math.min(5,Object.keys(wallet.completed).length);
     const matches = catalogue.filter(item => (category === 'All' || item.type === category)
       && (rarity === 'All' || grade(item) === rarity) && (section !== 'Locker' || wallet.owned.includes(item.id)));
@@ -82,7 +89,10 @@ const arcadeWallet = (()=>{
       <div><h2>${section === 'Locker' ? 'Your locker' : 'Item shop'}</h2><p>${wallet.token
         ? 'Pirate Token active. Claim every item free.'
         : progress === 5 ? 'Pirate exclusives are unlocked.' : `Pirate exclusives unlock at 5 game objectives or with a Pirate Token. ${progress}/5 complete.`}</p></div>
-      <b>◉ ${wallet.coins.toLocaleString()} coins</b>
+      <div><b>◉ ${wallet.coins.toLocaleString()} device coins</b>
+        ${accountWallet?.opened ? `<p>${accountWallet.balance.toLocaleString()} account coins</p>`
+          : accountWallet && `<button class="btn" data-account-wallet ${busy ? 'disabled' : ''}>Open account wallet</button>` || ''}
+      </div>
     </div>
     <nav class="arcade-shop-tabs" aria-label="Shop sections">${['Shop','Locker','Earn coins'].map(tab =>
       `<button class="btn" data-shop-section="${tab}" aria-pressed="${tab===section}">${tab}</button>`).join('')}</nav>
@@ -123,12 +133,13 @@ const arcadeWallet = (()=>{
     busy = true;
     draw();
     try {
-      const account = arcadeOnline.hasSession() ? await arcadeOnline.refreshStatus() : null;
+      const account = navigator.onLine && arcadeOnline.hasSession() ? await arcadeOnline.refreshStatus() : arcadeOnline.status();
       if (!active) return;
       if (account?.banned) throw Error('This account is suspended.');
       if (account?.pirate_token) {
         const gift = await arcadeOnline.rankRpc('arcade_v7_claim_cosmetic',{item_id:item.id});
         arcadeOnline.applyGifts([gift]);
+        await arcadeAccountWallet.refresh().catch(() => {});
       } else if (!localPurchase(item.id)) {
         throw Error('Purchase unavailable. Check your coins and item access.');
       }
@@ -139,6 +150,24 @@ const arcadeWallet = (()=>{
     } finally {
       busy = false;
       draw();
+    }
+  }
+
+  async function accountAction(action, fields, button) {
+    busy = true;
+    try {
+      await arcadeAccountWallet.call(action, fields);
+      notice = {
+        open:'Account wallet opened. Future daily bonuses and coin gifts go here.',
+        buy:'Added to your account locker.',
+        equip:'Equipped on your account.',
+        clear:'Unequipped on your account.'
+      }[action];
+    } catch (error) { notice = error.message; }
+    finally {
+      busy = false;
+      draw();
+      if (button.dataset.item) root.querySelector(`[data-item="${button.dataset.item}"]`)?.focus();
     }
   }
 
@@ -153,11 +182,22 @@ const arcadeWallet = (()=>{
       root.querySelector('[aria-pressed=true]')?.focus();
     } else if (control.hasAttribute('data-shop-bonus')) {
       show('achievements');
+    } else if (control.hasAttribute('data-account-wallet')) {
+      return accountAction('open', {}, control);
     } else if (control.dataset.preview) {
       preview(catalogue.find(item => item.id === control.dataset.preview),control);
     } else if (control.dataset.item) {
       const item = catalogue.find(entry => entry.id === control.dataset.item);
       if (control.dataset.action === 'buy') return purchase(item);
+      if (control.dataset.action === 'account-buy') return accountAction('buy', {item_id:item.id}, control);
+      const accountWallet = arcadeAccountWallet.status();
+      if (navigator.onLine && accountWallet?.opened && accountWallet.owned.includes(item.id)) {
+        return control.dataset.action === 'equip'
+          ? accountAction('equip', {item_id:item.id}, control)
+          : accountWallet.equipped[item.type] === item.id
+            ? accountAction('clear', {category:item.type}, control)
+            : (unequip(item.type), draw());
+      }
       if (control.dataset.action === 'equip') equip(item.id);
       else unequip(item.type);
       notice = item.name + (control.dataset.action === 'equip' ? ' equipped.' : ' unequipped.');
@@ -179,14 +219,17 @@ const arcadeWallet = (()=>{
   root.addEventListener('click',click);
   root.addEventListener('change',change);
   window.addEventListener('arcade-account-status',onStatus);
+  window.addEventListener('arcade-wallet-status',onStatus);
   draw();
-  if (arcadeOnline.hasSession()) arcadeOnline.refreshStatus().catch(error => {
+  if (arcadeOnline.hasSession() && navigator.onLine) arcadeOnline.refreshStatus()
+    .then(() => arcadeAccountWallet.refresh().catch(() => {})).catch(error => {
     notice = error.message;
     onStatus();
   });
   return () => {
     active = false;
     window.removeEventListener('arcade-account-status',onStatus);
+    window.removeEventListener('arcade-wallet-status',onStatus);
   };
  }
  return {state,unlocked,update,earn,complete,chest,chestRemaining,token,equip,unequip,render,catalogue,canBuy};

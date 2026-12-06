@@ -13,10 +13,13 @@
   <meta property="og:image" content="https://shauryagulyani.github.io/pocket-arcade-v2/assets/arcade-social.webp">
   <meta property="og:image:alt" content="A Build Battle 3D arena in Pocket Arcade">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="arcade.webmanifest">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="popup.css?v=9">
   <link rel="stylesheet" href="build-webgl/practice.css?v=8.3">
   <link rel="stylesheet" href="arcade-v7.css?v=7.0">
+  <link rel="stylesheet" href="arcade-v8.css?v=12">
 </head>
 <body>
   <a class="arcade-skip" href="#app">Skip to content</a>
@@ -27,6 +30,8 @@
     </button>
     <nav class="arcade-nav" aria-label="Main navigation">
       <button data-nav="menu">Play</button>
+      <button data-nav="season">Season</button>
+      <button data-nav="creative">Creative</button>
       <button data-nav="shop">Shop</button>
       <button data-nav="ranks">Scores</button>
       <button data-nav="friends">Friends <span id="friends-unread" class="arcade-notifications" aria-hidden="true" hidden></span></button>
@@ -34,12 +39,20 @@
     </nav>
     <div class="arcade-account">
       <div class="wallet-head"><button id="wallet-balance" title="Open item shop">◉ 0</button><small id="wallet-title" hidden></small></div>
+      <details class="arcade-party">
+        <summary>Party</summary>
+        <section class="arcade-party-panel" aria-label="Party">
+          <p class="v5-status" role="status"></p><div data-party-content></div>
+        </section>
+      </details>
       <details class="arcade-profile">
         <summary id="profile-toggle" aria-label="Profile menu">🎮</summary>
         <div class="arcade-profile-links">
           <button data-route="locker">Locker</button>
+          <button data-route="clubs">Clubs</button>
           <button data-route="achievements">Achievements</button>
           <button data-route="online">Account settings</button>
+          <button data-route="owner" hidden>Owner dashboard</button>
         </div>
       </details>
     </div>
@@ -47,28 +60,48 @@
   <div class="arcade-pagebar" hidden>
     <button id="back" class="btn" aria-label="Back to Play">←</button>
     <h1 id="title">Pocket Arcade</h1>
+    <button id="game-report" class="btn" hidden>Report a bug</button>
   </div>
+  <p id="controller-prompts" role="status" hidden></p>
+  <output id="arcade-performance" aria-live="off" hidden></output>
+  <button id="arcade-update" class="btn" hidden>Update Pocket Arcade</button>
   <p id="arcade-offline" class="arcade-offline" role="status" hidden></p>
   <main id="app" tabindex="-1"></main>
   <noscript><p class="arcade-no-script">Pocket Arcade uses JavaScript to run its games. Enable JavaScript and reload this page to play.</p></noscript>
   <aside id="music-dock" class="v5-music" hidden><div><b>♫ Spotify</b><span></span><button id="music-toggle">Minimise</button><button id="music-stop">Close</button></div><div id="music-frame"></div></aside>
-  <footer class="arcade-footer"><span>Pocket Arcade V7.0</span><button data-route="changelog">Version history</button></footer>
-  <script defer src="games/registry.js?v=7.0"></script>
-  <script defer src="games/catalogue.js?v=7.0"></script>
-  <script defer src="games/item-shop.js?v=7.0"></script>
+  <footer class="arcade-footer"><span>Pocket Arcade V8.0 Preview</span><button data-route="report">Report a bug</button><button data-route="changelog">Version history</button></footer>
+  <script defer src="games/registry.js?v=8.0-golf"></script>
+  <script defer src="games/catalogue.js?v=8.0-golf"></script>
+  <script defer src="games/item-shop.js?v=8.0-wallet"></script>
   <script defer src="online-config.js?v=6.1"></script>
-  <script defer src="online.js?v=7.0"></script>
+  <script defer src="arcade-auth.js?v=8.0-sessions"></script>
+  <script defer src="online.js?v=8.0-sessions"></script>
+  <script defer src="arcade-account-wallet.js?v=8.0-wallet"></script>
   <script defer src="music.js?v=6.1"></script>
-  <script defer src="leaderboard.js?v=7.0"></script>
-  <script defer src="multiplayer.js?v=9"></script>
+  <script defer src="leaderboard.js?v=8.0-golf"></script>
+  <script defer src="arcade-rematch.js?v=1"></script>
+  <script defer src="arcade-spectate.js?v=1"></script>
+  <script defer src="multiplayer.js?v=8.0-spectate"></script>
   <script defer src="live-engine.js?v=3.1"></script>
   <script defer src="build3d.js?v=3.5"></script>
   <script defer src="live.js?v=9.1"></script>
   <script defer src="arcade-social.js?v=7.0"></script>
-  <script defer src="room-browser.js?v=7.0"></script>
-  <script defer src="arcade-home.js?v=7.0"></script>
-  <script defer src="arcade-progress.js?v=7.0"></script>
-  <script defer src="arcade-saves.js?v=7.0"></script>
-  <script defer src="popup.js?v=7.0"></script>
+  <script defer src="arcade-quick-play.js?v=1"></script>
+  <script defer src="arcade-friend-activity.js?v=1"></script>
+  <script defer src="room-browser.js?v=8.0-activity"></script>
+  <script defer src="arcade-parties.js?v=8.0-party"></script>
+  <script defer src="arcade-home.js?v=8.0-golf"></script>
+  <script defer src="arcade-progress.js?v=8.0-wallet"></script>
+  <script defer src="arcade-season.js?v=1"></script>
+  <script defer src="arcade-golf-maps.js?v=1"></script>
+  <script defer src="arcade-creative.js?v=1"></script>
+  <script defer src="arcade-reports.js?v=1"></script>
+  <script defer src="arcade-legacy-wallet.js?v=1"></script>
+  <script defer src="arcade-clubs.js?v=1"></script>
+  <script defer src="arcade-saves.js?v=8.0-install"></script>
+  <script defer src="arcade-install.js?v=1"></script>
+  <script defer src="arcade-controller-nav.js?v=3"></script>
+  <script defer src="arcade-performance.js?v=1"></script>
+  <script defer src="popup.js?v=8.0-clubs"></script>
 </body>
 </html>

@@ -1,0 +1,30 @@
+# Changelog
+
+## V8.0 development
+
+- Added passwordless email-code access and in-place linking for authenticated browser profiles.
+- Extended manual backups with settings, favourites, recently played games and Build Battle bindings.
+- Kept version 1 game files readable and kept V7 RPCs compatible with game saves written by V8.
+- Stopped automatically synchronising a local title on profile refresh so a second browser with an empty locker preserves the account title.
+
+## V7.0
+
+See [Stage 9 release notes](RELEASE-STAGE-9.md).
+
+- Added a cross-device account wallet and locker for new server-issued rewards, gifts and purchases.
+- Added a collapsible party panel, friend invitations, ready status, leadership and a private lobby handoff for four existing multiplayer games.
+- Added Mini Golf Courses with three environments, 18 holes, previews, variable power, moving hazards and per-course personal bests. Added adjustable power scaling to the original Mini Golf.
+- Added Arcade Origins, a free reward track with ten levels, verified seasonal XP and persistent reward claims.
+- Added private bug submissions from the site and game screens, plus an owner-only report queue with audited status updates.
+- Added a web app manifest, app icons, offline download controls and an opt-in update prompt.
+- Added standard gamepad navigation across the arcade shell and an optional measured frame timing overlay.
+- Added the Mini Golf Workshop with validated map files, drafts, version history, tile editing and playable previews.
+- Added local golf shot replays with a timeline, playback speeds and replay saving.
+- Added expired-session recovery, email code resending and scoped sign-out across devices.
+- Added audited owner review and one-time credits for verified legacy coins and cosmetics.
+- Added casual and friends-only Quick Play queues for Hoops Shootout and the Moto Rush challenge.
+- Added consensual rematches for Hoops Shootout and supported turn-based challenges.
+- Added configurable Hoops Shootout rounds and server-scored timing windows, inherited by rematches.
+- Added consent-based spectator invitations and a read-only live scoreboard for two supported turn-based games.
+- Added opt-in friend activity, favourite friends and recent opponents for supported matches.
+- Added invitation-only clubs, member roles, private XP standings and club report review.

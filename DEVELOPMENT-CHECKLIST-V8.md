@@ -1,0 +1,33 @@
+# V8.0 development checklist
+
+- [x] Verify PR #9 merge, default branch and GitHub Pages build.
+- [x] Create the backup and development branches from the V7.0 merge.
+- [x] Record the game inventory and run the baseline automated tests.
+- [x] Implement and locally test passwordless sign-in and same-UUID browser profile linking.
+- [x] Implement and locally test revisioned save preferences and Build Battle binding backup.
+- [x] Verify all 23 entries launch and exit in Chromium browser smoke checks, including offline reload.
+- [x] Implement and test account wallet credits, purchases and equipment without importing device balances.
+- [x] Recover expired sessions, resend codes and revoke individual or all sessions.
+- [x] Preserve local purchases and add one-time, owner-reviewed credits for verified legacy balances and items.
+- [ ] Run Stage 10 hosted Auth and permissions checks and complete approved reviews where trusted records exist.
+- [x] Stage 11 party invitations, ready status, leadership and handoff to invite-only rooms.
+- [x] Stage 11 Quick Play queues, private seat reservations, ready checks and reconnect for Hoops Shootout and the Moto Rush challenge.
+- [x] Stage 11 consensual rematches for completed Hoops Shootout and turn-based challenges.
+- [x] Stage 11 configurable round count and shot timing for private Hoops Shootout.
+- [x] Stage 11 consent-based live spectating for Hoops Shootout and Moto Rush challenges.
+- [x] Stage 11 opt-in activity feeds, favourites and recent players for supported matches.
+- [x] Stage 11 private clubs, roles, XP standings, milestones, reporting and blocking.
+- [ ] Stage 11 real-time spectator cameras, broader custom matches and rematches, party matchmaking for larger games, notifications and preset chat.
+- [x] Stage 12 Mini Golf Courses offline increment and the original game’s power control.
+- [ ] Stage 12 online mini golf and the six remaining game expansions.
+- [x] Stage 13 initial Arcade Origins reward track.
+- [ ] Stage 13 weekly quests, mastery, profiles and themes.
+- [x] Stage 14 player bug reports and owner triage.
+- [ ] Stage 14 player, shop, game, event, announcement and analytics management.
+- [x] Stage 15 installability, offline download controls, shell gamepad navigation and frame timing.
+- [ ] Stage 15 universal controls, graphics presets, full gamepad coverage and performance tuning.
+- [x] Stage 16 local golf editor, map imports and exports, drafts and shot replays.
+- [ ] Stage 16 map sharing, other editors and replays, and ghost racing.
+- [x] Stage 17 local regression and permissions testing, numbered migrations and draft screenshots.
+- [ ] Stage 17 hosted staging, real-device compatibility and release approval.
+- [ ] Obtain production approval.

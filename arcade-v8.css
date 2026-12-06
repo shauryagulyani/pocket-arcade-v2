@@ -1,0 +1,167 @@
+.arcade-party {position:relative}
+.arcade-party > summary {
+  cursor:pointer; list-style:none; border:1px solid color-mix(in srgb,var(--text) 24%,transparent);
+  border-radius:9px; padding:7px 10px; color:var(--text); font-weight:700
+}
+.arcade-party > summary::-webkit-details-marker {display:none}
+.arcade-party-panel {
+  position:absolute; z-index:35; right:0; top:calc(100% + 10px); width:min(370px,calc(100vw - 24px));
+  max-height:70dvh; overflow:auto; padding:18px; background:var(--panel);
+  border:1px solid color-mix(in srgb,var(--text) 24%,transparent); border-radius:14px;
+  box-shadow:0 16px 52px #0007
+}
+.arcade-party-panel h3 {margin:0 0 10px}
+.arcade-party-panel form {display:grid; gap:6px; margin-top:14px}
+.arcade-party-panel form label {display:grid; gap:4px}
+.arcade-party-panel form select {width:100%}
+.party-roster {list-style:none; padding:0; display:grid; gap:8px}
+.party-roster li {padding:8px; background:var(--panel2); border-radius:8px}
+.party-roster small {display:block; margin:2px 0 4px}
+.party-roster .btn {margin-right:6px}
+@media (max-width:600px) {
+  .arcade-party-panel {right:-45px}
+  .arcade-party > summary {padding:6px 8px}
+}
+
+.golf-courses {max-width:1040px;margin:0 auto;padding:10px 0 26px}
+.golf-head,.golf-stats,.golf-controls,.golf-actions {display:flex;gap:10px;align-items:center;justify-content:space-between}
+.golf-head {margin:0 0 14px}
+.golf-head p {margin:0;font-size:.74rem;letter-spacing:.13em;font-weight:800;color:var(--text);opacity:.78}
+.golf-head h2 {margin:3px 0 0;letter-spacing:-.04em;font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.05}
+.golf-course-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.golf-course-card {display:grid;grid-template-rows:auto 1fr;overflow:hidden;border:1px solid color-mix(in srgb,var(--text) 18%,transparent);border-radius:16px;background:var(--panel)}
+.golf-course-art {height:clamp(130px,20vw,240px);background-image:var(--course-cover);background-position:center;background-size:cover;background-color:#205943}
+[data-biome=forest] {--course-cover:url('assets/golf-pine.webp')}
+[data-biome=desert] {--course-cover:url('assets/golf-mesa.webp')}
+[data-biome=coast] {--course-cover:url('assets/golf-bay.webp')}
+.golf-course-copy {padding:16px}
+.golf-course-copy small {text-transform:capitalize}
+.golf-course-copy h3 {margin:4px 0;font-size:1.35rem}
+.golf-course-copy p {margin:0 0 14px}
+.golf-stats {padding:0 4px;font-weight:750}
+.golf-stats p {margin:8px 0}
+.golf-board {position:relative;max-width:min(100%,calc(55dvh * 1.5));margin:0 auto}
+.golf-board canvas {display:block;width:100%;height:auto;border-radius:12px;touch-action:none}
+.golf-overlay {position:absolute;inset:0;display:flex;justify-content:center;align-items:center;align-content:center;flex-wrap:wrap;gap:8px;text-align:center;background:#081122e8;color:#fff;border-radius:12px;padding:10px;overflow:auto}
+.golf-overlay[hidden] {display:none}
+.golf-overlay h3,.golf-overlay p {width:100%;margin:0}
+.golf-overlay h3 {font-size:clamp(1.2rem,3.5vw,2.3rem)}
+.golf-scorecard {width:100%;display:flex;justify-content:center;gap:8px;list-style:none;padding:0;margin:4px 0;font-size:.76rem}
+.golf-scorecard b {display:block;font-size:1rem}
+.golf-controls {margin-top:10px;flex-wrap:wrap}
+.golf-controls label {display:flex;align-items:center;gap:8px;font-weight:700;flex:1}
+.golf-controls input {max-width:360px;flex:1}
+.golf-controls output {width:45px}
+.golf-courses details {margin-top:12px;padding:8px;background:var(--panel);border-radius:10px}
+.golf-courses details summary {cursor:pointer}
+@media(max-width:650px) {
+  .golf-course-grid {grid-template-columns:1fr}
+  .golf-course-card {grid-template-columns:38% 1fr;grid-template-rows:1fr}
+  .golf-course-art {height:auto}
+  .golf-actions {justify-content:flex-start}
+  .golf-stats {font-size:.85rem}
+}
+
+.arcade-season {max-width:1100px;margin:auto}
+.season-hero {
+  display:grid;justify-items:start;gap:12px;padding:clamp(24px,5vw,54px);border-radius:18px;
+  color:#fff;background:linear-gradient(118deg,#101829 5%,#282d5f 50%,#12556b);
+  border:1px solid #6c82cc
+}
+.season-hero p,.season-hero h2 {margin:0}
+.season-hero p {color:#c9f472;font-size:.82rem;font-weight:850;letter-spacing:.14em}
+.season-hero h2 {font-size:clamp(2.6rem,7vw,5.6rem);letter-spacing:-.06em;line-height:1}
+.season-hero span {max-width:46ch;color:#eff3ff}
+.season-progress {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0}
+.season-progress p {margin:0}
+.season-progress progress {display:block;min-width:180px;accent-color:var(--accent)}
+.season-rewards {display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
+.season-reward {overflow:hidden;background:var(--panel);border:1px solid var(--panel2);border-radius:12px}
+.season-reward-art {display:grid;place-items:center;min-height:95px;font-size:2.4rem;color:#fff;background:linear-gradient(135deg,var(--reward),#172033)}
+.season-reward-label {padding:10px}
+.season-reward h3 {font-size:1rem;margin:3px 0 8px}
+
+.arcade-reports {max-width:850px;margin:auto}
+.arcade-reports form {display:grid;gap:12px;justify-items:start;margin:12px 0}
+.arcade-reports form label:has(textarea),.arcade-reports form label:has(select) {display:grid;gap:5px;width:100%}
+.arcade-reports textarea {min-height:96px;resize:vertical}
+.report-row {padding:12px;background:var(--panel2);border-radius:8px;margin:8px 0;overflow-wrap:anywhere}
+.report-row summary {cursor:pointer}
+.report-row summary span {margin-left:8px}
+.report-row p {white-space:pre-wrap}
+.arcade-reports textarea {padding:10px;background:var(--bg);color:var(--text);border:1px solid var(--panel2);border-radius:8px;font:inherit}
+.arcade-reports form label:has([type=checkbox]) {display:flex;align-items:center}
+.arcade-reports input[type=checkbox] {width:auto}
+#game-report {margin-left:auto}
+
+#arcade-update {margin-top:10px}
+#controller-prompts {color:var(--text);padding:9px 12px;margin:8px 0;border-radius:8px;background:var(--panel);font-size:.82rem}
+#arcade-performance {position:fixed;right:8px;bottom:8px;z-index:32;padding:7px 10px;pointer-events:none;
+  color:#e8ffe5;background:#101623ef;border-radius:6px;font:12px ui-monospace,monospace}
+
+.arcade-creative {max-width:1100px;margin:auto}
+.creative-columns {display:grid;grid-template-columns:minmax(185px,1fr) minmax(0,3.5fr);gap:14px}
+.creative-editor label {margin:8px 0}
+.creative-tools {display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.creative-tools [aria-pressed=true] {outline:2px solid var(--accent);outline-offset:1px}
+.creative-board {display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:1px;background:#22374a;padding:4px;border-radius:8px;margin:12px 0}
+.creative-board button {min-width:0;aspect-ratio:1;display:grid;place-items:center;border:0;color:#fff;padding:0;cursor:pointer;font-size:clamp(.7rem,2vw,1.2rem)}
+.creative-board [data-tile=grass] {background:#32765d}
+.creative-board [data-tile=wall] {background:#303c57}
+.creative-board [data-tile=sand] {background:#c09258}
+.creative-board [data-tile=water] {background:#256c9c}
+.creative-board :is([data-tile=east],[data-tile=west],[data-tile=north],[data-tile=south]) {background:#316672}
+.creative-board :is([data-tile=tee],[data-tile=cup]) {background:#458946}
+.creative-board [aria-current=true] {box-shadow:inset 0 0 0 2px #fff3bc}
+.creative-file-actions {margin-top:12px}
+.creative-map-row {margin:8px 0}
+.creative-map-row button {max-width:100%;overflow-wrap:anywhere;text-align:left}
+.replay-controls {margin:10px 0;padding:10px;background:var(--panel);border-radius:8px}
+.replay-controls > label {display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.replay-controls input {flex:1}
+.replay-controls .golf-actions {flex-wrap:wrap;justify-content:flex-start}
+@media(max-width:720px) {
+  .creative-columns {grid-template-columns:1fr}
+  .arcade-top .arcade-nav {flex-wrap:wrap}
+}
+[data-save-panel] label,[data-save-file] {max-width:100%;min-width:0}
+body:is([data-view=season],[data-view=creative],[data-view=golf-courses]) main {max-width:1100px}
+body:is([data-view=owner],[data-view=report]) main {max-width:850px}
+.creative-board button {min-height:0;line-height:1}
+
+.legacy-wallet-review {max-width:850px;margin:12px auto}
+.legacy-wallet-review textarea {padding:10px;background:var(--bg);color:var(--text);border:1px solid var(--panel2);border-radius:8px;font:inherit}
+.legacy-wallet-review input[type=checkbox] {width:auto}
+
+[data-shootout-options] {min-width:0;border:1px solid var(--panel2);border-radius:8px;padding:7px 10px;margin:10px 0}
+[data-shootout-options] legend {font-weight:750}
+
+[data-spectator-manage] summary,[data-spectator-list] summary {cursor:pointer;font-weight:750}
+[data-spectator-invite] {margin:12px 0}
+.spectator-roster {list-style:none;margin:8px 0;padding:0}
+.spectator-roster li {display:flex;gap:8px;align-items:center;margin:5px 0}
+.spectator-scores {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;margin:10px 0 16px}
+.spectator-scores > div {display:grid;padding:18px;gap:6px;text-align:center;background:var(--panel2);border-radius:12px}
+.spectator-scores span {font-size:clamp(1.2rem,5vw,2.6rem);font-weight:850}
+
+.friend-activity summary {cursor:pointer;font-weight:750}
+.friend-activity fieldset {border:1px solid var(--panel2);border-radius:8px;margin-top:10px}
+.friend-activity fieldset label {display:flex;gap:6px;align-items:center}
+.friend-activity input[type=checkbox] {width:auto}
+.activity-entries {display:grid;gap:6px;margin:8px 0;padding:0;list-style:none}
+.activity-entries li {display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 9px;background:var(--panel2);border-radius:7px}
+.activity-entries small {margin-left:auto}
+
+body[data-view=clubs] main {max-width:1050px}
+.club-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.club-identity {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.club-identity .btn {margin-left:auto}
+.club-logo {display:grid;place-items:center;min-width:70px;min-height:70px;padding:10px;background:var(--panel2);border-radius:14px;color:var(--accent);font-size:2.5rem}
+.club-member {display:grid;gap:4px;padding:9px;margin:8px 0;background:var(--panel2);border-radius:8px}
+.club-form textarea {width:100%;min-height:70px;padding:8px;background:var(--bg);color:var(--text);border:1px solid var(--panel2);border-radius:8px;font:inherit}
+.club-form {margin-bottom:12px}
+.club-leaders li,.club-milestones li {margin-bottom:8px}
+.club-leaders span {margin-left:8px}
+.club-report-review {max-width:850px;margin:12px auto}
+.arcade-clubs summary,.club-report-review summary {cursor:pointer;font-weight:750}
+@media(max-width:650px) { .club-columns {grid-template-columns:1fr;gap:2px} }

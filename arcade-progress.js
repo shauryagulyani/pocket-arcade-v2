@@ -56,8 +56,8 @@ const arcadeProgress = (() => {
         if (!account.username) { status = 'Choose a username to unlock online progression.'; return; }
         data = await rpc('arcade_v7_progress', {action, ...fields});
         if (action === 'claim') {
-          if (data.gift) arcadeOnline.applyGifts([data.gift]);
-          else arcadeOnline.applyGifts(await rpc('arcade_inbox'));
+          arcadeOnline.applyGifts(await rpc('arcade_inbox'));
+          await arcadeAccountWallet.refresh().catch(() => {});
           status = data.newClaim ? 'Daily bonus added to your wallet.' : 'You already claimed today’s bonus.';
         }
         if (action === 'style') status = 'Appearance saved.';

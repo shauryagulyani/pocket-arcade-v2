@@ -3,9 +3,9 @@ const arcadeRooms = (() => {
   const lobby = (action, args = {}) => rpc('arcade_lobby', {action,...args});
   const accessLabel = value => value === 'friends' ? 'Friends only' : 'Invite only';
 
-  function render(el) {
+  function render(el, initialRoom = null) {
     let social = null, lastSocialRefresh = 0;
-    let active = true, room = null, busy = false, refreshing = false, canPlay = false, interval, mutation = 0;
+    let active = true, room = initialRoom, busy = false, refreshing = false, canPlay = false, interval, mutation = 0;
     const versions = {
       turn:arcadeMultiplayer.games,
       live:{...ArcadeLiveEngine.names,build:'Build Battle (classic)'},
@@ -21,6 +21,8 @@ const arcadeRooms = (() => {
       <p class="v5-status" role="status" data-room-message></p>
       <div data-lobby-panel hidden></div>
       <div data-room-browser hidden>
+        ${arcadeQuickPlay.markup}
+        ${arcadeSpectate.listMarkup}
         <section class="v5-panel">
           <div class="room-heading"><h3>Rooms</h3><button class="btn" data-rooms="refresh">Refresh rooms</button></div>
           <div data-room-list></div>
@@ -30,6 +32,13 @@ const arcadeRooms = (() => {
             <form data-room-form="create">
               <label>Game<select name="game">${options}</select></label>
               <label>Room access<select name="visibility"><option value="friends">Friends only</option><option value="invite">Invite only</option></select></label>
+              <fieldset data-shootout-options hidden>
+                <legend>Hoops Shootout rules</legend>
+                <label>Rounds <select name="rounds">${[1,2,3,4,5].map(n=>`<option ${n===5?'selected':''}>${n}</option>`).join('')}</select></label>
+                <label>Shot timing <select name="timing">
+                  <option value="relaxed">Relaxed</option><option value="standard" selected>Standard</option><option value="precision">Precision</option>
+                </select></label>
+              </fieldset>
               <p class="v5-muted" data-access-help>Accepted friends can see and join this room.</p>
               <button class="btn big">Create room</button>
             </form>
@@ -42,6 +51,7 @@ const arcadeRooms = (() => {
           </section>
         </div>
         ${arcadeSocial.markup}
+        ${arcadeFriendActivity.markup}
       </div>
       <div data-room-profile class="v5-panel" hidden><button class="btn big" data-rooms="profile">Open online profile</button></div>
     </section>`;
@@ -51,6 +61,9 @@ const arcadeRooms = (() => {
     const roomList = el.querySelector('[data-room-list]');
     const profilePrompt = el.querySelector('[data-room-profile]');
     const message = el.querySelector('[data-room-message]');
+    const closeFriendActivity = arcadeFriendActivity.mount(browser.querySelector('[data-friend-activity]'), () => active && canPlay && !room);
+    const closeSpectatorList = arcadeSpectate.list(browser.querySelector('[data-spectator-list]'), () => active && canPlay && !room);
+    const quickPlay = arcadeQuickPlay.mount(browser.querySelector('[data-quick-play]'), next => install(next), () => active && canPlay && !room && !busy);
     const say = text => { if (active) message.textContent = text; };
     const update = (target, html) => {
       if (target.renderedMarkup !== html) {
@@ -188,7 +201,7 @@ const arcadeRooms = (() => {
       if (action === 'profile') return show('online');
       if (action === 'practice') return show('live');
       if (action === 'refresh') return refresh();
-      if (action === 'browse') { install({}); say(''); return refresh(); }
+      if (action === 'browse') { install({}); say(''); quickPlay.refresh(); return refresh(); }
       if (action === 'play') return enterMatch();
       if (action === 'copy-room') return copy(room.code);
       if (action === 'join') return roomAction('join', {engine:button.dataset.engine,lobby_id:button.dataset.id});
@@ -203,8 +216,13 @@ const arcadeRooms = (() => {
       }
     }
 
+    const controlIsGamePicker = control => control.name==='game' && control.form?.dataset.roomForm==='create';
+
     function change(event) {
       if (event.target.form?.dataset.roomForm === 'privacy') event.target.form.dataset.changed = 'true';
+      if (controlIsGamePicker(event.target)) {
+        browser.querySelector('[data-shootout-options]').hidden = event.target.value!=='turn:shootout';
+      }
       if (event.target.name !== 'visibility') return;
       browser.querySelector('[data-access-help]').textContent = event.target.value === 'friends'
         ? 'Accepted friends can see and join this room.'
@@ -220,7 +238,12 @@ const arcadeRooms = (() => {
       const data = new FormData(form);
       if (action === 'create') {
         const [engine, game_id] = data.get('game').split(':');
-        return run(async () => install(await rpc('arcade_v7_create_room', {engine,game_id,visibility:data.get('visibility')})));
+        const visibility = data.get('visibility');
+        const rounds = Number(data.get('rounds')), timing = data.get('timing');
+        const custom = engine==='turn' && game_id==='shootout' && (rounds!==5 || timing!=='standard');
+        return run(async () => install(custom
+          ? await rpc('arcade_v8_shootout',{action:'create',visibility,rounds,timing})
+          : await rpc('arcade_v7_create_room',{engine,game_id,visibility})));
       }
       if (action === 'join') return roomAction('join', {room_code:data.get('code').trim().toLowerCase()});
       if (action === 'invite') return run(async () => {
@@ -269,6 +292,7 @@ const arcadeRooms = (() => {
         if (!active) return;
         canPlay = true;
         drawLobby();
+        quickPlay.refresh();
         refresh();
         interval = setInterval(refresh, 2500);
       } catch (error) {
@@ -285,6 +309,9 @@ const arcadeRooms = (() => {
     return () => {
       active = false;
       clearInterval(interval);
+      quickPlay.dispose();
+      closeSpectatorList();
+      closeFriendActivity();
       el.removeEventListener('click',click);
       el.removeEventListener('click',friendAction);
       el.removeEventListener('submit',submit);

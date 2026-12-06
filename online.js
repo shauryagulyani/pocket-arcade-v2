@@ -5,12 +5,38 @@ const arcadeOnline = (() => {
   const key = String(config.key || '');
   const ready = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base) && !!key;
   const storageKey = 'pocket-arcade:online:v1:'+base;
-  let session=null;
-  try { session=JSON.parse(localStorage.getItem(storageKey)||'null'); } catch(_){}
-  let pending=null;
-  function saveSession(s){session=s; if(s)localStorage.setItem(storageKey,JSON.stringify(s));else localStorage.removeItem(storageKey);}
+  function readSession() {
+    try { return JSON.parse(localStorage.getItem(storageKey) || 'null'); }
+    catch { return null; }
+  }
+  function reopenSettings() {
+    sessionStorage.setItem('pocket-arcade:reopen-account', '1');
+    location.reload();
+  }
+  const localAccount = authSession => authSession?.user?.id || null;
+  const initialAccount = localAccount(readSession());
+  let session = readSession(), pending = null;
+  let activeAccount = initialAccount, expiredSession = false;
+  const expiredCodes = new Set(['refresh_token_not_found','refresh_token_already_used','session_not_found','session_expired']);
+  function saveSession(value) {
+    expiredSession = false;
+    session = value && {...value, expires_at:value.expires_at || Math.floor(Date.now()/1000) + value.expires_in};
+    if (session) localStorage.setItem(storageKey, JSON.stringify(session));
+    else localStorage.removeItem(storageKey);
+  }
+  function withSessionLock(task) {
+    return navigator.locks ? navigator.locks.request(storageKey, task) : task();
+  }
+  window.addEventListener('storage', event => {
+    if (event.key !== storageKey) return;
+    const next = readSession();
+    if (localAccount(next) !== activeAccount) location.reload();
+    else { session = next; expiredSession = false; }
+  });
   function requestError(path,status,body){
     const code=body.error_code||body.code;
+    if(code==='PGRST202' && path.startsWith('/rest/v1/rpc/arcade_v8_'))
+      return 'This feature needs the corresponding V8 Supabase migration.';
     if(code==='PGRST202' && path.startsWith('/rest/v1/rpc/arcade_v7_'))
       return 'This feature needs the Stage 9 Supabase migration.';
     if(path==='/auth/v1/signup'){
@@ -26,36 +52,78 @@ const arcadeOnline = (() => {
       return 'The account database setup is incomplete. Ask the arcade owner to check the profile and gift functions in Supabase.';
     return body.msg||body.message||body.error_description||'Server request failed ('+status+')';
   }
-  async function request(path,body,token,signal){
+  async function request(path,body,token,signal,method='POST'){
     if(!ready)throw Error('Online mode has not been configured.');
     if(!navigator.onLine)throw Error('You’re offline. Reconnect to use online features.');
     let r;
     try {
-      r=await fetch(base+path,{method:'POST',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body),signal});
+      r=await fetch(base+path,{method,headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:method === 'GET' ? undefined : JSON.stringify(body),signal});
     } catch (error) {
       if (error.name==='AbortError') throw error;
       throw Error('Could not reach Pocket Arcade online. Check your connection and try again.');
     }
     let d;try{d=await r.json();}catch(_){d={};}
-    if(!r.ok)throw Error(requestError(path,r.status,d||{}));return d;
+    if (!r.ok) {
+      const error = Error(requestError(path,r.status,d||{}));
+      error.code = d?.error_code || d?.code;
+      throw error;
+    }
+    return d;
   }
   async function connect(create=false){
     if(pending)return pending;
-    pending=(async()=>{
+    pending=withSessionLock(async()=>{
+      session = readSession();
+      if (localAccount(session) !== activeAccount) throw Error('Your session changed. Reload Pocket Arcade.');
+
       if(session?.access_token&&Number(session.expires_at)>Date.now()/1000+60)return session;
       if(session?.refresh_token){
-        const d=await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh_token});
-        saveSession({...d,expires_at:d.expires_at||Math.floor(Date.now()/1000)+d.expires_in});return session;
+        try {
+          const next = await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh_token});
+          if (!next?.access_token || !next?.refresh_token || localAccount(next) !== activeAccount) {
+            throw Error('The account session could not be verified.');
+          }
+          saveSession(next);
+          return session;
+        } catch (error) {
+          if (!expiredCodes.has(error.code)) throw error;
+          expiredSession = true;
+          throw Error('This session has expired. Sign in again from Account settings.');
+        }
       }
       if(!create)throw Error('Create your online profile first.');
       const d=await request('/auth/v1/signup',{data:{}});
       if(!d.access_token)throw Error('Anonymous sign-in is unavailable. Check your server settings.');
-      saveSession({...d,expires_at:d.expires_at||Math.floor(Date.now()/1000)+d.expires_in});return session;
-    })();try{return await pending;}finally{pending=null;}
+      activeAccount = localAccount(d);
+      const owner = localStorage.getItem(legacyOwnerKey);
+      if (activeAccount && (!owner || owner === 'guest')) {
+        localStorage.setItem(legacyOwnerKey, activeAccount);
+      }
+      saveSession(d);
+      return session;
+    });try{return await pending;}finally{pending=null;}
   }
   async function rpc(name,args={},signal){const s=await connect();return request('/rest/v1/rpc/'+name,args,s.access_token,signal);}
   const icons = {gamepad:'🎮', rocket:'🚀', ghost:'👻', cat:'🐱', star:'⭐', gem:'💎'};
   const hasSession = () => ready && !!(session?.access_token || session?.refresh_token);
+  const auth = createArcadeAuth(request, connect, value => withSessionLock(() => {
+    if (localAccount(readSession()) !== activeAccount) throw Error('This browser’s account changed. Reopen Account settings.');
+    if (value && !activeAccount && !localStorage.getItem(legacyOwnerKey)) {
+      localStorage.setItem(legacyOwnerKey, 'guest');
+    }
+    saveSession(value);
+  }));
+  const legacyOwnerKey = storageKey + ':legacy-owner';
+  function progressKey(key) {
+    if (!ready) return key;
+    let owner = localStorage.getItem(legacyOwnerKey);
+    if (!owner && initialAccount) {
+      owner = initialAccount;
+      localStorage.setItem(legacyOwnerKey, owner);
+    }
+    if (initialAccount && initialAccount !== owner) return key + ':' + base + ':' + initialAccount;
+    return !initialAccount && owner && owner !== 'guest' ? key + ':guest' : key;
+  }
   const titleName = id => arcadeWallet.catalogue.find(item => item.type === 'Title' && item.id === id)?.name || '';
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
@@ -63,7 +131,7 @@ const arcadeOnline = (() => {
   let accountStatus = null, statusPending = null;
 
   function publishStatus(next) {
-    const changed = !accountStatus || ['pirate_token','banned','token_blacklisted','code','username','icon']
+    const changed = !accountStatus || ['pirate_token','banned','token_blacklisted','code','username','icon','owner']
       .some(field => accountStatus[field] !== next[field]);
     accountStatus = next;
     if (changed) window.dispatchEvent(new Event('arcade-account-status'));
@@ -136,16 +204,17 @@ const arcadeOnline = (() => {
   }
 
   function render(el) {
-    let active = true, account = null, gifts = [], busy = false;
+    let active = true, account = null, gifts = [], busy = false, identity = null, codeRequest = null;
     const items = arcadeWallet.catalogue.map(item => `<option value="${item.id}">${escape(item.name)}</option>`).join('');
     const playerInput = '<label>Username or player code<input name="player" required maxlength="36" autocomplete="off" spellcheck="false"></label>';
     el.innerHTML = `<section class="v5-online">
       <div class="v5-sectionhero"><h2>Online profile</h2><p>Your Pocket Arcade username, icon and gifts.</p></div>
-      <div data-online-profile></div><p class="v5-status" role="status"></p>
-      <div data-online-gifts></div><div data-online-admin></div>
+      <div data-online-profile></div><div data-online-auth></div><p class="v5-status" role="status"></p>
+      <p class="v5-panel" data-legacy-receipt hidden></p><div data-online-gifts></div><div data-online-admin></div>
     </section>`;
     const status = el.querySelector('[role=status]');
     const profilePanel = el.querySelector('[data-online-profile]');
+    const authPanel = el.querySelector('[data-online-auth]');
     const giftPanel = el.querySelector('[data-online-gifts]');
     const adminPanel = el.querySelector('[data-online-admin]');
     const tell = value => { if (active) status.textContent = value; };
@@ -154,8 +223,9 @@ const arcadeOnline = (() => {
       if (!active) return;
       profilePanel.innerHTML = `<div class="v5-panel">${!ready
         ? '<p>Online play needs the Supabase setup. Your games and local saves are available.</p>'
-        : !account ? `<p>Your profile is linked to this browser. Choose a gaming name to share with other players.</p>
-          <button class="btn big" data-online="connect">${hasSession()?'Reconnect':'Create profile'}</button>`
+        : expiredSession ? '<p>Reconnect this account with its email code to access your online profile.</p>'
+        : !account ? `<p>Choose a gaming username for your online profile.</p>
+          <button class="btn big" data-online="connect">${hasSession()?'Reconnect':'Use a browser profile'}</button>`
         : account.banned ? `<h3>Account suspended</h3><p>${escape(account.ban_reason || 'Online play is unavailable for this account.')}</p>`
         : `<h3>${escape(account.username || 'Choose your username')}</h3>
           <form data-online-form="profile">
@@ -166,6 +236,41 @@ const arcadeOnline = (() => {
             <div class="v5-actions"><button class="btn big">Save profile</button><button class="btn" type="button" data-online="rooms">Browse multiplayer rooms</button></div>
           </form>
           ${account.code ? `<p>Private player code <code>${escape(account.code)}</code> <button class="btn" type="button" data-online="copy">Copy</button></p>` : ''}`}</div>`;
+    }
+
+    function drawAuth() {
+      if (!active || !ready) return;
+      const emailField = '<label>Email address<input type="email" name="email" required maxlength="254" autocomplete="email"></label>';
+      if (codeRequest) {
+        authPanel.innerHTML = `<section class="v5-panel"><h3>Enter your email code</h3>
+          <p>Check your inbox for the code sent to ${escape(codeRequest.email)}.</p>
+          <form data-online-form="verify-code">
+            <label>Email code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label>
+            <div class="v5-actions"><button class="btn big">Confirm code</button>
+              <button type="button" class="btn" data-online="resend-code">Resend code</button>
+              <button type="button" class="btn" data-online="cancel-code">Use another email</button></div>
+          </form></section>`;
+      } else if (!hasSession() || expiredSession) {
+        authPanel.innerHTML = `<section class="v5-panel"><h3>${expiredSession ? 'Recover your session' : 'Email sign-in'}</h3>
+          <p>${expiredSession ? 'Enter the email linked to your account. Saved progress from this browser remains on the device.'
+            : 'Use the email linked to your account to sign in or recover access on another device.'}</p>
+          <form data-online-form="request-code">${emailField}
+            <div class="v5-actions"><button class="btn big" value="signin">Send sign-in code</button>
+              ${expiredSession ? '' : '<button class="btn" value="create">Create an account</button>'}</div>
+          </form>${expiredSession ? '<p>For a browser-only profile, linking an email requires an active session. You can continue playing locally.</p><button class="btn" data-online="forget-session">Clear expired sign-in</button>' : ''}</section>`;
+      } else if (identity?.is_anonymous && !identity.email) {
+        authPanel.innerHTML = `<section class="v5-panel"><h3>Keep this profile across devices</h3>
+          <p>Verify an email on this browser to keep your current username and online account.</p>
+          <form data-online-form="request-code">${emailField}<button class="btn big" value="link">Link email</button></form>
+          </section>`;
+      } else if (identity && !identity.is_anonymous) {
+        authPanel.innerHTML = `<section class="v5-panel"><h3>Current session</h3>
+          <p>Signed in as ${escape(identity.email)}.</p>
+          <div class="v5-actions"><button class="btn" data-online="sign-out">Sign out on this device</button>
+            <button class="btn" data-online="sign-out-others">Sign out other devices</button>
+            <button class="btn" data-online="sign-out-all">Sign out all devices</button></div>
+          <p>Other devices may stay connected briefly while existing access expires.</p></section>`;
+      }
     }
 
     function drawGifts() {
@@ -214,12 +319,14 @@ const arcadeOnline = (() => {
 
     async function refresh() {
       account = await refreshStatus();
+      identity = session?.user || await auth.user();
+      drawAuth();
       drawProfile();
       drawAdmin();
       if (account.banned) { drawGifts(); tell(''); return; }
+      if (account.username) arcadeLegacyWallet.receipt(el.querySelector('[data-legacy-receipt]'));
       const count = await refreshGifts();
       tell(count ? `${count} new gift${count===1?'':'s'} added.` : '');
-      if (account.username) syncTitle().catch(() => {});
     }
 
     async function run(task) {
@@ -227,15 +334,41 @@ const arcadeOnline = (() => {
       busy = true;
       tell('Connecting…');
       try { await task(); }
-      catch (error) { tell(error.message); }
-      finally { busy = false; }
+      catch (error) {
+        if (expiredSession) { drawProfile(); drawAuth(); }
+        tell(error.message);
+      } finally { busy = false; }
     }
 
     function click(event) {
       const action = event.target.closest('[data-online]')?.dataset.online;
       if (action === 'rooms') show('multiplayer');
-      if (action === 'connect') run(async () => { await connect(true); await refresh(); });
+      if (action === 'connect') run(async () => {
+        const creating = !hasSession();
+        await connect(true);
+        if (creating && progressKey('arcade:v2') === 'arcade:v2:guest') reopenSettings();
+        else await refresh();
+      });
       if (action === 'refresh') run(refresh);
+      if (action === 'cancel-code' && !busy) { codeRequest = null; drawAuth(); tell(''); }
+      if (action === 'resend-code' && codeRequest) run(async () => {
+        await auth.send(codeRequest.mode, codeRequest.email);
+        tell('Check your email for the new code.');
+      });
+      const scope = {'sign-out':'local','sign-out-others':'others','sign-out-all':'global'}[action];
+      if (scope && !busy && (scope === 'local' || confirm('Sign out your other Pocket Arcade sessions?'))) run(async () => {
+        await auth.signOut(scope);
+        if (scope === 'others') tell('Other sessions have been signed out.');
+        else reopenSettings();
+      });
+      if (action === 'forget-session' && expiredSession && !busy &&
+          confirm('Clear this expired sign-in? Your device progress stays saved.')) run(async () => {
+        await withSessionLock(() => {
+          if (localAccount(readSession()) !== activeAccount) throw Error('This browser’s account changed. Reopen Account settings.');
+          saveSession(null);
+        });
+        reopenSettings();
+      });
       if (action === 'copy') run(async () => {
         await navigator.clipboard.writeText(account.code);
         tell('Player code copied.');
@@ -255,12 +388,31 @@ const arcadeOnline = (() => {
       if (!action) return;
       event.preventDefault();
       const fields = new FormData(event.target);
-      if (action === 'profile') {
+      if (action === 'request-code') {
+        run(async () => {
+          const mode = event.submitter?.value || 'signin';
+          const email = fields.get('email').trim();
+          await auth.send(mode, email);
+          codeRequest = {mode, email};
+          drawAuth();
+          authPanel.querySelector('[name=code]')?.focus();
+          tell('Check your email for the code.');
+        });
+      } else if (action === 'verify-code') {
+        run(async () => {
+          const {mode, email} = codeRequest;
+          await auth.verify(mode, email, fields.get('code').trim());
+          codeRequest = null;
+          if (mode === 'link') {
+            await refresh();
+            tell('Email linked. You can now sign in on another device.');
+          } else reopenSettings();
+        });
+      } else if (action === 'profile') {
         run(async () => {
           account = publishStatus(await rpc('arcade_profile_save', {player_name:fields.get('username'), icon:fields.get('icon')}));
           drawProfile();
           tell('Profile saved.');
-          syncTitle().catch(() => {});
         });
       } else if (action === 'gift') {
         const player = fields.get('player').trim(), kind = fields.get('kind');
@@ -304,6 +456,7 @@ const arcadeOnline = (() => {
     el.addEventListener('submit', submit);
     el.addEventListener('change', change);
     drawProfile();
+    drawAuth();
     if (hasSession()) run(refresh);
     return () => {
       active = false;
@@ -316,11 +469,10 @@ const arcadeOnline = (() => {
   function restore() {
     if (hasSession()) refreshStatus().then(account => {
       if (account.banned) return;
-      if (account.username) syncTitle().catch(() => {});
-      return rpc('arcade_inbox').then(applyGifts);
+      return Promise.all([rpc('arcade_inbox').then(applyGifts), arcadeAccountWallet.refresh()]);
     }).catch(() => {});
   }
 
-  return {render, ready, hasSession, profile:refreshStatus, refreshStatus, rollToken,
+  return {render, ready, hasSession, progressKey, profile:refreshStatus, refreshStatus, rollToken,
     status:() => accountStatus, restore, syncTitle, icons, titleName, escape, applyGifts, rankRpc:rpc};
 })();

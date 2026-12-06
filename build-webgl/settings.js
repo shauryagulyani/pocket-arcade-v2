@@ -55,12 +55,12 @@ function loadBinds(saved) {
   return rebuilt;
 }
 
-export function readSettings() {
+export function readSettings(imported) {
   const output = base();
   try {
-    const legacy = Number(localStorage.getItem('pocket-arcade:build-webgl:sensitivity'));
+    const legacy = imported === undefined ? Number(localStorage.getItem('pocket-arcade:build-webgl:sensitivity')) : 0;
     if (legacy >= 20 && legacy <= 180) output.horizontal = output.vertical = legacy;
-    const saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+    const saved = imported ?? (JSON.parse(localStorage.getItem(KEY) || '{}') || {});
     for (const [key, fallback] of Object.entries(output)) {
       const value = saved[key];
       if (choices.has(key) && choices.get(key).includes(value)) output[key] = value;
@@ -83,6 +83,12 @@ const names = { Mouse0:'Left mouse', Mouse1:'Middle mouse', Mouse2:'Right mouse'
   ControlRight:'Right Ctrl', ShiftLeft:'Left Shift', ShiftRight:'Right Shift', Escape:'Esc',
   ArrowLeft:'←', ArrowRight:'→', ArrowUp:'↑', ArrowDown:'↓', Space:'Space' };
 export const keyName = code => names[code] || code.replace(/^(Key|Digit)/, '') || 'Unbound';
+
+export function restoreKeyboardBindings(imported) {
+  const state = readSettings();
+  const {binds, customBinds} = readSettings(imported);
+  localStorage.setItem(KEY, JSON.stringify({...state, binds, customBinds}));
+}
 
 export function createSettings(state, onChange) {
   const map = new Map();

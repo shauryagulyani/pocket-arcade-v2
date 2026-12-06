@@ -1,0 +1,126 @@
+const arcadeControllerNav = (() => {
+  const shellViews = new Set(['menu','season','friends','multiplayer','spectator','clubs','shop','locker','ranks','settings','online',
+    'achievements','changelog','report','owner','creative']);
+  const selectors = 'button:not(:disabled), a[href], summary, input:not(:disabled), textarea:not(:disabled), select:not(:disabled)';
+  const focus = target => target?.focus({preventScroll:true});
+  let activePad = null, previous = [], previousDirection = null, repeatAt = 0;
+  const pressed = (pad,index) => !!pad.buttons[index]?.pressed;
+  const focusable = root => [...root.querySelectorAll(selectors)].filter(element=>element.getClientRects().length &&
+    element.tabIndex>=0 && !element.closest('[inert]'));
+
+  function direction(pad) {
+    const [x,y] = pad.axes;
+    if (pressed(pad,12)) return 'up';
+    if (pressed(pad,13)) return 'down';
+    if (pressed(pad,14)) return 'left';
+    if (pressed(pad,15)) return 'right';
+    if (Math.max(Math.abs(x),Math.abs(y)) < .54) return null;
+    return Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down');
+  }
+
+  function move(dir) {
+    const modal = document.querySelector('dialog[open]');
+    const controls = focusable(modal || document);
+    const current = document.activeElement;
+    if (!controls.includes(current)) {
+      const target = modal ? controls[0] : controls.find(control=>control.matches('[aria-current=page]')) || controls[0];
+      focus(target);
+      return;
+    }
+    if ((dir==='left'||dir==='right') && ['SELECT','INPUT'].includes(current.tagName)) {
+      const delta = dir==='left' ? -1 : 1;
+      if (current.tagName==='SELECT') {
+        current.selectedIndex = Math.max(0,Math.min(current.options.length-1,current.selectedIndex+delta));
+        current.dispatchEvent(new Event('change',{bubbles:true}));
+        return;
+      }
+      if (current.type==='range') {
+        if (delta===1) current.stepUp(); else current.stepDown();
+        current.dispatchEvent(new Event('input',{bubbles:true}));
+        return;
+      }
+    }
+    const vertical = dir==='up'||dir==='down';
+    const sign = dir==='up'||dir==='left' ? -1 : 1;
+    const point = element => {
+      const rect = element.getBoundingClientRect();
+      return [rect.left+rect.width/2,rect.top+rect.height/2];
+    };
+    const [x,y] = point(current);
+    let best = null, bestDistance = Infinity;
+    for (const control of controls) {
+      if (control===current) continue;
+      const [cx,cy] = point(control);
+      const distance = sign*(vertical ? cy-y : cx-x);
+      const cross = Math.abs(vertical ? cx-x : cy-y);
+      const score = distance + cross*2.5;
+      if (distance>5 && score<bestDistance) { best = control; bestDistance = score; }
+    }
+    if (best) {
+      focus(best);
+      best.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
+  }
+
+  function switchTab(delta) {
+    const tabs = focusable(document.querySelector('.arcade-nav')).filter(button=>button.dataset.nav);
+    if (!tabs.length || document.querySelector('dialog[open]')) return;
+    const selected = Math.max(0,tabs.findIndex(button=>button.hasAttribute('aria-current')));
+    const target = tabs[(selected+delta+tabs.length)%tabs.length];
+    target.click();
+    focus(target);
+  }
+
+  function goBack() {
+    const modal = document.querySelector('dialog[open]');
+    if (modal) { modal.close(); return; }
+    const disclosure = document.activeElement.closest('details[open]') ||
+      document.querySelector('.arcade-top details[open]');
+    if (disclosure) {
+      disclosure.open = false;
+      focus(disclosure.querySelector('summary'));
+    } else if (document.body.dataset.view!=='menu') {
+      document.getElementById('back').click();
+      focus(document.querySelector('[data-nav=menu]'));
+    }
+  }
+
+  function mount() {
+    const status = document.getElementById('controller-prompts');
+    function tick() {
+      if (document.hidden) return;
+      const pad = Array.from(navigator.getGamepads?.() || []).find(item=>item?.mapping==='standard');
+      if (pad?.id !== activePad) {
+        activePad = pad?.id;
+        previous = pad?.buttons.map(button=>button.pressed) || [];
+        previousDirection = null;
+        const playstation = /dualshock|dualsense|playstation|054c/i.test(activePad || '');
+        status.textContent = pad ? (playstation ? 'Controller connected · D-pad navigate · Cross select · Circle back'
+          : 'Controller connected · D-pad navigate · A select · B back') : '';
+      }
+      status.hidden = !pad || !shellViews.has(document.body.dataset.view);
+      if (!pad) return;
+      const edge = index => pressed(pad,index) && !previous[index];
+      if (!status.hidden) {
+        const dir = direction(pad);
+        if (dir && (dir!==previousDirection || performance.now()>=repeatAt)) {
+          move(dir);
+          repeatAt = performance.now()+(dir===previousDirection?145:310);
+        } else if (edge(0)) {
+          const current = document.activeElement;
+          if (current.matches(selectors)) current.click();
+          else move('down');
+        } else if (edge(1)) goBack();
+        else if (edge(4)) switchTab(-1);
+        else if (edge(5)) switchTab(1);
+        else if (pressed(pad,6) || pressed(pad,7)) window.scrollBy(0,pressed(pad,7)?62:-62);
+        previousDirection = dir;
+      }
+      previous = pad.buttons.map(button=>button.pressed);
+    }
+    setInterval(tick,60);
+    window.addEventListener('gamepadconnected',tick);
+    window.addEventListener('gamepaddisconnected',tick);
+  }
+  return {mount};
+})();

@@ -35,10 +35,10 @@ const ps = ['✕','○','□','△','L1','R1','L2','R2','Share','Options','L3','
 export const padName = (button,layout) => button == null ? 'Unbound' : (layout === 'PlayStation' ? ps : xbox)[button] || 'Button '+(button+1);
 const copyDefaults=()=>structuredClone(DEFAULT_PAD);
 
-export function readPad() {
+export function readPad(imported) {
   const state={...PAD_OPTIONS, binds:copyDefaults(), custom:null, preset:'Builder Pro', customBase:'Builder Pro'};
   try {
-    const saved=JSON.parse(localStorage.getItem(KEY)||'{}');
+    const saved=imported ?? JSON.parse(localStorage.getItem(KEY)||'{}');
     if(Object.hasOwn(PAD_PRESETS,saved.customBase))state.customBase=saved.customBase;
     if(saved.preset==='Custom'||Object.hasOwn(PAD_PRESETS,saved.preset))state.preset=saved.preset;
     for(const [k,v] of Object.entries(PAD_OPTIONS)){
@@ -63,6 +63,12 @@ export function readPad() {
     if(saved.binds&&!saved.preset){state.preset='Custom';state.custom=structuredClone(state.binds);}
   } catch {}
   return state;
+}
+
+export function restoreControllerBindings(imported) {
+  const state = readPad();
+  const {binds, custom, preset, customBase} = readPad(imported);
+  localStorage.setItem(KEY, JSON.stringify({...state, binds, custom, preset, customBase}));
 }
 
 export function stick(x,y,dead,curve) {
