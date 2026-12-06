@@ -7,3 +7,5 @@ Existing profiles link through an authenticated Supabase Auth email update. Conf
 The Stage 10 save RPC resolves identity from `auth.uid()`, checks account status and restricts its search path. It delegates game validation and revision checking to the existing V7 save RPC. Backups grant no wallet funds, token status, scores, roles or ownership. Build Battle code and button values go through the existing input settings validators when restored.
 
 Before release, verify email abuse controls, authenticated room and Realtime access, reward authority, moderation boundaries and Auth settings in isolated hosted staging. Current browser tokens use existing local storage. Assess CSP and reduce client-side script exposure before approving wider public account rollout.
+
+Account wallet credits originate from existing server gift inserts after activation. The ledger uses a unique gift ID for credits and a unique player/item pair for purchase debits. The account row serialises concurrent spending. No wallet endpoint accepts a client-supplied price, change amount, owner ID or new entitlement. Store and ledger tables have RLS enabled and no grants to browser roles.

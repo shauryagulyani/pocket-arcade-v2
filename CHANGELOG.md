@@ -10,3 +10,5 @@
 ## V7.0
 
 See [Stage 9 release notes](RELEASE-STAGE-9.md).
+
+- Added a cross-device account wallet and locker for new server-issued rewards, gifts and purchases.

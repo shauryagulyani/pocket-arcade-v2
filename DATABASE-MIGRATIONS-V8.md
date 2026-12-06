@@ -35,3 +35,20 @@ Expected table RLS is true. The first three grant checks should return false and
 ### Auth configuration for staging
 
 Enable Supabase Auth email sign-up and confirmations. Put the Supabase `{{ .Token }}` variable in the Confirm signup, Magic Link and Change Email Address templates so recipients can enter the email code. Keep anonymous sign-in available while existing browser profiles are supported. Use a local mail catcher or an approved staging mail provider and test separate browser profiles. A public launch needs an email delivery and rate limit review. A hosted staging project, additional quotas or production SMTP may carry costs depending on the selected plan and provider. This increment requires no paid service to run locally.
+
+## Stage 10 migration 2
+
+Apply [the account wallet migration](supabase/migrations/20261206010524_stage_10_account_wallet.sql) after the preferences migration. It adds a private wallet, an indexed entry ledger and an authenticated RPC. Opening a wallet opts the account into routing future server-issued coin gifts and daily bonuses to the account ledger. Historical coin gifts remain in the existing inbox. No balance is transferred from browser storage. The existing inbox still delivers item gifts and Pirate Token claims. All equipment writes require server-recorded ownership.
+
+Run [the wallet suite](tests/stage-10-wallet.sql) in isolated staging. Verify that it passes twice and use the checks below after deployment to staging.
+
+```sql
+select relname, relrowsecurity from pg_class
+where oid in ('arcade_private.v8_wallets'::regclass, 'arcade_private.v8_wallet_entries'::regclass);
+
+select has_table_privilege('authenticated','arcade_private.v8_wallet_entries','select,insert,update,delete') as direct_access,
+  has_function_privilege('anon','public.arcade_v8_wallet(text,text,text)','execute') as anonymous_rpc,
+  has_function_privilege('authenticated','public.arcade_v8_wallet(text,text,text)','execute') as authenticated_rpc;
+```
+
+Both tables should show RLS enabled. The privilege check should return false, false, true. See [rollback](ROLLBACK-V8.md) for wallet recovery.

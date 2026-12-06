@@ -4,6 +4,7 @@ const cacheName = prefix + '8.0.0-dev.2';
 const shell = new URL('index.html', scope).href;
 const files = [
   'arcade-auth.js',
+  'arcade-account-wallet.js',
   'arcade-home.js',
   'arcade-progress.js',
   'arcade-saves.js',

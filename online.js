@@ -34,7 +34,7 @@ const arcadeOnline = (() => {
   function requestError(path,status,body){
     const code=body.error_code||body.code;
     if(code==='PGRST202' && path.startsWith('/rest/v1/rpc/arcade_v8_'))
-      return 'Cloud backups need the Stage 10 Supabase migration. Local save files are available.';
+      return 'This feature needs the corresponding V8 Supabase migration.';
     if(code==='PGRST202' && path.startsWith('/rest/v1/rpc/arcade_v7_'))
       return 'This feature needs the Stage 9 Supabase migration.';
     if(path==='/auth/v1/signup'){
@@ -426,7 +426,7 @@ const arcadeOnline = (() => {
   function restore() {
     if (hasSession()) refreshStatus().then(account => {
       if (account.banned) return;
-      return rpc('arcade_inbox').then(applyGifts);
+      return Promise.all([rpc('arcade_inbox').then(applyGifts), arcadeAccountWallet.refresh()]);
     }).catch(() => {});
   }
 
