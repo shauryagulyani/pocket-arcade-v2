@@ -132,3 +132,6 @@ body:is([data-view=owner],[data-view=report]) main {max-width:850px}
 .legacy-wallet-review {max-width:850px;margin:12px auto}
 .legacy-wallet-review textarea {padding:10px;background:var(--bg);color:var(--text);border:1px solid var(--panel2);border-radius:8px;font:inherit}
 .legacy-wallet-review input[type=checkbox] {width:auto}
+
+[data-shootout-options] {min-width:0;border:1px solid var(--panel2);border-radius:8px;padding:7px 10px;margin:10px 0}
+[data-shootout-options] legend {font-weight:750}

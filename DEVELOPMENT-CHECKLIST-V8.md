@@ -13,7 +13,8 @@
 - [x] Stage 11 party invitations, ready status, leadership and handoff to invite-only rooms.
 - [x] Stage 11 Quick Play queues, private seat reservations, ready checks and reconnect for Hoops Shootout and the Moto Rush challenge.
 - [x] Stage 11 consensual rematches for completed Hoops Shootout and turn-based challenges.
-- [ ] Stage 11 spectators, custom matches, broader rematches, clubs and social features.
+- [x] Stage 11 configurable round count and shot timing for private Hoops Shootout.
+- [ ] Stage 11 spectators, custom rules for other games, broader rematches, clubs and social features.
 - [x] Stage 12 Mini Golf Courses offline increment and the original game’s power control.
 - [ ] Stage 12 online mini golf and the six remaining game expansions.
 - [x] Stage 13 initial Arcade Origins reward track.

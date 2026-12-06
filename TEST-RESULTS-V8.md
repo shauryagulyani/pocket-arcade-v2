@@ -65,3 +65,5 @@ The legacy wallet suite verified owner-only review actions, account isolation, e
 The SQL suite passed on the isolated schema with both queue modes, real compatible counts, seat reservation, readiness, reconnect, cancellation, block handling and inactive-ticket expiry. Private-room, social, wallet, progression and report suites still passed. Two Chromium profiles used the local database bridge to queue, pair, ready up, launch Hoops Shootout and reconnect.
 
 The rematch suite verified participant consent, withdrawing a vote, fresh readiness, original move retention and retrying after an expired lobby. Two Chromium profiles completed ten alternating Hoops Shootout turns, requested and accepted the rematch, and opened a new lobby with both seats unready.
+
+The custom shootout SQL suite covered round bounds, private settings, Precision scoring, end-of-match enforcement and rematch rule inheritance. Two Chromium profiles created and completed a one-round Precision room using the normal lobby and keyboard controls.

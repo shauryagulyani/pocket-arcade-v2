@@ -24,3 +24,4 @@ See [Stage 9 release notes](RELEASE-STAGE-9.md).
 - Added audited owner review and one-time credits for verified legacy coins and cosmetics.
 - Added casual and friends-only Quick Play queues for Hoops Shootout and the Moto Rush challenge.
 - Added consensual rematches for Hoops Shootout and supported turn-based challenges.
+- Added configurable Hoops Shootout rounds and server-scored timing windows, inherited by rematches.

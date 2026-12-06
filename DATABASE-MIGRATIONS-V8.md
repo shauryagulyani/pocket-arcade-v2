@@ -138,3 +138,9 @@ Expect both tables to use RLS, with false, false, true for the grants. To pause 
 Apply [the rematch migration](supabase/migrations/20261206015943_stage_11_rematches.sql) after Quick Play. Each finished supported turn-based room can record votes from its two participants. A new room preserves the original game's privacy and requires a fresh ready check. The original moves remain stored. Chess completion is client-derived and is outside this RPC.
 
 Run [the rematch SQL suite](tests/stage-11-rematches.sql). Verify RLS on `arcade_private.v8_rematches`, no direct browser access, and authenticated-only execution of `public.arcade_v8_rematch(text,uuid)`. Revoke that function's authenticated grant to pause new rematches, and retain the existing rooms and ballots.
+
+## Stage 11 custom Hoops Shootout
+
+Apply [the custom shootout migration](supabase/migrations/20261206020213_stage_11_custom_shootout.sql) after the rematch migration. Existing rooms retain five Standard rounds. New custom rooms store one to five rounds and a timing window. The existing server move RPC still owns turn validation. The shot trigger applies the configured timing and round limit, and the room view exposes completion when those rounds end. Rematches inherit both settings.
+
+Run [the custom shootout SQL suite](tests/stage-11-custom-shootout.sql). Verify that public and anonymous users have no execution grant on `public.arcade_v8_shootout(text,uuid,text,integer,text)` and that authenticated users can execute it. Revoke the authenticated grant to pause creation of custom rooms. Keep the columns and scoring trigger until active custom rooms finish.
