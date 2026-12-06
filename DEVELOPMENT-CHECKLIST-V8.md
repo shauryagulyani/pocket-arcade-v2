@@ -19,7 +19,8 @@
 - [x] Stage 11 private clubs, roles, XP standings, milestones, reporting and blocking.
 - [ ] Stage 11 real-time spectator cameras, broader custom matches and rematches, party matchmaking for larger games, notifications and preset chat.
 - [x] Stage 12 Mini Golf Courses offline increment and the original game’s power control.
-- [ ] Stage 12 online mini golf and the six remaining game expansions.
+- [x] Stage 12 Speed Trials offline racing, five medal circuits and local personal-best ghosts.
+- [ ] Stage 12 online mini golf, Speed Trials online rankings and the five remaining game expansions.
 - [x] Stage 13 initial Arcade Origins reward track.
 - [ ] Stage 13 weekly quests, mastery, profiles and themes.
 - [x] Stage 14 player bug reports and owner triage.

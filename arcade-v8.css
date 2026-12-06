@@ -165,3 +165,35 @@ body[data-view=clubs] main {max-width:1050px}
 .club-report-review {max-width:850px;margin:12px auto}
 .arcade-clubs summary,.club-report-review summary {cursor:pointer;font-weight:750}
 @media(max-width:650px) { .club-columns {grid-template-columns:1fr;gap:2px} }
+
+body[data-view=speed-trials] main {max-width:1100px}
+.speed-trials {margin:auto;text-align:left}
+.speed-heading,.speed-hud,.speed-actions {display:flex;align-items:center;gap:10px;justify-content:space-between}
+.speed-heading {margin-bottom:8px}
+.speed-heading h2 {margin:3px 0;font-size:clamp(1.85rem,4vw,3rem);letter-spacing:-.045em}
+.speed-heading p,.speed-hud small {margin:0;font-size:.73rem;font-weight:800;letter-spacing:.08em}
+.speed-hud {padding:9px 14px;border-radius:10px 10px 0 0;background:var(--panel);text-align:center}
+.speed-hud strong {display:block;font-variant-numeric:tabular-nums;font-size:clamp(.8rem,2.25vw,1.34rem)}
+.speed-hud > div {flex:1}
+.speed-viewport {position:relative;height:clamp(420px,61dvh,640px);overflow:hidden;background:#1a2a40}
+.speed-viewport canvas {width:100%;height:100%;display:block;outline-offset:-3px}
+.speed-overlay {position:absolute;inset:0;display:grid;align-items:center;justify-items:start;overflow:auto;padding:14px;background:linear-gradient(90deg,#101623d9,#10162311)}
+.speed-card {width:min(100%,340px);color:#fff;background:#171e31ed;padding:15px;border:1px solid #667d95;border-radius:12px}
+.speed-card h3 {margin:0 0 8px;font-size:1.4rem}
+.speed-card p {margin:8px 0}
+.speed-card label {display:grid;gap:3px;margin:8px 0}
+.speed-card select {width:100%;height:32px}
+.speed-card .speed-ghost {display:flex;align-items:center;gap:6px;font-size:.88rem}
+.speed-card .btn {margin:3px 0}
+.speed-medals {display:flex;flex-wrap:wrap;gap:4px;font-size:.76rem}
+.speed-medals span {padding:4px;background:#364051;border-radius:4px}
+.speed-countdown {justify-self:center;font-size:clamp(4rem,14vw,8rem);line-height:1;color:#fafff5;font-weight:900;text-shadow:0 3px 16px #000}
+.speed-actions {justify-content:flex-start;flex-wrap:wrap;margin:9px 0}
+.speed-touch {display:none}
+.speed-trials details {padding:9px;border-radius:8px;background:var(--panel)}
+.speed-trials summary {cursor:pointer}
+@media(pointer:coarse),(max-width:720px) {
+  .speed-touch.race-active {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:9px 0}
+  .speed-touch button {min-height:47px;padding:8px 3px;touch-action:none;user-select:none}
+  .speed-viewport {height:clamp(355px,55dvh,440px)}
+}

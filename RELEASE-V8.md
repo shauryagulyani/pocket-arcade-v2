@@ -17,7 +17,7 @@
 
 ## Test and deployment boundaries
 
-- GitHub Pages publishes the root of `stage-8.1-ramp-hotfix`. The live build is the V7.0 merge `cdaeb07643c5558f12770f05049a87f11e0bcf09`. Keep the draft branch separate until release approval.
+- GitHub Pages publishes the root of `stage-8.1-ramp-hotfix`. GitHub Pages has built PR #10’s merge `19deedc79cfd88442667191c3fcdeae6beece2ed`. New development continues on the existing release branch for isolated review.
 - Offline review can use a private local static server. Set `window.ARCADE_ONLINE_CONFIG = {};` in an isolated copy to disable all hosted requests. Serve the repository root over localhost HTTP or HTTPS.
 - Hosted online review needs a separate Supabase project or branch with the matching V7 schema and isolated users. Apply the numbered V8 scripts in order. Configure Auth email-code templates and use a staging URL and public key. See [migrations](DATABASE-MIGRATIONS-V8.md).
 - The implemented features work with static frontend hosting and Supabase Auth and Postgres. No paid infrastructure was activated. A hosted staging project, additional quotas, Auth email delivery, file storage for future screenshots or dedicated game relay hosting can carry costs. Review plan limits and approve any billable service separately.

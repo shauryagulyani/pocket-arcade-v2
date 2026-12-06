@@ -73,3 +73,7 @@ The spectator suite passed for dual consent, a four-slot cap, invitation-only ac
 Friend activity SQL checks covered default privacy, category selection, achievement, score, cosmetic and result sources, favourites, recent players, and blocking. Two Chromium profiles verified that opting into achievement sharing made an earned achievement visible to an accepted friend, that a favourite persisted, and that opting out removed the update.
 
 The club suite verified private invites, roles, member XP, block handling, ownership transfer, deletion and the owner report queue. Two independent Chromium profiles created a club, joined it by invitation, checked the XP standings, changed a member’s role, and submitted and reviewed a report.
+
+## Speed Trials
+
+All five circuits completed with every checkpoint in deterministic engine tests. Chromium verified a full keyboard race, medal and ghost saving, restart, pause and checkpoint respawn. A mobile-size offline run verified touch acceleration and simulated standard-gamepad acceleration and pause.

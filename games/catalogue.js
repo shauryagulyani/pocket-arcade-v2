@@ -21,3 +21,8 @@ registerLazyGame({
   id:'golf-courses', name:'Mini Golf Courses', icon:'⛳', desc:'18 holes · 3 courses', order:3, localOnly:true,
   fmt:value=>value+' strokes'
 }, 'games/golf-courses.js?v=2', ['games/golf-courses-data.js?v=1','games/golf-physics.js?v=1']);
+
+registerLazyGame({
+  id:'speed-trials',name:'Speed Trials',icon:'🏁',desc:'3D track racing · 5 circuits',order:1.5,localOnly:true,
+  fmt:value=>value.toFixed(3)+'s'
+}, 'games/speed-trials.js?v=1', ['games/speed-trials-core.js?v=1','games/speed-trials-render.js?v=1']);
