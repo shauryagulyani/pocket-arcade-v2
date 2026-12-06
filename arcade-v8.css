@@ -151,3 +151,17 @@ body:is([data-view=owner],[data-view=report]) main {max-width:850px}
 .activity-entries {display:grid;gap:6px;margin:8px 0;padding:0;list-style:none}
 .activity-entries li {display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 9px;background:var(--panel2);border-radius:7px}
 .activity-entries small {margin-left:auto}
+
+body[data-view=clubs] main {max-width:1050px}
+.club-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.club-identity {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.club-identity .btn {margin-left:auto}
+.club-logo {display:grid;place-items:center;min-width:70px;min-height:70px;padding:10px;background:var(--panel2);border-radius:14px;color:var(--accent);font-size:2.5rem}
+.club-member {display:grid;gap:4px;padding:9px;margin:8px 0;background:var(--panel2);border-radius:8px}
+.club-form textarea {width:100%;min-height:70px;padding:8px;background:var(--bg);color:var(--text);border:1px solid var(--panel2);border-radius:8px;font:inherit}
+.club-form {margin-bottom:12px}
+.club-leaders li,.club-milestones li {margin-bottom:8px}
+.club-leaders span {margin-left:8px}
+.club-report-review {max-width:850px;margin:12px auto}
+.arcade-clubs summary,.club-report-review summary {cursor:pointer;font-weight:750}
+@media(max-width:650px) { .club-columns {grid-template-columns:1fr;gap:2px} }

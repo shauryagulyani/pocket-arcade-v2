@@ -25,3 +25,5 @@ Quick Play matches fresh tickets for the same game and queue type. Its reservati
 Spectating requires current consent from both players and an invitation to an accepted host friend. The viewer receives a scoreboard with no room code or move data. Blocking or withdrawing consent removes access.
 
 Friend activity is private by default. Each activity category requires opt-in. The feed checks accepted friendships and current blocks, includes up to 14 days of eligible events and publishes no opponent identity from a private match. Recent player entries are available only to the account that played the match.
+
+Clubs have private rosters, an invitation-only join flow and a 20-member cap. Staff permissions are scoped to the club. Blocking a member removes the blocking player from their shared club. Club reports go to the existing site owner, and reviewing a report records the actor and time.

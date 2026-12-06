@@ -156,3 +156,9 @@ Run [the spectator SQL suite](tests/stage-11-spectators.sql). Verify RLS on both
 Apply [the friend activity migration](supabase/migrations/20261206020954_stage_11_friend_activity.sql) after the custom shootout and account wallet migrations. The migration adds activity preferences, private favourites and recent turn-based results. A trigger records finished Shootout and Moto Rush challenge results as they occur.
 
 Run [the friend activity SQL suite](tests/stage-11-friend-activity.sql). Verify RLS on all three new tables and authenticated-only execution of `public.arcade_v8_activity(text,jsonb,uuid,boolean)`. To pause the feed, revoke execution for authenticated users and retain preferences and history.
+
+## Stage 11 private clubs
+
+Apply [the club migration](supabase/migrations/20261206021247_stage_11_clubs.sql) after the existing friends and progression migrations. It creates private club, member, invite and report tables. Owners and moderators can invite accepted friends. The roster, XP standings and club milestones are available only to members. Reporting and gameplay roles remain separate.
+
+Run [the club SQL suite](tests/stage-11-clubs.sql). Verify RLS on all four club tables and authenticated-only execution of `public.arcade_v8_club(text,uuid,jsonb)`. Revoke authenticated execution to pause club actions and keep memberships and reports. Keep the block trigger active during recovery.
