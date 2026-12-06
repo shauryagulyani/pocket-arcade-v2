@@ -83,5 +83,11 @@ const speedTrialsCore = (() => {
     return {distance:d1+(d2-d1)*t,offset:x1+(x2-x1)*t};
   }
 
-  return {tracks,version,step,medals,ghostAt,create,respawn,timeText,checkpointsPerLap};
+  function replayAt(record,time) {
+    if (record?.version!==version || !Array.isArray(record.frames) || record.frames.length<2) return null;
+    const [end,distance,offset] = record.frames.at(-1);
+    return time>=end ? {distance,offset} : ghostAt(record,time);
+  }
+
+  return {tracks,version,step,medals,ghostAt,replayAt,create,respawn,timeText,checkpointsPerLap};
 })();

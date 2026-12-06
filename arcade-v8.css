@@ -208,6 +208,9 @@ body[data-view=speed-trials] main {max-width:1100px}
 .speed-medals span {padding:4px;background:#364051;border-radius:4px}
 .speed-countdown {justify-self:center;font-size:clamp(4rem,14vw,8rem);line-height:1;color:#fafff5;font-weight:900;text-shadow:0 3px 16px #000}
 .speed-actions {justify-content:flex-start;flex-wrap:wrap;margin:9px 0}
+.speed-replay {padding:12px;margin:8px 0;border-radius:9px;background:var(--panel)}
+.speed-replay label {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+.speed-replay input[type=range] {flex:1;min-width:120px;accent-color:var(--accent)}
 .speed-touch {display:none}
 .speed-trials details {padding:9px;border-radius:8px;background:var(--panel)}
 .speed-trials summary {cursor:pointer}

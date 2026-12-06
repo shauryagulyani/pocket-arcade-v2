@@ -103,3 +103,7 @@ Chromium at 2× device pixel density verified actual WebGL drawing-buffer sizes 
 ## Private golf maps
 
 The isolated SQL suite checked the map schema, reachability, safe request retries, recipient removal, blocks and friendship removal. Three independent Chromium profiles verified sharing the saved snapshot, access for the named friend on a mobile-size viewport, invisibility to another friend and sender revocation.
+
+## Speed Trials replays
+
+Chromium completed a new keyboard race and verified replay playback, pause, timeline seeking to the finish, double speed, rewind and return to race results. An offline reload reopened the saved personal best from the track garage. The Node test covers the final replay pose, missing recordings and respawn jumps.

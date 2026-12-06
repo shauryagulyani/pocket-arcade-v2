@@ -44,3 +44,12 @@ test('ghost samples interpolate and skip the respawn gap', () => {
   assert.equal(core.ghostAt(record,3.3),null);
   assert.equal(core.ghostAt({...record,version:0},.05),null);
 });
+
+test('replays retain the final pose and leave saved ghost playback unchanged', () => {
+  const record = {version:core.version,frames:[[0,0,0],[.1,2,1],[3.2,0,0],[3.3,1,0]]};
+  assert.equal(core.replayAt(record,1).distance,2);
+  assert.equal(core.replayAt(record,3.3).distance,1);
+  assert.equal(core.replayAt(record,4).distance,1);
+  assert.equal(core.ghostAt(record,3.3),null);
+  assert.equal(core.replayAt({...record,frames:[]},0),null);
+});

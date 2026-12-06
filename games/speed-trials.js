@@ -1,5 +1,5 @@
 function speedTrials(root) {
-  const {tracks,timeText,create,step,respawn,medals,ghostAt,version,checkpointsPerLap} = speedTrialsCore;
+  const {tracks,timeText,create,step,respawn,medals,ghostAt,replayAt,version,checkpointsPerLap} = speedTrialsCore;
   const colours = {mint:0x45e5c6,ember:0xff6d47,ice:0x8abaff,orchid:0xd58afa};
   const save = store.d.saves.speedTrials ||= {tracks:{},color:'mint',ghost:true};
   save.tracks ||= {};
@@ -14,6 +14,7 @@ function speedTrials(root) {
   let previousGhost, frames = [], sampleTime = 0, nextFrame = 0, lastFrame = 0, elapsed = 0, wide = false;
   let lastCheckpoint = 0, lastPenalty = 0, ghostEnabled = save.ghost!==false, padButtons = [];
   let isDirty = true, countdown = 0, failure = '';
+  let latest, playback;
   const dt = 1/120;
 
   root.innerHTML = `<section class="speed-trials">
@@ -21,7 +22,7 @@ function speedTrials(root) {
       <button class="btn" data-speed="camera">Change camera</button></div>
     <div class="speed-hud">
       <div><small>Time</small><strong data-speed-time>0:00.000</strong></div>
-      <div><small>Speed</small><strong data-speed-gauge>0 km/h</strong></div>
+      <div><small data-speed-rate-label>Speed</small><strong data-speed-gauge>0 km/h</strong></div>
       <div><small>Progress</small><strong data-speed-gate>Lap 1</strong></div>
     </div>
     <div class="speed-viewport"><canvas tabindex="0" aria-label="Three-dimensional racing track"></canvas>
@@ -31,6 +32,13 @@ function speedTrials(root) {
       <button class="btn" data-speed="respawn">Respawn +3s</button>
       <button class="btn" data-speed="garage">Track selection</button>
     </div>
+    <section class="speed-replay" aria-label="Replay controls" hidden>
+      <label>Timeline <input type="range" min="0" max="1" value="0" step="0.001" data-speed-timeline></label>
+      <label>Playback speed <select data-speed-rate><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+      <div class="speed-actions"><button class="btn" data-speed="replay-toggle">Pause replay</button>
+        <button class="btn" data-speed="replay-restart">Restart replay</button>
+        <button class="btn" data-speed="replay-exit">Close replay</button></div>
+    </section>
     <div class="speed-touch" aria-label="Touch race controls">
       <button class="btn" data-speed-hold="left" aria-label="Steer left">←</button>
       <button class="btn" data-speed-hold="right" aria-label="Steer right">→</button>
@@ -48,6 +56,8 @@ function speedTrials(root) {
   const query = selector => root.querySelector(selector);
   const canvas = query('canvas'), viewport = query('.speed-viewport');
   const overlay = query('.speed-overlay'), liveMessage = query('[data-speed-message]');
+  const replayControls = query('.speed-replay'), timeline = query('[data-speed-timeline]');
+  const replayToggle = query('[data-speed=replay-toggle]');
   const say = text=>{ liveMessage.textContent = text; };
 
   function setupTrack(index,THREE) {
@@ -69,17 +79,19 @@ function speedTrials(root) {
     isDirty = true;
   }
 
-  function drawHUD() {
+  function drawHUD(state = race) {
     if (!track) return;
-    query('[data-speed-time]').textContent = timeText(race.time);
-    query('[data-speed-gauge]').textContent = Math.round(race.speed*3.6)+' km/h';
-    const lap = Math.min(track.laps,1+Math.floor(race.checkpoint/checkpointsPerLap));
-    query('[data-speed-gate]').textContent = `Lap ${lap}/${track.laps} · Gate ${race.done?checkpointsPerLap:race.checkpoint%checkpointsPerLap}/${checkpointsPerLap}`;
+    query('[data-speed-time]').textContent = timeText(state.time);
+    query('[data-speed-gauge]').textContent = playback ? `${playback.rate}×` : Math.round(state.speed*3.6)+' km/h';
+    const lap = Math.min(track.laps,1+Math.floor(state.checkpoint/checkpointsPerLap));
+    query('[data-speed-gate]').textContent = `Lap ${lap}/${track.laps} · Gate ${state.done?checkpointsPerLap:state.checkpoint%checkpointsPerLap}/${checkpointsPerLap}`;
   }
 
   function draw() {
     const active = phase==='race';
-    overlay.hidden = active;
+    overlay.hidden = active || phase==='replay';
+    replayControls.hidden = !playback;
+    query('[data-speed-rate-label]').textContent = playback ? 'Playback' : 'Speed';
     query('[data-speed=pause]').disabled = !active;
     query('[data-speed=respawn]').disabled = !active;
     query('[data-speed=garage]').disabled = phase==='garage';
@@ -97,6 +109,7 @@ function speedTrials(root) {
         <p>Personal best ${previousGhost?.time ? timeText(previousGhost.time) : '—'}</p>
         <label>Car colour <select data-speed-colour>${Object.keys(colours).map(id=>`<option value="${id}" ${id===save.color?'selected':''}>${id[0].toUpperCase()+id.slice(1)}</option>`).join('')}</select></label>
         <label class="speed-ghost"><input type="checkbox" data-speed-ghost ${ghostEnabled?'checked':''}> Show personal best ghost</label>
+        ${replayAt(previousGhost,0) ? '<button class="btn" data-speed="replay-best">Watch personal best</button>' : ''}
         <button class="btn big" data-speed="start">Start time trial</button></section>`;
     } else if (phase==='countdown') {
       overlay.innerHTML = `<div class="speed-countdown" aria-live="polite">${Math.max(1,Math.ceil(countdown))}</div>`;
@@ -109,6 +122,7 @@ function speedTrials(root) {
         <p class="speed-finish-time">${timeText(race.time)}</p>
         <p>${track.name} · ${race.penalty ? race.penalty+'s respawn penalty' : 'Clean run'}</p>
         <button class="btn big" data-speed="start">Race again</button>
+        ${replayAt(latest,0) ? '<button class="btn" data-speed="replay-latest">Watch replay</button>' : ''}
         <button class="btn" data-speed="garage">Choose track</button></section>`;
     }
     isDirty = true;
@@ -132,12 +146,11 @@ function speedTrials(root) {
     phase = 'result';
     const old = recordFor(track);
     const oldTime = old?.time;
+    const duration = Math.round(race.time*1000)/1000;
+    latest = {version,track:track.id,time:duration,splits:race.splits.map(time=>Math.round(time*1000)/1000),
+      frames:frames.length<3000 ? [...frames,[duration,race.distance,Math.round(race.offset*100)/100]] : []};
     if (!oldTime || race.time<oldTime) {
-      const duration = Math.round(race.time*1000)/1000;
-      save.tracks[track.id] = {
-        version,track:track.id,time:duration,splits:race.splits.map(time=>Math.round(time*1000)/1000),
-        frames:frames.length<3000 ? [...frames,[duration,race.distance,Math.round(race.offset*100)/100]] : []
-      };
+      save.tracks[track.id] = latest;
       store.save();
       say('New personal best.');
       sfx.win();
@@ -147,19 +160,56 @@ function speedTrials(root) {
     overlay.querySelector('[data-speed=start]')?.focus({preventScroll:true});
   }
 
+  function watch(record, action) {
+    if (!replayAt(record,0)) return;
+    playback = {record,back:phase,action,time:0,rate:Number(query('[data-speed-rate]').value),playing:true};
+    phase = 'replay';
+    timeline.max = record.time;
+    timeline.value = '0';
+    replayToggle.textContent = 'Pause replay';
+    say(action==='replay-best'?'Personal best replay.':'Latest race replay.');
+    draw();
+    replayToggle.focus({preventScroll:true});
+  }
+
+  function togglePlayback() {
+    if (playback.time>=playback.record.time) playback.time = 0;
+    playback.playing = !playback.playing;
+    replayToggle.textContent = playback.playing ? 'Pause replay' : 'Play replay';
+    isDirty = true;
+  }
+
+  function closePlayback() {
+    const action = playback.action;
+    phase = playback.back;
+    playback = null;
+    say('');
+    draw();
+    overlay.querySelector(`[data-speed=${action}]`)?.focus({preventScroll:true});
+  }
+
   function press(action) {
+    if (playback && action!=='camera') {
+      if (action==='replay-toggle') togglePlayback();
+      if (action==='replay-restart') { playback.time=0; isDirty=true; }
+      if (action==='replay-exit') closePlayback();
+      if (action==='garage') { closePlayback(); press('garage'); }
+      return;
+    }
     if (action==='pause' && phase==='race') {
       phase='paused'; keys.clear(); held.clear(); draw();
       overlay.querySelector('[data-speed=resume]')?.focus({preventScroll:true});
     } else if (action==='resume' && phase==='paused') {
       phase='race'; draw(); canvas.focus({preventScroll:true});
     } else if (action==='start') start();
+    else if (action==='replay-best' && phase==='garage') watch(previousGhost,action);
+    else if (action==='replay-latest' && phase==='result') watch(latest,action);
     else if (action==='respawn' && phase==='race') {
       respawn(race,track);
       say('Respawned at the last gate. Three seconds added.');
     } else if (action==='camera') { wide=!wide; isDirty=true; }
     else if (action==='garage' && track) {
-      phase='garage'; race=create(); held.clear(); keys.clear(); say(''); draw();
+      phase='garage'; race=create(); previousGhost=recordFor(track); held.clear(); keys.clear(); say(''); draw();
       overlay.querySelector('[data-speed-track]')?.focus({preventScroll:true});
     }
   }
@@ -168,7 +218,7 @@ function speedTrials(root) {
     const pad = Array.from(navigator.getGamepads?.() || []).find(item=>item?.mapping==='standard');
     const value = index => pad?.buttons[index]?.value || 0;
     const edge = index => value(index)>.55 && !padButtons[index];
-    if (edge(9)) press(phase==='paused'?'resume':'pause');
+    if (edge(9)) press(playback?'replay-toggle':phase==='paused'?'resume':'pause');
     if (edge(3)) press('respawn');
     if (edge(0) && ['garage','result','paused'].includes(phase)) press(phase==='paused'?'resume':'start');
     if (edge(4) || edge(5)) press('camera');
@@ -225,7 +275,20 @@ function speedTrials(root) {
       while (elapsed>=dt && phase==='race') { drive(pad); elapsed-=dt; }
       drawHUD();
     } else elapsed=0;
-    if (graphics && (phase==='race' || isDirty)) {
+    if (playback && (playback.playing || isDirty)) {
+      if (playback.playing) playback.time=Math.min(playback.time+delta*playback.rate,playback.record.time);
+      if (playback.time>=playback.record.time && playback.playing) {
+        playback.playing=false;
+        replayToggle.textContent='Play replay';
+      }
+      const pose = replayAt(playback.record,playback.time);
+      const checkpoint = Math.floor((pose.distance+1e-6)/track.length*checkpointsPerLap);
+      const state = {...pose,time:playback.time,checkpoint,sideSpeed:0,done:playback.time>=playback.record.time};
+      graphics.render(state,null,wide,isDirty);
+      timeline.value = playback.time;
+      drawHUD(state);
+      isDirty = false;
+    } else if (!playback && graphics && (phase==='race' || isDirty)) {
       const position = ghostEnabled && phase==='race' ? ghostAt(previousGhost,race.time) : null;
       graphics.render(race,position,wide,isDirty);
       isDirty=false;
@@ -237,7 +300,7 @@ function speedTrials(root) {
   const driveKeys = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight']);
   document.addEventListener('keydown',event=>{
     if (!graphics || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.code==='Escape') { press(phase==='paused'?'resume':'pause'); return; }
+    if (event.code==='Escape') { press(playback?'replay-exit':phase==='paused'?'resume':'pause'); return; }
     if (event.target.closest('input,select,textarea')) return;
     if (['race','countdown'].includes(phase) && driveKeys.has(event.code)) {
       event.preventDefault(); keys.add(event.code);
@@ -250,7 +313,10 @@ function speedTrials(root) {
   document.addEventListener('keyup',event=>keys.delete(event.code),events);
   document.addEventListener('visibilitychange',()=>{
     keys.clear(); held.clear();
-    if (document.hidden) { press('pause'); cancelAnimationFrame(nextFrame); nextFrame=0; }
+    if (document.hidden) {
+      if (playback?.playing) togglePlayback();
+      press('pause'); cancelAnimationFrame(nextFrame); nextFrame=0;
+    }
     else if (graphics && !nextFrame) { lastFrame=0; nextFrame=requestAnimationFrame(tick); }
   },events);
   root.addEventListener('pointerdown',event=>{
@@ -264,6 +330,17 @@ function speedTrials(root) {
   root.addEventListener('click',event=>{
     const action = event.target.closest('[data-speed]')?.dataset.speed;
     if (action) press(action);
+  },events);
+  timeline.addEventListener('input',()=>{
+    if (!playback) return;
+    if (playback.playing) togglePlayback();
+    playback.time = Number(timeline.value);
+    isDirty = true;
+  },events);
+  query('[data-speed-rate]').addEventListener('change',event=>{
+    if (!playback) return;
+    playback.rate = Number(event.target.value);
+    isDirty = true;
   },events);
 
   import(new URL('build-webgl/vendor/three/three.module.js',document.baseURI)).then(THREE=>{
