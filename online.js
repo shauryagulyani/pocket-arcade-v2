@@ -104,6 +104,7 @@ const arcadeOnline = (() => {
     });try{return await pending;}finally{pending=null;}
   }
   async function rpc(name,args={},signal){const s=await connect();return request('/rest/v1/rpc/'+name,args,s.access_token,signal);}
+  const publicRpc = (name,args) => request('/rest/v1/rpc/'+name,args);
   const icons = {gamepad:'🎮', rocket:'🚀', ghost:'👻', cat:'🐱', star:'⭐', gem:'💎'};
   const hasSession = () => ready && !!(session?.access_token || session?.refresh_token);
   const auth = createArcadeAuth(request, connect, value => withSessionLock(() => {
@@ -474,5 +475,5 @@ const arcadeOnline = (() => {
   }
 
   return {render, ready, hasSession, progressKey, profile:refreshStatus, refreshStatus, rollToken,
-    status:() => accountStatus, restore, syncTitle, icons, titleName, escape, applyGifts, rankRpc:rpc};
+    status:() => accountStatus, restore, syncTitle, icons, titleName, escape, applyGifts, publicRpc, rankRpc:rpc};
 })();

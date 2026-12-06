@@ -9,7 +9,7 @@
 | Parties | Four-player groups, invitations, readiness, leadership and private lobby handoff for two-player Chess, Hoops Shootout, Live Pong and Build Battle 3D. |
 | Games | Added Mini Golf Courses, Speed Trials, Rocket Arena and Block World. The original six-hole Mini Golf has a power-scale control. All 23 V7 game entries remain available. |
 | Progression | Arcade Origins has 50 free levels with verified Season XP, account coins and a cross-device season locker for banners, frames, titles, badges and themes. |
-| Owner dashboard | Private bug reporting and an owner-only triage queue with status, reason and audit entries. |
+| Owner dashboard | Private bug reporting and owner triage, legacy wallet reviews, club reports, and scheduled homepage announcements with preview and version history. |
 | App and inputs | Installable PWA, app icons, offline download controls, player-approved updates, standard gamepad shell navigation and measured frame timing. |
 | Creative | A local single-hole golf workshop with structured import/export, history and practice previews. Local golf shot replays can be watched, saved and deleted. |
 

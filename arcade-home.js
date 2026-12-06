@@ -71,6 +71,7 @@ const arcadeHome = (() => {
           <button class="arcade-primary" data-play="${featured.id}">Play now <span aria-hidden="true">→</span></button>
         </div>
       </section>` : ''}
+      <div data-announcements aria-live="polite"></div>
       <div data-personal-shelves></div>
       ${shelf('New releases', releases.map(find).filter(Boolean))}
       <section class="arcade-library" aria-labelledby="library-title">
@@ -131,6 +132,7 @@ const arcadeHome = (() => {
     search.addEventListener('input', () => { query = search.value.trim().toLowerCase(); drawLibrary(); });
     drawPersonal();
     drawLibrary();
+    arcadeAnnouncements.showPublic(el.querySelector('[data-announcements]'),'home');
   }
 
   function personalBests(el) {
@@ -141,8 +143,9 @@ const arcadeHome = (() => {
   }
 
   function changelog(el) {
-    el.innerHTML = `<section class="v5-panel arcade-reading">${versions.map(([version, description]) =>
+    el.innerHTML = `<section class="v5-panel arcade-reading"><div data-announcements></div>${versions.map(([version, description]) =>
       `<article><h2>${version}</h2><p>${description}</p></article>`).join('')}</section>`;
+    arcadeAnnouncements.showPublic(el.querySelector('[data-announcements]'),'changelog');
   }
 
   return {render, recordPlay, personalBests, changelog};

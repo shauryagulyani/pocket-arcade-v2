@@ -106,6 +106,8 @@ select has_table_privilege('authenticated','arcade_private.v8_bug_reports','sele
 
 Expect false, false, true for the privilege checks. Confirm that a regular test account can see its own reports and that an existing owner test account can review and update them.
 
+The [announcement migration](supabase/migrations/20261206112114_stage_14_announcements.sql) adds a public read function for published notices and a separate owner-only function for drafts and publication. Run the [announcement suite](tests/stage-14-announcements.sql) and verify scheduling in the staging browser. To hide announcements during rollback, revoke execute from `anon` and `authenticated` on `public.arcade_v8_announcements(text)` and retain the draft and audit records.
+
 ## Stage 10 legacy wallet review
 
 Apply [the legacy wallet review migration](supabase/migrations/20261206015214_stage_10_legacy_wallet_review.sql) after the account wallet migration. Its private review table records the recipient, acting owner, credit, cosmetic IDs and reason. Each account has one review. Coin credits use the normal gift ledger and item credits reuse the existing locker entitlements.

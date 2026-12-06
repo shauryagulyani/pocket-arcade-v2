@@ -93,6 +93,19 @@
 .arcade-reports form label:has([type=checkbox]) {display:flex;align-items:center}
 .arcade-reports input[type=checkbox] {width:auto}
 #game-report {margin-left:auto}
+.arcade-announcements {max-width:850px;margin:16px auto}
+.arcade-announcements summary {cursor:pointer}
+.arcade-announcements form {display:grid;gap:10px;margin:12px 0}
+.arcade-announcements label:not(:has([type=checkbox])) {display:grid;gap:4px}
+.arcade-announcements textarea {min-height:110px;resize:vertical;background:var(--bg);color:var(--text);font:inherit;padding:10px;border:1px solid var(--panel2);border-radius:6px}
+.announcement-dates,.announcement-actions,.announcement-row {display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.announcement-dates label {flex:1 1 220px}
+.announcement-dates input {max-width:100%}
+.announcement-card,.announcement-row {padding:14px;border:1px solid var(--panel2);border-radius:10px;background:var(--panel);margin:10px 0;overflow-wrap:anywhere}
+.announcement-card {border-inline-start:3px solid var(--accent)}
+.announcement-card h3 {margin:4px 0}
+.announcement-card p {margin:6px 0;white-space:pre-wrap}
+.announcement-row strong {flex:1 1 180px}
 
 #arcade-update {margin-top:10px}
 #controller-prompts {color:var(--text);padding:9px 12px;margin:8px 0;border-radius:8px;background:var(--panel);font-size:.82rem}

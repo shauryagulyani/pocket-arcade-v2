@@ -28,7 +28,8 @@
 - [x] Stage 13 weekly quests for server-recorded Hoops Shootout and Moto Rush matches, with one prior week available for claims.
 - [ ] Stage 13 quests for more games, game mastery and full profile customization.
 - [x] Stage 14 player bug reports and owner triage.
-- [ ] Stage 14 player, shop, game, event, announcement and analytics management.
+- [x] Stage 14 owner announcement drafts, previews, scheduling, dismissals and version history.
+- [ ] Stage 14 player, shop, game, event and analytics management.
 - [x] Stage 15 installability, offline download controls, shell gamepad navigation and frame timing.
 - [ ] Stage 15 universal controls, graphics presets, full gamepad coverage and performance tuning.
 - [x] Stage 16 local golf editor, map imports and exports, drafts and shot replays.
