@@ -210,24 +210,5 @@ const arcadeSaves = (() => {
     if (arcadeOnline.hasSession()) sync('get');
   }
 
-  function offline() {
-    const notice = document.getElementById('arcade-offline');
-    let installed = Boolean(navigator.serviceWorker?.controller);
-    function connection() {
-      notice.hidden = navigator.onLine;
-      notice.textContent = installed ? 'You’re offline. Single-player games are available.'
-        : 'You’re offline. Visit online first to download the single-player games.';
-    }
-    window.addEventListener('online',connection);
-    window.addEventListener('offline',connection);
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load',() => {
-        navigator.serviceWorker.register('arcade-offline.js').then(() => navigator.serviceWorker.ready)
-          .then(() => { installed = true; connection(); }).catch(() => {});
-      },{once:true});
-    }
-    connection();
-  }
-
-  return {render, offline};
+  return {render};
 })();

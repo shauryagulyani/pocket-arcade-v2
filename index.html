@@ -13,11 +13,13 @@
   <meta property="og:image" content="https://shauryagulyani.github.io/pocket-arcade-v2/assets/arcade-social.webp">
   <meta property="og:image:alt" content="A Build Battle 3D arena in Pocket Arcade">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="arcade.webmanifest">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="popup.css?v=9">
   <link rel="stylesheet" href="build-webgl/practice.css?v=8.3">
   <link rel="stylesheet" href="arcade-v7.css?v=7.0">
-  <link rel="stylesheet" href="arcade-v8.css?v=4">
+  <link rel="stylesheet" href="arcade-v8.css?v=5">
 </head>
 <body>
   <a class="arcade-skip" href="#app">Skip to content</a>
@@ -58,6 +60,9 @@
     <h1 id="title">Pocket Arcade</h1>
     <button id="game-report" class="btn" hidden>Report a bug</button>
   </div>
+  <p id="controller-prompts" role="status" hidden></p>
+  <output id="arcade-performance" aria-live="off" hidden></output>
+  <button id="arcade-update" class="btn" hidden>Update Pocket Arcade</button>
   <p id="arcade-offline" class="arcade-offline" role="status" hidden></p>
   <main id="app" tabindex="-1"></main>
   <noscript><p class="arcade-no-script">Pocket Arcade uses JavaScript to run its games. Enable JavaScript and reload this page to play.</p></noscript>
@@ -83,7 +88,10 @@
   <script defer src="arcade-progress.js?v=8.0-wallet"></script>
   <script defer src="arcade-season.js?v=1"></script>
   <script defer src="arcade-reports.js?v=1"></script>
-  <script defer src="arcade-saves.js?v=8.0-dev"></script>
-  <script defer src="popup.js?v=8.0-reports"></script>
+  <script defer src="arcade-saves.js?v=8.0-install"></script>
+  <script defer src="arcade-install.js?v=1"></script>
+  <script defer src="arcade-controller-nav.js?v=1"></script>
+  <script defer src="arcade-performance.js?v=1"></script>
+  <script defer src="popup.js?v=8.0-install"></script>
 </body>
 </html>

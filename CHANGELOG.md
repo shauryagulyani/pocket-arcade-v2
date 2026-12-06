@@ -16,3 +16,5 @@ See [Stage 9 release notes](RELEASE-STAGE-9.md).
 - Added Mini Golf Courses with three environments, 18 holes, previews, variable power, moving hazards and per-course personal bests. Added adjustable power scaling to the original Mini Golf.
 - Added Arcade Origins, a free reward track with ten levels, verified seasonal XP and persistent reward claims.
 - Added private bug submissions from the site and game screens, plus an owner-only report queue with audited status updates.
+- Added a web app manifest, app icons, offline download controls and an opt-in update prompt.
+- Added standard gamepad navigation across the arcade shell and an optional measured frame timing overlay.

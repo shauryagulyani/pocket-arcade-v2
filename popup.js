@@ -221,6 +221,9 @@ function renderSettings() {
     <p class="hint">Uncheck games to hide them from Play. Your scores and saves stay intact.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px">${GAMES.map(g=>`<label class="line"><input type="checkbox" data-visible-game="${g.id}" ${!(s.hiddenGames||[]).includes(g.id)?'checked':''}> ${g.icon} ${g.name}</label>`).join('')}</div>
     <button class="btn small" id="restore-games">Show all games</button>
+    <h3>Performance</h3>
+    <label class="line"><input type="checkbox" id="performance-toggle" ${s.performanceOverlay ? 'checked' : ''}> Show frame timing</label>
+    <div data-install-panel></div>
     <h3>Saved games</h3>
     <div data-save-panel></div>
     <button class="btn small danger" id="wipe">Reset scores &amp; saved games</button>
@@ -234,6 +237,12 @@ function renderSettings() {
   app.querySelectorAll('[data-visible-game]').forEach(b=>b.onchange=()=>{const hidden=new Set(s.hiddenGames||[]); if(b.checked)hidden.delete(b.dataset.visibleGame);else hidden.add(b.dataset.visibleGame);s.hiddenGames=[...hidden];store.save();});
   app.querySelector('#restore-games').onclick=()=>{s.hiddenGames=[];store.save();renderSettings();};
   arcadeMusic.settings(app);
+  app.querySelector('#performance-toggle').addEventListener('change',event=>{
+    s.performanceOverlay = event.target.checked;
+    store.save();
+    arcadePerformance.sync();
+  });
+  arcadeInstall.render(app.querySelector('[data-install-panel]'));
   arcadeSaves.render(app.querySelector('[data-save-panel]'));
   const wipe = app.querySelector('#wipe'); let armed = false;
   wipe.addEventListener('click', () => {
@@ -773,7 +782,9 @@ window.addEventListener('arcade-account-status', () => {
 arcadeOnline.restore();
 arcadeParties.mount();
 arcadeReports.mount();
-arcadeSaves.offline();
+arcadeInstall.mount();
+arcadeControllerNav.mount();
+arcadePerformance.mount();
 setInterval(() => {
   if (arcadeOnline.hasSession() && !document.hidden) {
     arcadeOnline.refreshStatus().then(arcadeSocial.heartbeat).catch(() => {});

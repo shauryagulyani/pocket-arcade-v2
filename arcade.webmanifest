@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Pocket Arcade",
+  "short_name": "Pocket Arcade",
+  "description": "Play Pocket Arcade’s browser games and take your favourites offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12141e",
+  "theme_color": "#12141e",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {"src":"assets/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"assets/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"assets/icon-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

@@ -93,3 +93,8 @@
 .arcade-reports form label:has([type=checkbox]) {display:flex;align-items:center}
 .arcade-reports input[type=checkbox] {width:auto}
 #game-report {margin-left:auto}
+
+#arcade-update {margin-top:10px}
+#controller-prompts {color:var(--text);padding:9px 12px;margin:8px 0;border-radius:8px;background:var(--panel);font-size:.82rem}
+#arcade-performance {position:fixed;right:8px;bottom:8px;z-index:32;padding:7px 10px;pointer-events:none;
+  color:#e8ffe5;background:#101623ef;border-radius:6px;font:12px ui-monospace,monospace}

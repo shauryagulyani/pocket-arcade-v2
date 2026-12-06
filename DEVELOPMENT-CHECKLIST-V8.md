@@ -16,7 +16,8 @@
 - [ ] Stage 13 weekly quests, mastery, profiles and themes.
 - [x] Stage 14 player bug reports and owner triage.
 - [ ] Stage 14 player, shop, game, event, announcement and analytics management.
-- [ ] Stage 15 installability, controller navigation and performance.
+- [x] Stage 15 installability, offline download controls, shell gamepad navigation and frame timing.
+- [ ] Stage 15 universal controls, graphics presets, full gamepad coverage and performance tuning.
 - [ ] Stage 16 map editors, creative library, replays and ghosts.
 - [ ] Stage 17 staging, real-device testing, screenshots and release review.
 - [ ] Obtain production approval.

@@ -31,3 +31,7 @@ The season SQL suite passed locally with eight earlier SQL suites. It checked pr
 ## Owner bug report increment
 
 The report SQL suite and nine previous SQL suites passed in local PGlite. The suite checked private reports, an administrator without the owner flag, an authorised owner's status change and the audit row.
+
+## Browser checks for Arcade Origins, reports and installation
+
+Two independent Chromium profiles using the local SQL bridge completed season coin and cosmetic claims, player bug submission and an owner status update. A persistent Chromium profile reported no PWA installation errors. Offline asset deletion, download and launch passed. In the same browser, the measured frame timing overlay updated and a simulated standard controller switched tabs, selected a control and navigated back. Native OS installation and physical gamepads remain unverified.
