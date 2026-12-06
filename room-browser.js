@@ -21,6 +21,7 @@ const arcadeRooms = (() => {
       <p class="v5-status" role="status" data-room-message></p>
       <div data-lobby-panel hidden></div>
       <div data-room-browser hidden>
+        ${arcadeQuickPlay.markup}
         <section class="v5-panel">
           <div class="room-heading"><h3>Rooms</h3><button class="btn" data-rooms="refresh">Refresh rooms</button></div>
           <div data-room-list></div>
@@ -51,6 +52,7 @@ const arcadeRooms = (() => {
     const roomList = el.querySelector('[data-room-list]');
     const profilePrompt = el.querySelector('[data-room-profile]');
     const message = el.querySelector('[data-room-message]');
+    const quickPlay = arcadeQuickPlay.mount(browser.querySelector('[data-quick-play]'), next => install(next), () => active && canPlay && !room && !busy);
     const say = text => { if (active) message.textContent = text; };
     const update = (target, html) => {
       if (target.renderedMarkup !== html) {
@@ -188,7 +190,7 @@ const arcadeRooms = (() => {
       if (action === 'profile') return show('online');
       if (action === 'practice') return show('live');
       if (action === 'refresh') return refresh();
-      if (action === 'browse') { install({}); say(''); return refresh(); }
+      if (action === 'browse') { install({}); say(''); quickPlay.refresh(); return refresh(); }
       if (action === 'play') return enterMatch();
       if (action === 'copy-room') return copy(room.code);
       if (action === 'join') return roomAction('join', {engine:button.dataset.engine,lobby_id:button.dataset.id});
@@ -269,6 +271,7 @@ const arcadeRooms = (() => {
         if (!active) return;
         canPlay = true;
         drawLobby();
+        quickPlay.refresh();
         refresh();
         interval = setInterval(refresh, 2500);
       } catch (error) {
@@ -285,6 +288,7 @@ const arcadeRooms = (() => {
     return () => {
       active = false;
       clearInterval(interval);
+      quickPlay.dispose();
       el.removeEventListener('click',click);
       el.removeEventListener('click',friendAction);
       el.removeEventListener('submit',submit);

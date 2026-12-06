@@ -116,3 +116,19 @@ select has_table_privilege('authenticated','arcade_private.v8_legacy_wallet_revi
 ```
 
 Expect RLS enabled and false, false, true for the grant checks. For recovery, revoke authenticated execution of the new function while retaining review and gift records.
+
+## Stage 11 Quick Play
+
+Apply [the Quick Play migration](supabase/migrations/20261206015215_stage_11_quick_play.sql) after the Stage 9.2 room and friendship migration. The migration adds private queue tickets and room reservations, extends seat checking for reserved rooms, and guards the ready deadline and match progress. Direct invitations and existing room visibility rules retain their previous behavior.
+
+Test with [the Quick Play SQL suite](tests/stage-11-quick-play.sql). Check grants and row security before enabling the online preview.
+
+```sql
+select relname, relrowsecurity from pg_class
+where oid in ('arcade_private.v8_quick_play_matches'::regclass,'arcade_private.v8_quick_play_queue'::regclass);
+select has_table_privilege('authenticated','arcade_private.v8_quick_play_queue','select,insert,update,delete'),
+  has_function_privilege('anon','public.arcade_v8_quick_play(text,text,text)','execute'),
+  has_function_privilege('authenticated','public.arcade_v8_quick_play(text,text,text)','execute');
+```
+
+Expect both tables to use RLS, with false, false, true for the grants. To pause matchmaking, revoke authenticated execution of the new RPC and retain the reservation tables and seat guard so existing private room codes stay protected.

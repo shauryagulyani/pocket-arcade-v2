@@ -59,3 +59,7 @@ The [screenshots](docs/v8-preview/README.md) use synthetic local data where an a
 The Node suite passed 37 tests. A mobile-size Chromium run used a local Auth HTTP fixture to verify recovery after a rejected refresh token, code resending, same-account device coin and cosmetic retention, local session retention after revoking other sessions, and clearing the session on all-device sign-out. Confirm the same flow against hosted staging and its email provider before rollout.
 
 The legacy wallet suite verified owner-only review actions, account isolation, existing gift retention, exact retries and rejection of a second credit. Two local Chromium profiles checked credit entry, the recipient receipt and the account balance while device coins stayed the same.
+
+## Quick Play
+
+The SQL suite passed on the isolated schema with both queue modes, real compatible counts, seat reservation, readiness, reconnect, cancellation, block handling and inactive-ticket expiry. Private-room, social, wallet, progression and report suites still passed. Two Chromium profiles used the local database bridge to queue, pair, ready up, launch Hoops Shootout and reconnect.
