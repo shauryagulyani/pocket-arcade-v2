@@ -13,3 +13,4 @@ See [Stage 9 release notes](RELEASE-STAGE-9.md).
 
 - Added a cross-device account wallet and locker for new server-issued rewards, gifts and purchases.
 - Added a collapsible party panel, friend invitations, ready status, leadership and a private lobby handoff for four existing multiplayer games.
+- Added Mini Golf Courses with three environments, 18 holes, previews, variable power, moving hazards and per-course personal bests. Added adjustable power scaling to the original Mini Golf.

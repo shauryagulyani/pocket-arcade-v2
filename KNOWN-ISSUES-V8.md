@@ -6,3 +6,4 @@
 - Stages 11–17 remain open. See the [development checklist](DEVELOPMENT-CHECKLIST-V8.md).
 
 - The party panel supports four members. Chess, Hoops Shootout, Live Pong and Build Battle 3D launch through the existing invite-only two-seat rooms. The leader and guest must be friends. Matchmaking, spectating, custom rules, clubs, recent players and friend activity remain pending.
+- Mini Golf Courses is playable offline with device-local personal bests. Four-player turn-based golf, online ranks, course sharing and the other six Stage 12 expansions remain pending.

@@ -8,22 +8,29 @@ function registerGame(def) {
   else if (GAMES[index].load) GAMES[index] = def;
 }
 
-function registerLazyGame(metadata, path) {
+function registerLazyGame(metadata, path, deps = []) {
   let pending;
+  const loaded = new Set();
   GAMES.push({...metadata, load() {
     if (pending) return pending;
-    const script = document.createElement('script');
-    script.src = path;
-    pending = new Promise((resolve,reject) => {
-      script.onload = () => {
-        const implementation = GAMES.find(game => game.id === metadata.id);
-        if (typeof implementation?.fn === 'function') resolve(implementation);
-        else reject(Error('Game script did not register.'));
-      };
-      script.onerror = () => reject(Error('Game script could not load.'));
-      document.head.append(script);
+    function load(src) {
+      return new Promise((resolve,reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = () => { loaded.add(src); resolve(); };
+        script.onerror = () => { script.remove(); reject(Error('Game script could not load.')); };
+        document.head.append(script);
+      });
+    }
+    pending = Promise.allSettled(deps.filter(src => !loaded.has(src)).map(load)).then(results => {
+      const failed = results.find(result => result.status === 'rejected');
+      if (failed) throw failed.reason;
+      return load(path);
+    }).then(() => {
+      const implementation = GAMES.find(game => game.id === metadata.id);
+      if (typeof implementation?.fn !== 'function') throw Error('Game script did not register.');
+      return implementation;
     }).catch(error => {
-      script.remove();
       pending = null;
       throw error;
     });

@@ -1,6 +1,6 @@
 /* Pocket Arcade: local records and opt-in casual online rankings. */
 const arcadeRanks = (()=>{
- const lowerGames=new Set(['memory','minigolf','maze']);
+ const lowerGames=new Set(['memory','minigolf','maze','golf-courses']);
  const cumulative=new Set(['chess','hoops','pong','pirate','checkers','buildbattle']);
  const week=(date=new Date())=>{const d=new Date(date);d.setUTCHours(0,0,0,0);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10);};
  const valid=v=>Number.isSafeInteger(v)&&v>=0&&v<=1000000000;
@@ -37,7 +37,7 @@ const arcadeRanks = (()=>{
      ${cumulative.has(game.id)&&scope==='weekly'?'Only activity this week counts.':''}</p>
      <button class="btn" data-rank="play">Play ${game.name}</button>
     </div>
-    <div class="v5-panel">
+    ${game.localOnly ? '<p class="v5-muted">Personal records for this game are stored on this device.</p>' : `<div class="v5-panel">
      <h3>Online rankings</h3>
      ${connected ? `<div class="rank-tabs" aria-label="Ranking audience">
       <button class="btn" data-rank="everyone" aria-pressed="${!friendsOnly}">Everyone</button>
@@ -55,12 +55,12 @@ const arcadeRanks = (()=>{
       <span>${escape(format(game,row.score))}</span>
      </li>`).join('')}</ol>` : connected && !busy ? '<p>No scores yet.</p>' : ''}
      <p class="v5-muted">Players submit casual scores from their browsers. The server checks supported score ranges. Rankings carry no rewards.</p>
-    </div>
+    </div>`}
    </section>`;
   }
 
   async function load(publish = false) {
-   if (!arcadeOnline.hasSession()) return;
+   if (!arcadeOnline.hasSession() || game.localOnly) return;
    const request = ++sequence, id = game.id, period = scope, value = score(id,period);
    busy = true;
    status = publish ? 'Publishing…' : 'Loading…';

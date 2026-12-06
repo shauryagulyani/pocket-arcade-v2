@@ -10,7 +10,8 @@
 - [ ] Complete Stage 10 hosted Auth and permission tests, and resolve browser-local economy and cosmetic migration.
 - [x] Stage 11 party invitations, ready status, leadership and handoff to invite-only rooms.
 - [ ] Stage 11 matchmaking, spectators, custom matches, clubs and social features.
-- [ ] Stage 12 seven game expansions and regression verification.
+- [x] Stage 12 Mini Golf Courses offline increment and the original game’s power control.
+- [ ] Stage 12 online mini golf and the six remaining game expansions.
 - [ ] Stage 13 Arcade Origins, weekly quests, mastery, profiles and themes.
 - [ ] Stage 14 owner dashboard and live management.
 - [ ] Stage 15 installability, controller navigation and performance.

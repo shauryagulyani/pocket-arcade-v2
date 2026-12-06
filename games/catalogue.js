@@ -16,3 +16,8 @@
   {"id":"maze","name":"Maze Escape","icon":"🌀","desc":"Procedural maze · timed","order":29, fmt: v=>v+' sec'},
   {"id":"parkingmaster","name":"Parking Master","icon":"🅿️","desc":"12 parking challenges","order":24, fmt: v=>v+' stars'}
 ].forEach(game => registerLazyGame(game, `games/${game.id}.js?v=7.0`));
+
+registerLazyGame({
+  id:'golf-courses', name:'Mini Golf Courses', icon:'⛳', desc:'18 holes · 3 courses', order:3, localOnly:true,
+  fmt:value=>value+' strokes'
+}, 'games/golf-courses.js?v=1', ['games/golf-courses-data.js?v=1','games/golf-physics.js?v=1']);

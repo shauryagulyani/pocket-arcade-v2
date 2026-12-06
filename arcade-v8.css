@@ -22,3 +22,42 @@
   .arcade-party-panel {right:-45px}
   .arcade-party > summary {padding:6px 8px}
 }
+
+.golf-courses {max-width:1040px;margin:0 auto;padding:10px 0 26px}
+.golf-head,.golf-stats,.golf-controls,.golf-actions {display:flex;gap:10px;align-items:center;justify-content:space-between}
+.golf-head {margin:0 0 14px}
+.golf-head p {margin:0;font-size:.74rem;letter-spacing:.13em;font-weight:800;color:var(--text);opacity:.78}
+.golf-head h2 {margin:3px 0 0;letter-spacing:-.04em;font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.05}
+.golf-course-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.golf-course-card {display:grid;grid-template-rows:auto 1fr;overflow:hidden;border:1px solid color-mix(in srgb,var(--text) 18%,transparent);border-radius:16px;background:var(--panel)}
+.golf-course-art {height:clamp(130px,20vw,240px);background-image:var(--course-cover);background-position:center;background-size:cover;background-color:#205943}
+[data-biome=forest] {--course-cover:url('assets/golf-pine.webp')}
+[data-biome=desert] {--course-cover:url('assets/golf-mesa.webp')}
+[data-biome=coast] {--course-cover:url('assets/golf-bay.webp')}
+.golf-course-copy {padding:16px}
+.golf-course-copy small {text-transform:capitalize}
+.golf-course-copy h3 {margin:4px 0;font-size:1.35rem}
+.golf-course-copy p {margin:0 0 14px}
+.golf-stats {padding:0 4px;font-weight:750}
+.golf-stats p {margin:8px 0}
+.golf-board {position:relative;max-width:min(100%,calc(55dvh * 1.5));margin:0 auto}
+.golf-board canvas {display:block;width:100%;height:auto;border-radius:12px;touch-action:none}
+.golf-overlay {position:absolute;inset:0;display:flex;justify-content:center;align-items:center;align-content:center;flex-wrap:wrap;gap:8px;text-align:center;background:#081122e8;color:#fff;border-radius:12px;padding:10px;overflow:auto}
+.golf-overlay[hidden] {display:none}
+.golf-overlay h3,.golf-overlay p {width:100%;margin:0}
+.golf-overlay h3 {font-size:clamp(1.2rem,3.5vw,2.3rem)}
+.golf-scorecard {width:100%;display:flex;justify-content:center;gap:8px;list-style:none;padding:0;margin:4px 0;font-size:.76rem}
+.golf-scorecard b {display:block;font-size:1rem}
+.golf-controls {margin-top:10px;flex-wrap:wrap}
+.golf-controls label {display:flex;align-items:center;gap:8px;font-weight:700;flex:1}
+.golf-controls input {max-width:360px;flex:1}
+.golf-controls output {width:45px}
+.golf-courses details {margin-top:12px;padding:8px;background:var(--panel);border-radius:10px}
+.golf-courses details summary {cursor:pointer}
+@media(max-width:650px) {
+  .golf-course-grid {grid-template-columns:1fr}
+  .golf-course-card {grid-template-columns:38% 1fr;grid-template-rows:1fr}
+  .golf-course-art {height:auto}
+  .golf-actions {justify-content:flex-start}
+  .golf-stats {font-size:.85rem}
+}

@@ -19,3 +19,7 @@ The accounts-and-rooms suite, all four Stage 9 SQL suites and both Stage 10 SQL 
 ## Party increment
 
 The rolled-back party migration suite passed in isolated PGlite. It covered recipient-only invitations, the four-member cap, leader-only controls, a two-seat private game, blocked membership and leadership handover. The seven previous SQL suites still passed. Two independent Chromium contexts, one at 390 × 844 with touch emulation, exercised the party panel and private Hoops Shootout lobby through a local REST bridge backed by that SQL schema. The same check verified a daily bonus reached the account wallet without increasing device coins. The bridge uses test identities. Hosted Supabase Auth and network latency remain separate release checks.
+
+## Mini Golf Courses increment
+
+All 18 new holes were solved with fixed-step test inputs on the production physics code. The Node suite passed 34 tests. Chromium verified course selection, aiming, zoom, pause, restart, a keyboard hole transition and touch putting at 390 × 844. A fresh Chromium smoke run launched and exited all 24 game entries from the staged site and repeated the same run after an offline reload. Each run used the offline-only preview, so it made no production requests.

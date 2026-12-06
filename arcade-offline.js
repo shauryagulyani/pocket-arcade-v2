@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = 'pocket-arcade-offline:' + scope + ':';
-const cacheName = prefix + '8.0.0-dev.3';
+const cacheName = prefix + '8.0.0-dev.4';
 const shell = new URL('index.html', scope).href;
 const files = [
   'arcade-auth.js',
@@ -19,6 +19,10 @@ const files = [
   'assets/driftmasters.webp',
   'assets/favicon.svg',
   'assets/hoops.webp',
+  'assets/golf-courses.webp',
+  'assets/golf-pine.webp',
+  'assets/golf-mesa.webp',
+  'assets/golf-bay.webp',
   'assets/minigolf.webp',
   'assets/moto.webp',
   'assets/parkingmaster.webp',
@@ -61,6 +65,9 @@ const files = [
   'games/geoguess.js',
   'games/higherlower.js',
   'games/hoops.js',
+  'games/golf-courses.js',
+  'games/golf-courses-data.js',
+  'games/golf-physics.js',
   'games/item-shop.js',
   'games/maze.js',
   'games/minigolf.js',
