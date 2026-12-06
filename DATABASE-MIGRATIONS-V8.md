@@ -132,3 +132,9 @@ select has_table_privilege('authenticated','arcade_private.v8_quick_play_queue',
 ```
 
 Expect both tables to use RLS, with false, false, true for the grants. To pause matchmaking, revoke authenticated execution of the new RPC and retain the reservation tables and seat guard so existing private room codes stay protected.
+
+## Stage 11 turn-based rematches
+
+Apply [the rematch migration](supabase/migrations/20261206015943_stage_11_rematches.sql) after Quick Play. Each finished supported turn-based room can record votes from its two participants. A new room preserves the original game's privacy and requires a fresh ready check. The original moves remain stored. Chess completion is client-derived and is outside this RPC.
+
+Run [the rematch SQL suite](tests/stage-11-rematches.sql). Verify RLS on `arcade_private.v8_rematches`, no direct browser access, and authenticated-only execution of `public.arcade_v8_rematch(text,uuid)`. Revoke that function's authenticated grant to pause new rematches, and retain the existing rooms and ballots.

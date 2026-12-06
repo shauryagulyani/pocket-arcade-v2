@@ -12,7 +12,8 @@
 - [ ] Run Stage 10 hosted Auth and permissions checks and complete approved reviews where trusted records exist.
 - [x] Stage 11 party invitations, ready status, leadership and handoff to invite-only rooms.
 - [x] Stage 11 Quick Play queues, private seat reservations, ready checks and reconnect for Hoops Shootout and the Moto Rush challenge.
-- [ ] Stage 11 spectators, custom matches, rematches, clubs and the broader social features.
+- [x] Stage 11 consensual rematches for completed Hoops Shootout and turn-based challenges.
+- [ ] Stage 11 spectators, custom matches, broader rematches, clubs and social features.
 - [x] Stage 12 Mini Golf Courses offline increment and the original game’s power control.
 - [ ] Stage 12 online mini golf and the six remaining game expansions.
 - [x] Stage 13 initial Arcade Origins reward track.

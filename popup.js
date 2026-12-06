@@ -167,7 +167,7 @@ function show(view, room) {
   else if (view === 'friends' || view === 'multiplayer') { titleEl.textContent = 'Friends'; cleanup = arcadeRooms.render(app, room); }
   else if (view === 'multiplayer-match') {
     titleEl.textContent = 'Multiplayer';
-    cleanup = room.engine === 'turn' ? arcadeMultiplayer.mountMatch(app, room.code) : arcadeLive.mountMatch(app, room);
+    cleanup = room.engine === 'turn' ? arcadeMultiplayer.mountMatch(app, room.code, room.id) : arcadeLive.mountMatch(app, room);
   }
   else if (view === 'shop' || view === 'locker') {
     titleEl.textContent = view === 'locker' ? 'Locker' : 'Item Shop';

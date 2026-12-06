@@ -23,3 +23,4 @@ See [Stage 9 release notes](RELEASE-STAGE-9.md).
 - Added expired-session recovery, email code resending and scoped sign-out across devices.
 - Added audited owner review and one-time credits for verified legacy coins and cosmetics.
 - Added casual and friends-only Quick Play queues for Hoops Shootout and the Moto Rush challenge.
+- Added consensual rematches for Hoops Shootout and supported turn-based challenges.

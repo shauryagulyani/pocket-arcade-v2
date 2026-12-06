@@ -17,17 +17,19 @@ const rpc=(action,params={})=>arcadeOnline.rankRpc('arcade_mp',{action,...params
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sq=i=>'abcdefgh'[i&7]+(8-(i>>4));
 const style=document.createElement('style');style.textContent=`.mp-wrap{max-width:720px;margin:auto}.mp-panel{padding:16px;border:1px solid #ffffff22;border-radius:14px;margin:12px 0;background:#ffffff06}.mp-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.mp-code{font:700 17px monospace;overflow-wrap:anywhere;user-select:all}.mp-board{display:grid;grid-template-columns:repeat(8,1fr);max-width:460px;margin:auto;aspect-ratio:1}.mp-board button{position:relative;aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:0;font:clamp(22px,6vw,44px) 'Segoe UI Symbol','DejaVu Sans',serif;text-shadow:0 1px 2px #555}.mp-score{display:flex;justify-content:space-around;text-align:center}.mp-score strong{font-size:40px;display:block}.mp-meter{position:relative;height:22px;background:#393c46;border-radius:8px;overflow:hidden}.mp-meter i{position:absolute;height:100%;background:#70f6a1}.mp-meter b{position:absolute;top:0;height:100%;width:4px;background:white;left:0}.mp-court{border-radius:12px;background:#171a20;display:block;width:100%;max-height:240px}.mp-shoot{touch-action:none;user-select:none;min-height:54px;width:100%;margin-top:10px}.mp-wrap input,.mp-wrap select{max-width:100%;width:100%}`;document.head.append(style);
-function mountMatch(el, code){
+function mountMatch(el, code, lobbyId){
  let active=true,room=null,busy=false,selected=-1,promotion=null,notice='',pollTimer=0,raf=0,charging=false,start=0,blocked=false,requesting=false,challengeFrame=null,pendingScore=null,pendingCode=null;
- const header=()=>`<section class="mp-wrap"><div class="v5-sectionhero"><h2>Multiplayer match</h2></div><div id="mp-content"></div><p class="v5-status" role="status" id="mp-notice"></p></section>`;
+ const header=()=>`<section class="mp-wrap"><div class="v5-sectionhero"><h2>Multiplayer match</h2></div><div id="mp-content"></div>${arcadeRematch.markup}<p class="v5-status" role="status" id="mp-notice"></p></section>`;
  el.innerHTML=header(); const content=el.querySelector('#mp-content'), msg=el.querySelector('#mp-notice');
+ const rematch=arcadeRematch.mount(el.querySelector('[data-rematch-panel]'),lobbyId);
  const inform=t=>{notice=t; if(active)msg.textContent=t;};
  function replay(){let h=[initial()];for(const x of room.moves){if(status(h).done)throw Error('Move after match ended.');const m=legal(h.at(-1)).find(m=>m[0]===x.from&&m[1]===x.to&&m[2]===(x.promotion||''));if(!m)throw Error('An illegal move was received. Close this casual match.');h.push(apply(h.at(-1),m));}return h;}
  const myTurn=()=>room&&room.joined&&!room.closed&&!blocked&&room.moves.length%2===room.seat;
  function draw(){if(!active)return;challengeFrame=null;cancelAnimationFrame(raf);charging=false;msg.textContent=notice;
+   rematch.show(Boolean(room?.joined && (room.game==='shootout' ? room.moves.length>=10 : challenges[room.game] && room.moves.length>=2)));
    if(!room){content.innerHTML='<p>Opening match…</p><button class="btn" data-mp="browser">Room browser</button>';return;}
    content.innerHTML=`<div class="mp-panel"><h3>${esc(room.players?.[0] || 'Host')}’s Room</h3><div class="mp-actions"><button class="btn small" data-mp="browser">Room browser</button><span class="mp-code">${esc(room.code)}</span><button class="btn small" data-mp="copy">Copy code</button><button class="btn small" data-mp="leave" ${busy?'disabled':''}>${room.closed?'Back to lobby':'Close match'}</button></div><p>${room.closed?'Match closed':room.joined?`${esc(room.players?.[1-room.seat] || 'Opponent')} connected`:'Waiting for your friend to join…'} · You are ${room.game==='chess'?(room.seat===0?'White':'Black'):(room.seat===0?'Player 1':'Player 2')}</p></div><div id="mp-match" class="mp-panel"></div>`;
-   const game=content.querySelector('#mp-match');if(room.closed||!room.joined){game.textContent=room.closed?'This match has ended.':'Share the code privately with your friend.';return;}
+   const game=content.querySelector('#mp-match');if((room.closed&&el.querySelector('[data-rematch-panel]').hidden)||!room.joined){game.textContent=room.closed?'This match has ended.':'Share the code privately with your friend.';return;}
    if(room.game==='chess'){
      let h;try{h=replay();}catch(e){blocked=true;game.textContent=e.message;return;}
      const s=h.at(-1),st=status(h),moves=legal(s),last=room.moves.at(-1),turn=myTurn()&&!st.done&&!busy;
@@ -58,12 +60,12 @@ function mountMatch(el, code){
  function cancel(){charging=false;cancelAnimationFrame(raf);const b=content.querySelector('#mp-marker');if(b)b.style.left='0%';}
  function pd(e){if(!e.target.closest('[data-mp=shoot]'))return;e.preventDefault();e.target.setPointerCapture?.(e.pointerId);begin();}
  function pu(e){if(charging){e.preventDefault();release();}}
- function kd(e){if(e.code==='Space'&&room?.game==='shootout'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();if(!e.repeat)begin();}}
+ function kd(e){if(e.code==='Space'&&room?.game==='shootout'&&!e.target.closest('input,select,textarea,button:not([data-mp=shoot])')){e.preventDefault();if(!e.repeat)begin();}}
  function ku(e){if(e.code==='Space'&&charging){e.preventDefault();release();}}
  function challengeMessage(e){if(!active||!challengeFrame||e.source!==challengeFrame.contentWindow||e.origin!=='null'||!room||!challenges[room.game])return;const d=e.data;if(!d||d.type!=='arcade-challenge-result'||d.game!==room.game||d.seed!==room.code||!Number.isInteger(d.score)||d.score<0||d.score>1000000)return;pendingCode=room.code;pendingScore=d.score;challengeFrame.remove();challengeFrame=null;move({score:d.score});}
  window.addEventListener('message',challengeMessage);
  el.addEventListener('click',click);el.addEventListener('pointerdown',pd);el.addEventListener('pointerup',pu);el.addEventListener('pointercancel',cancel);document.addEventListener('keydown',kd);document.addEventListener('keyup',ku);window.addEventListener('blur',cancel);draw();perform('get',{room_code:code});
- return()=>{active=false;window.removeEventListener('message',challengeMessage);clearInterval(pollTimer);cancelAnimationFrame(raf);el.removeEventListener('click',click);el.removeEventListener('pointerdown',pd);el.removeEventListener('pointerup',pu);el.removeEventListener('pointercancel',cancel);document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);window.removeEventListener('blur',cancel);};
+ return()=>{active=false;rematch.dispose();window.removeEventListener('message',challengeMessage);clearInterval(pollTimer);cancelAnimationFrame(raf);el.removeEventListener('click',click);el.removeEventListener('pointerdown',pd);el.removeEventListener('pointerup',pu);el.removeEventListener('pointercancel',cancel);document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);window.removeEventListener('blur',cancel);};
 }
 return {mountMatch, games:{chess:'Chess',shootout:'Hoops Shootout',...Object.fromEntries(Object.entries(challenges).map(([id,game])=>[id,game[0]]))}};
 })();
