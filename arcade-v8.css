@@ -106,6 +106,12 @@
 .announcement-card h3 {margin:4px 0}
 .announcement-card p {margin:6px 0;white-space:pre-wrap}
 .announcement-row strong {flex:1 1 180px}
+.creative-sharing {margin-top:16px}
+.creative-sharing summary {cursor:pointer}
+.creative-sharing form {margin:10px 0}
+.creative-sharing form label,.creative-share-row small {display:block}
+.creative-share-row {padding:8px 0;border-top:1px solid var(--panel2);overflow-wrap:anywhere}
+.creative-share-row p {margin:5px 0}
 
 #arcade-update {margin-top:10px}
 #controller-prompts {color:var(--text);padding:9px 12px;margin:8px 0;border-radius:8px;background:var(--panel);font-size:.82rem}

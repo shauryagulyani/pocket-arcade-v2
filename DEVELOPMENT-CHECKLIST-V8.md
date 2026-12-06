@@ -34,7 +34,8 @@
 - [x] Stage 15 Low, Medium, High, Ultra and Custom graphics for Speed Trials and Block World, a drawing-buffer budget and measured low-FPS suggestions.
 - [ ] Stage 15 universal controls, graphics coverage across more games, full gamepad coverage and performance tuning.
 - [x] Stage 16 local golf editor, map imports and exports, drafts and shot replays.
-- [ ] Stage 16 map sharing, other editors and replays, and ghost racing.
+- [x] Stage 16 private Mini Golf Workshop shares to accepted friends, playable snapshots and revocation.
+- [ ] Stage 16 sharing for more games, map reporting and library discovery, other editors and replays, and friend ghost racing.
 - [x] Stage 17 local regression and permissions testing, numbered migrations and draft screenshots.
 - [ ] Stage 17 hosted staging, real-device compatibility and release approval.
 - [ ] Obtain production approval.

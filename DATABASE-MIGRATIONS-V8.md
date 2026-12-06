@@ -108,6 +108,10 @@ Expect false, false, true for the privilege checks. Confirm that a regular test 
 
 The [announcement migration](supabase/migrations/20261206112114_stage_14_announcements.sql) adds a public read function for published notices and a separate owner-only function for drafts and publication. Run the [announcement suite](tests/stage-14-announcements.sql) and verify scheduling in the staging browser. To hide announcements during rollback, revoke execute from `anon` and `authenticated` on `public.arcade_v8_announcements(text)` and retain the draft and audit records.
 
+## Stage 16 private golf maps
+
+The [map sharing migration](supabase/migrations/20261206112818_stage_16_private_golf_maps.sql) depends on the Stage 9 friends schema and validates each shared single-hole map. Run the [sharing suite](tests/stage-16-private-golf-maps.sql). To suspend cloud sharing, revoke authenticated access to `public.arcade_v8_shared_golf_maps(text,uuid,uuid,jsonb)`. Device-local drafts remain usable.
+
 ## Stage 10 legacy wallet review
 
 Apply [the legacy wallet review migration](supabase/migrations/20261206015214_stage_10_legacy_wallet_review.sql) after the account wallet migration. Its private review table records the recipient, acting owner, credit, cosmetic IDs and reason. Each account has one review. Coin credits use the normal gift ledger and item credits reuse the existing locker entitlements.

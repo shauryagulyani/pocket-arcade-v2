@@ -10,6 +10,7 @@
 - Added three optional weekly quests with account XP for verified Hoops Shootout and Moto Rush matches and a week of claim grace.
 - Added owner-written announcements with saved drafts, plain-text previews, scheduling, expiry, homepage dismissal and optional version history.
 - Added five graphics presets for Speed Trials and Block World, with custom render resolution, anti-aliasing and FPS-based suggestions.
+- Added private Mini Golf Workshop sharing of saved holes with accepted friends, with server validation and revocable access.
 
 ## V7.0
 

@@ -99,3 +99,7 @@ The isolated SQL suite verified owner-only writes, stale revision rejection, dra
 ## Graphics
 
 Chromium at 2× device pixel density verified actual WebGL drawing-buffer sizes and anti-aliasing in Speed Trials with Low and High. Custom resolution and anti-aliasing survived reload and changed Block World. The measured FPS overlay reported the active preset.
+
+## Private golf maps
+
+The isolated SQL suite checked the map schema, reachability, safe request retries, recipient removal, blocks and friendship removal. Three independent Chromium profiles verified sharing the saved snapshot, access for the named friend on a mobile-size viewport, invisibility to another friend and sender revocation.

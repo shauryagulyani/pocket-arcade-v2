@@ -11,7 +11,7 @@
 | Progression | Arcade Origins has 50 free levels with verified Season XP, account coins and a cross-device season locker for banners, frames, titles, badges and themes. |
 | Owner dashboard | Private bug reporting and owner triage, legacy wallet reviews, club reports, and scheduled homepage announcements with preview and version history. |
 | App and inputs | Installable PWA, app icons, offline download controls, player-approved updates, standard gamepad shell navigation, measured frame timing and graphics presets for Speed Trials and Block World. |
-| Creative | A local single-hole golf workshop with structured import/export, history and practice previews. Local golf shot replays can be watched, saved and deleted. |
+| Creative | A single-hole golf workshop with import/export, history, practice previews and private snapshot sharing with friends. Local golf shot replays can be watched, saved and deleted. |
 
 [Preview screenshots](docs/v8-preview/README.md) · [Roadmap](ROADMAP-V8.md) · [Checklist](DEVELOPMENT-CHECKLIST-V8.md) · [Known issues](KNOWN-ISSUES-V8.md)
 
