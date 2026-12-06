@@ -31,3 +31,7 @@ registerLazyGame({
   id:'rocket-arena',name:'Rocket Arena',icon:'⚽',desc:'Car football · training and bot matches',order:3.5,
   localOnly:true,fmt:value=>value+' goals'
 }, 'games/rocket-arena.js?v=1', ['games/rocket-arena-core.js?v=1']);
+
+registerLazyGame({
+  id:'block-world',name:'Block World',icon:'🧊',desc:'3D creative sandbox · saved worlds',order:6.5,localOnly:true,fmt:String
+}, 'games/block-world.js?v=1', ['games/block-world-core.js?v=1']);

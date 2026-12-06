@@ -30,3 +30,4 @@ See [Stage 9 release notes](RELEASE-STAGE-9.md).
 - Added invitation-only clubs, member roles, private XP standings and club report review.
 - Added Speed Trials, an original 3D time-trial racer with five circuits, checkpoints, medals, vehicle colours and local best ghosts.
 - Added Rocket Arena, a top-down car football game with training, two bot difficulties, aerial hits, boost and configurable matches.
+- Added Block World, a first-person creative sandbox with three seeded terrains, saved worlds, validated imports and editable voxel chunks.

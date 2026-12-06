@@ -81,3 +81,7 @@ All five circuits completed with every checkpoint in deterministic engine tests.
 ## Rocket Arena
 
 Four physics tests cover goals and kickoffs, boost and jump recovery, wall rebounds and overtime. Desktop Chromium scored a training goal, played a bot match through results and checked pause and restart. A mobile-size offline check scored with touch controls and paused with a simulated controller.
+
+## Block World
+
+Chunk tests covered deterministic terrain, world format limits, block editing and face culling, including across chunk seams. Chromium verified keyboard placement, render distance, persistence, export, valid import and rejecting an invalid file. An offline mobile-size run created a world, placed a block through touch controls, toggled flight through a simulated controller and returned to the world list.
