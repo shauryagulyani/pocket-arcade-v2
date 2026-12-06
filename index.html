@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="popup.css?v=9">
   <link rel="stylesheet" href="build-webgl/practice.css?v=8.3">
   <link rel="stylesheet" href="arcade-v7.css?v=7.0">
-  <link rel="stylesheet" href="arcade-v8.css?v=3">
+  <link rel="stylesheet" href="arcade-v8.css?v=4">
 </head>
 <body>
   <a class="arcade-skip" href="#app">Skip to content</a>
@@ -48,6 +48,7 @@
           <button data-route="locker">Locker</button>
           <button data-route="achievements">Achievements</button>
           <button data-route="online">Account settings</button>
+          <button data-route="owner" hidden>Owner dashboard</button>
         </div>
       </details>
     </div>
@@ -55,12 +56,13 @@
   <div class="arcade-pagebar" hidden>
     <button id="back" class="btn" aria-label="Back to Play">←</button>
     <h1 id="title">Pocket Arcade</h1>
+    <button id="game-report" class="btn" hidden>Report a bug</button>
   </div>
   <p id="arcade-offline" class="arcade-offline" role="status" hidden></p>
   <main id="app" tabindex="-1"></main>
   <noscript><p class="arcade-no-script">Pocket Arcade uses JavaScript to run its games. Enable JavaScript and reload this page to play.</p></noscript>
   <aside id="music-dock" class="v5-music" hidden><div><b>♫ Spotify</b><span></span><button id="music-toggle">Minimise</button><button id="music-stop">Close</button></div><div id="music-frame"></div></aside>
-  <footer class="arcade-footer"><span>Pocket Arcade V7.0</span><button data-route="changelog">Version history</button></footer>
+  <footer class="arcade-footer"><span>Pocket Arcade V8.0 Preview</span><button data-route="report">Report a bug</button><button data-route="changelog">Version history</button></footer>
   <script defer src="games/registry.js?v=8.0-golf"></script>
   <script defer src="games/catalogue.js?v=8.0-golf"></script>
   <script defer src="games/item-shop.js?v=8.0-wallet"></script>
@@ -80,7 +82,8 @@
   <script defer src="arcade-home.js?v=8.0-golf"></script>
   <script defer src="arcade-progress.js?v=8.0-wallet"></script>
   <script defer src="arcade-season.js?v=1"></script>
+  <script defer src="arcade-reports.js?v=1"></script>
   <script defer src="arcade-saves.js?v=8.0-dev"></script>
-  <script defer src="popup.js?v=8.0-season"></script>
+  <script defer src="popup.js?v=8.0-reports"></script>
 </body>
 </html>

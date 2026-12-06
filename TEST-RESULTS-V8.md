@@ -27,3 +27,7 @@ All 18 new holes were solved with fixed-step test inputs on the production physi
 ## Arcade Origins increment
 
 The season SQL suite passed locally with eight earlier SQL suites. It checked pre-season XP exclusion, locked rewards, the account-wallet requirement, duplicate coin and cosmetic claims, and account isolation.
+
+## Owner bug report increment
+
+The report SQL suite and nine previous SQL suites passed in local PGlite. The suite checked private reports, an administrator without the owner flag, an authorised owner's status change and the audit row.

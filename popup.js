@@ -150,8 +150,14 @@ function show(view, room) {
     else button.removeAttribute('aria-current');
   });
   backBtn.parentElement.hidden = view === 'menu';
+  document.getElementById('game-report').hidden = !GAMES.some(game => game.id === view);
   if (view === 'menu') { titleEl.textContent = 'Pocket Arcade'; arcadeHome.render(app); }
   else if (view === 'ranks') { titleEl.textContent = 'Scores'; cleanup = arcadeRanks.render(app); }
+  else if (view === 'report' || view === 'owner') {
+    const owner = view === 'owner' && arcadeOnline.status()?.owner;
+    titleEl.textContent = owner ? 'Owner dashboard' : 'Bug reports';
+    cleanup = arcadeReports.render(app, owner, room);
+  }
   else if (view === 'season') { titleEl.textContent = 'Season'; cleanup = arcadeSeason.render(app); }
   else if (view === 'achievements') { titleEl.textContent = 'Achievements'; cleanup = arcadeProgress.render(app); }
   else if (view === 'online') { titleEl.textContent = 'Account settings'; cleanup = arcadeOnline.render(app); }
@@ -241,6 +247,7 @@ function renderSettings() {
   });
 }
 
+document.getElementById('game-report').addEventListener('click', () => show('report', document.body.dataset.view));
 backBtn.addEventListener('click', () => show(document.body.dataset.view === 'multiplayer-match' ? 'multiplayer' : 'menu'));
 document.getElementById('wallet-balance').addEventListener('click',()=>show('shop'));
 document.querySelectorAll('[data-route], [data-nav]').forEach(button => button.addEventListener('click', () => {
@@ -765,6 +772,7 @@ window.addEventListener('arcade-account-status', () => {
 });
 arcadeOnline.restore();
 arcadeParties.mount();
+arcadeReports.mount();
 arcadeSaves.offline();
 setInterval(() => {
   if (arcadeOnline.hasSession() && !document.hidden) {

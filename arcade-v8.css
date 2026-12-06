@@ -80,3 +80,16 @@
 .season-reward-art {display:grid;place-items:center;min-height:95px;font-size:2.4rem;color:#fff;background:linear-gradient(135deg,var(--reward),#172033)}
 .season-reward-label {padding:10px}
 .season-reward h3 {font-size:1rem;margin:3px 0 8px}
+
+.arcade-reports {max-width:850px;margin:auto}
+.arcade-reports form {display:grid;gap:12px;justify-items:start;margin:12px 0}
+.arcade-reports form label:has(textarea),.arcade-reports form label:has(select) {display:grid;gap:5px;width:100%}
+.arcade-reports textarea {min-height:96px;resize:vertical}
+.report-row {padding:12px;background:var(--panel2);border-radius:8px;margin:8px 0;overflow-wrap:anywhere}
+.report-row summary {cursor:pointer}
+.report-row summary span {margin-left:8px}
+.report-row p {white-space:pre-wrap}
+.arcade-reports textarea {padding:10px;background:var(--bg);color:var(--text);border:1px solid var(--panel2);border-radius:8px;font:inherit}
+.arcade-reports form label:has([type=checkbox]) {display:flex;align-items:center}
+.arcade-reports input[type=checkbox] {width:auto}
+#game-report {margin-left:auto}

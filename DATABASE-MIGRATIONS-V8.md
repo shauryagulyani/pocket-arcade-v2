@@ -85,3 +85,19 @@ select has_table_privilege('authenticated','arcade_private.v8_season_claims','se
 ```
 
 Expect RLS enabled and false, false, true for the privilege checks.
+
+## Stage 14 bug report migration
+
+Apply [the report migration](supabase/migrations/20261206012150_stage_14_bug_reports.sql) after Stage 9.2. It adds indexed, private report and status-audit tables. The dashboard uses the existing database-owned `arcade_profiles.owner` flag. This migration grants no new staff roles.
+
+Run [the report SQL suite](tests/stage-14-reports.sql) in staging. Check that RLS is enabled on both tables, then check direct access and RPC grants.
+
+```sql
+select relname,relrowsecurity from pg_class
+where oid in ('arcade_private.v8_bug_reports'::regclass, 'arcade_private.v8_bug_audit'::regclass);
+select has_table_privilege('authenticated','arcade_private.v8_bug_reports','select,insert,update,delete'),
+  has_function_privilege('anon','public.arcade_v8_report(text,uuid,jsonb)','execute'),
+  has_function_privilege('authenticated','public.arcade_v8_report(text,uuid,jsonb)','execute');
+```
+
+Expect false, false, true for the privilege checks. Confirm that a regular test account can see its own reports and that an existing owner test account can review and update them.

@@ -14,7 +14,8 @@
 - [ ] Stage 12 online mini golf and the six remaining game expansions.
 - [x] Stage 13 initial Arcade Origins reward track.
 - [ ] Stage 13 weekly quests, mastery, profiles and themes.
-- [ ] Stage 14 owner dashboard and live management.
+- [x] Stage 14 player bug reports and owner triage.
+- [ ] Stage 14 player, shop, game, event, announcement and analytics management.
 - [ ] Stage 15 installability, controller navigation and performance.
 - [ ] Stage 16 map editors, creative library, replays and ghosts.
 - [ ] Stage 17 staging, real-device testing, screenshots and release review.

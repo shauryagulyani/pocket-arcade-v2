@@ -11,3 +11,5 @@ For an account-wallet incident, revoke authenticated execution of `public.arcade
 To pause parties, revoke authenticated execution of `public.arcade_v8_party(text,uuid,boolean,text)`. Keep the party tables and Stage 9 rooms. Existing ordinary room and friend RPCs continue to operate. The block trigger can remain enabled so blocking continues to remove shared party membership during recovery.
 
 To pause Arcade Origins, revoke authenticated execution of `public.arcade_v8_season(text,text,integer)`. Keep claim rows, wallet entries and gift records to preserve rewards. Reapplying the migration restores the endpoint and leaves the initial start date in place.
+
+To pause report submission and review, revoke authenticated execution of `public.arcade_v8_report(text,uuid,jsonb)`. Retain the report and status-audit tables. Reapplying the migration re-enables the function without resetting report statuses.

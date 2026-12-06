@@ -13,3 +13,5 @@ Account wallet credits originate from existing server gift inserts after activat
 Party membership and invitations are private. Each player has at most one active membership, and a transaction lock protects the roster cap and leadership updates. Blocks remove the blocking player from a shared party and invalidate matching invitations. Match seat assignment still uses the existing friendship, block and room-invitation checks.
 
 Arcade Origins uses existing verified reward rows for qualifying XP. Claim records have a unique player, season and tier key. The server reads reward quantities from the track and records each claim and gift in the same transaction.
+
+Bug reports are rate limited and visible to their authors and existing owners. The endpoint stores a coarse screen category only when submitted. It collects no browser logs, tokens, screenshot files or exact location. Owner status changes require a reason and append a row to the private audit table.

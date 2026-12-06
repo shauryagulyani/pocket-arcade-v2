@@ -113,7 +113,7 @@ const arcadeOnline = (() => {
   let accountStatus = null, statusPending = null;
 
   function publishStatus(next) {
-    const changed = !accountStatus || ['pirate_token','banned','token_blacklisted','code','username','icon']
+    const changed = !accountStatus || ['pirate_token','banned','token_blacklisted','code','username','icon','owner']
       .some(field => accountStatus[field] !== next[field]);
     accountStatus = next;
     if (changed) window.dispatchEvent(new Event('arcade-account-status'));
