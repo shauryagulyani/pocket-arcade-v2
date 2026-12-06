@@ -197,6 +197,7 @@ body[data-view=speed-trials] main {max-width:1100px}
 .speed-viewport {position:relative;height:clamp(420px,61dvh,640px);overflow:hidden;background:#1a2a40}
 .speed-viewport canvas {width:100%;height:100%;display:block;outline-offset:-3px}
 .speed-overlay {position:absolute;inset:0;display:grid;align-items:center;justify-items:start;overflow:auto;padding:14px;background:linear-gradient(90deg,#101623d9,#10162311)}
+.mtb-downhill .speed-overlay {align-items:safe center}
 .speed-card {width:min(100%,340px);color:#fff;background:#171e31ed;padding:15px;border:1px solid #667d95;border-radius:12px}
 .speed-card h3 {margin:0 0 8px;font-size:1.4rem}
 .speed-card p {margin:8px 0}
@@ -216,6 +217,7 @@ body[data-view=speed-trials] main {max-width:1100px}
 .speed-trials summary {cursor:pointer}
 @media(pointer:coarse),(max-width:720px) {
   .speed-touch.race-active {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:9px 0}
+  .mtb-touch.race-active {grid-template-columns:repeat(3,minmax(0,1fr))}
   .speed-touch button {min-height:47px;padding:8px 3px;touch-action:none;user-select:none}
   .speed-viewport {height:clamp(355px,55dvh,440px)}
 }

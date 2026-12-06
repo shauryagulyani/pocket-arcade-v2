@@ -111,3 +111,7 @@ Chromium completed a new keyboard race and verified replay playback, pause, time
 ## Controller preferences
 
 A simulated standard gamepad verified swapping Select and Back, controller-operated range persistence, deadzone, camera inversion and preference reload. Mobile-size offline Chromium checks again verified touch and simulated gamepad input in Speed Trials and Block World. The branch passed 49 Node tests and 21 isolated SQL suites.
+
+## MTB Downhill
+
+Physics tests reached gold on all four trails and checked braking, checkpoint respawns, airborne tricks and ghost interpolation. Chromium completed a keyboard race, changed camera and cosmetics, landed a flip, paused, saved a personal-best ghost and respawned. The offline mobile-size check verified touch throttle, checkpoint reset, simulated controller throttle and pause. The updated branch passed 53 Node tests and launched and exited all 28 game entries with and without network access in Chromium.

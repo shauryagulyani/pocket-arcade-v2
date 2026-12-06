@@ -13,6 +13,7 @@
 - Added private Mini Golf Workshop sharing of saved holes with accepted friends, with server validation and revocable access.
 - Added Speed Trials replays for the latest run and saved personal bests, with a timeline, three playback speeds and camera selection.
 - Added controller menu button swapping, shared deadzone settings and optional inverted vertical camera control in Block World.
+- Added MTB Downhill with four 3D trails, three bikes, jumps, timed runs, style points, checkpoint respawns, frame colours, decals and personal-best ghosts.
 
 ## V7.0
 

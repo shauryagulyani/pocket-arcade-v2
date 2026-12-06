@@ -6,7 +6,7 @@ const arcadePerformance = (() => {
     ultra:{label:'Ultra',scale:1.5,antialias:true},
     custom:{label:'Custom'}
   };
-  const supportedGraphics = new Set(['speed-trials','block-world']);
+  const supportedGraphics = new Set(['speed-trials','block-world','mtb-downhill']);
   let frame = 0, previous = 0, elapsed = 0, count = 0;
 
   function graphics() {
@@ -35,7 +35,7 @@ const arcadePerformance = (() => {
     root.innerHTML = `<label class="line">3D graphics <select data-graphics-preset>
       ${Object.entries(presets).map(([id,preset])=>`<option value="${id}" ${id===current.preset?'selected':''}>${preset.label}</option>`).join('')}
     </select></label>
-    <p class="hint">Applies to Speed Trials and Block World. Medium uses the default resolution and anti-aliasing.</p>
+    <p class="hint">Applies to Speed Trials, Block World and MTB Downhill. Medium uses the default resolution and anti-aliasing.</p>
     <fieldset data-graphics-custom ${current.preset==='custom'?'':'hidden'}><legend>Custom graphics</legend>
       <label>Render resolution <input data-graphics-scale type="range" min="50" max="150" step="5" value="100" aria-describedby="graphics-scale-output"> <output id="graphics-scale-output"></output></label>
       <label class="line"><input data-graphics-antialias type="checkbox"> Smooth edges</label>

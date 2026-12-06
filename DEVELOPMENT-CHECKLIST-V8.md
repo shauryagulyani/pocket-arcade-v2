@@ -22,7 +22,8 @@
 - [x] Stage 12 Speed Trials offline racing, five medal circuits and local personal-best ghosts.
 - [x] Stage 12 Rocket Arena training, two bot difficulties, local match settings and cosmetic choices.
 - [x] Stage 12 Block World creative sandbox, seeded biomes, voxel editing and portable worlds.
-- [ ] Stage 12 online mini golf, Speed Trials online rankings, Rocket Arena multiplayer, Block World co-op, MTB Downhill, Obstacle Royale and Street Hoops.
+- [x] Stage 12 MTB Downhill offline 3D riding, four trails, bike handling, style scoring, cosmetics and local ghosts. The original MTB Rider remains available.
+- [ ] Stage 12 online mini golf, Speed Trials online rankings, Rocket Arena multiplayer, Block World co-op, Obstacle Royale and Street Hoops.
 - [x] Stage 13 initial Arcade Origins reward track.
 - [x] Stage 13 expansion to 50 free Arcade Origins levels, including account-synced banners, frames, titles, badges and themes.
 - [x] Stage 13 weekly quests for server-recorded Hoops Shootout and Moto Rush matches, with one prior week available for claims.
@@ -32,7 +33,7 @@
 - [ ] Stage 14 player, shop, game, event and analytics management.
 - [x] Stage 15 installability, offline download controls, shell gamepad navigation and frame timing.
 - [x] Stage 15 Low, Medium, High, Ultra and Custom graphics for Speed Trials and Block World, a drawing-buffer budget and measured low-FPS suggestions.
-- [x] Stage 15 swap menu Select and Back, persist controller-operated sliders, tune stick deadzone in four games, and invert vertical look in Block World.
+- [x] Stage 15 swap menu Select and Back, persist controller-operated sliders, tune stick deadzone in five games, and invert vertical look in Block World.
 - [ ] Stage 15 universal per-action keyboard and controller remapping, graphics coverage across more games, and performance tuning.
 - [x] Stage 16 local golf editor, map imports and exports, drafts and shot replays.
 - [x] Stage 16 private Mini Golf Workshop shares to accepted friends, playable snapshots and revocation.

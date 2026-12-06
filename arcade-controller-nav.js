@@ -27,7 +27,7 @@ const arcadeControllerNav = (() => {
         <option value="default">Game default</option><option value="0.08">8%</option>
         <option value="0.18">18%</option><option value="0.3">30%</option><option value="0.45">45%</option>
       </select></label>
-      <p class="hint">Deadzone adjusts analog input in Speed Trials, Rocket Arena, Block World and Mini Golf Courses.</p>
+      <p class="hint">Deadzone adjusts analog input in Speed Trials, Rocket Arena, Block World, Mini Golf Courses and MTB Downhill.</p>
       <label class="line"><input type="checkbox" data-controller-invert> Invert vertical camera in Block World</label>`;
     const confirm = root.querySelector('[data-controller-confirm]');
     const zone = root.querySelector('[data-controller-deadzone]');
