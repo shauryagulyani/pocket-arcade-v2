@@ -69,3 +69,5 @@ The rematch suite verified participant consent, withdrawing a vote, fresh readin
 The custom shootout SQL suite covered round bounds, private settings, Precision scoring, end-of-match enforcement and rematch rule inheritance. Two Chromium profiles created and completed a one-round Precision room using the normal lobby and keyboard controls.
 
 The spectator suite passed for dual consent, a four-slot cap, invitation-only access, score projection, player-only match actions, blocks, revoking consent and leaving. Three Chromium profiles checked the invitation, live scoreboard refresh, player focus, blocked score display on revocation and returning to the room browser.
+
+Friend activity SQL checks covered default privacy, category selection, achievement, score, cosmetic and result sources, favourites, recent players, and blocking. Two Chromium profiles verified that opting into achievement sharing made an earned achievement visible to an accepted friend, that a favourite persisted, and that opting out removed the update.

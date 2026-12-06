@@ -150,3 +150,9 @@ Run [the custom shootout SQL suite](tests/stage-11-custom-shootout.sql). Verify 
 Apply [the spectator migration](supabase/migrations/20261206020509_stage_11_spectators.sql) after custom Hoops Shootout. Both players must allow spectating. The host can reserve up to four slots for accepted friends. The viewer reads a scoreboard projection through a separate authenticated RPC, while the game RPC retains player-only seats.
 
 Run [the spectator SQL suite](tests/stage-11-spectators.sql). Verify RLS on both spectator tables, no direct browser grants, and authenticated-only execution of `public.arcade_v8_spectate(text,uuid,uuid,boolean)`. Revoke that grant to pause invitations and watching. Existing game room data and player permissions remain available.
+
+## Stage 11 friend activity
+
+Apply [the friend activity migration](supabase/migrations/20261206020954_stage_11_friend_activity.sql) after the custom shootout and account wallet migrations. The migration adds activity preferences, private favourites and recent turn-based results. A trigger records finished Shootout and Moto Rush challenge results as they occur.
+
+Run [the friend activity SQL suite](tests/stage-11-friend-activity.sql). Verify RLS on all three new tables and authenticated-only execution of `public.arcade_v8_activity(text,jsonb,uuid,boolean)`. To pause the feed, revoke execution for authenticated users and retain preferences and history.

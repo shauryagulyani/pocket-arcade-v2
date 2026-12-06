@@ -23,3 +23,5 @@ Legacy device coins and items have no trusted purchase ledger. Credits require t
 Quick Play matches fresh tickets for the same game and queue type. Its reservation names the two authorised seats. Blocks are checked during matching, seating and match updates. The ready deadline is enforced in Postgres. Players see a compatible queue count and their own assignment.
 
 Spectating requires current consent from both players and an invitation to an accepted host friend. The viewer receives a scoreboard with no room code or move data. Blocking or withdrawing consent removes access.
+
+Friend activity is private by default. Each activity category requires opt-in. The feed checks accepted friendships and current blocks, includes up to 14 days of eligible events and publishes no opponent identity from a private match. Recent player entries are available only to the account that played the match.

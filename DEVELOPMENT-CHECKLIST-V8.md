@@ -15,7 +15,8 @@
 - [x] Stage 11 consensual rematches for completed Hoops Shootout and turn-based challenges.
 - [x] Stage 11 configurable round count and shot timing for private Hoops Shootout.
 - [x] Stage 11 consent-based live spectating for Hoops Shootout and Moto Rush challenges.
-- [ ] Stage 11 spectator cameras for real-time engines, broader custom matches and rematches, clubs and social features.
+- [x] Stage 11 opt-in activity feeds, favourites and recent players for supported matches.
+- [ ] Stage 11 spectator cameras for real-time engines, broader custom matches and rematches, clubs and remaining social features.
 - [x] Stage 12 Mini Golf Courses offline increment and the original game’s power control.
 - [ ] Stage 12 online mini golf and the six remaining game expansions.
 - [x] Stage 13 initial Arcade Origins reward track.

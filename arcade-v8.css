@@ -143,3 +143,11 @@ body:is([data-view=owner],[data-view=report]) main {max-width:850px}
 .spectator-scores {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;margin:10px 0 16px}
 .spectator-scores > div {display:grid;padding:18px;gap:6px;text-align:center;background:var(--panel2);border-radius:12px}
 .spectator-scores span {font-size:clamp(1.2rem,5vw,2.6rem);font-weight:850}
+
+.friend-activity summary {cursor:pointer;font-weight:750}
+.friend-activity fieldset {border:1px solid var(--panel2);border-radius:8px;margin-top:10px}
+.friend-activity fieldset label {display:flex;gap:6px;align-items:center}
+.friend-activity input[type=checkbox] {width:auto}
+.activity-entries {display:grid;gap:6px;margin:8px 0;padding:0;list-style:none}
+.activity-entries li {display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 9px;background:var(--panel2);border-radius:7px}
+.activity-entries small {margin-left:auto}

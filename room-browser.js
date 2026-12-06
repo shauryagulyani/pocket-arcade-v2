@@ -51,6 +51,7 @@ const arcadeRooms = (() => {
           </section>
         </div>
         ${arcadeSocial.markup}
+        ${arcadeFriendActivity.markup}
       </div>
       <div data-room-profile class="v5-panel" hidden><button class="btn big" data-rooms="profile">Open online profile</button></div>
     </section>`;
@@ -60,6 +61,7 @@ const arcadeRooms = (() => {
     const roomList = el.querySelector('[data-room-list]');
     const profilePrompt = el.querySelector('[data-room-profile]');
     const message = el.querySelector('[data-room-message]');
+    const closeFriendActivity = arcadeFriendActivity.mount(browser.querySelector('[data-friend-activity]'), () => active && canPlay && !room);
     const closeSpectatorList = arcadeSpectate.list(browser.querySelector('[data-spectator-list]'), () => active && canPlay && !room);
     const quickPlay = arcadeQuickPlay.mount(browser.querySelector('[data-quick-play]'), next => install(next), () => active && canPlay && !room && !busy);
     const say = text => { if (active) message.textContent = text; };
@@ -309,6 +311,7 @@ const arcadeRooms = (() => {
       clearInterval(interval);
       quickPlay.dispose();
       closeSpectatorList();
+      closeFriendActivity();
       el.removeEventListener('click',click);
       el.removeEventListener('click',friendAction);
       el.removeEventListener('submit',submit);
