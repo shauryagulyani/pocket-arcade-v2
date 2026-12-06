@@ -197,3 +197,34 @@ body[data-view=speed-trials] main {max-width:1100px}
   .speed-touch button {min-height:47px;padding:8px 3px;touch-action:none;user-select:none}
   .speed-viewport {height:clamp(355px,55dvh,440px)}
 }
+
+body[data-view=rocket-arena] main {max-width:1060px}
+.rocket-arena {margin:auto;text-align:left}
+.rocket-hud {display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:4px;text-align:center;background:#172337;color:#ddf4fb;border-radius:12px 12px 0 0;padding:8px}
+.rocket-team,.rocket-time {display:grid;gap:2px;align-content:center}
+.rocket-team:first-child {color:#8ff6d2}
+.rocket-team:last-child {color:#ffc997}
+.rocket-team strong,.rocket-time strong {font-size:clamp(1.02rem,3.6vw,1.85rem);font-variant-numeric:tabular-nums}
+.rocket-hud small {font-size:.73rem;font-weight:800;letter-spacing:.1em}
+.rocket-board {position:relative;background:#101a36}
+.rocket-board canvas {display:block;width:100%;height:auto;outline-offset:-4px}
+.rocket-overlay {position:absolute;inset:0;display:grid;align-items:center;justify-items:start;padding:12px;overflow:auto;background:linear-gradient(90deg,#101a32c9,#101a3230)}
+.rocket-card {width:min(100%,350px);padding:13px;color:#eaf8ff;background:#172337ef;border:1px solid #65858b;border-radius:12px}
+.rocket-card h3 {margin:0 0 7px;font-size:1.32rem}
+.rocket-card p {margin:7px 0 0;font-size:.82rem}
+.rocket-card label {display:grid;gap:3px;margin:5px 0;font-size:.8rem}
+.rocket-card select {width:100%;height:30px}
+.rocket-form-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rocket-card details {margin:4px 0 6px}
+.rocket-splash {justify-self:center;color:#eafdff;font-size:clamp(2rem,10vw,6rem);font-weight:900;text-shadow:0 2px 14px #143340}
+.rocket-commands {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.rocket-commands label {display:flex;align-items:center;gap:6px;min-width:130px;flex:1;font-weight:800}
+.rocket-commands progress {flex:1;max-width:280px;accent-color:#54d2a9}
+.rocket-touch {display:none}
+.rocket-arena summary {cursor:pointer}
+@media(pointer:coarse),(max-width:720px) {
+  .rocket-touch.rocket-controls-visible {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+  .rocket-touch button {min-height:44px;touch-action:none;user-select:none}
+  .rocket-board:has([data-rocket-setup]) {min-height:315px}
+  .rocket-board:has([data-rocket-setup]) canvas {position:absolute;height:100%;object-fit:contain}
+}

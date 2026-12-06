@@ -77,3 +77,7 @@ The club suite verified private invites, roles, member XP, block handling, owner
 ## Speed Trials
 
 All five circuits completed with every checkpoint in deterministic engine tests. Chromium verified a full keyboard race, medal and ghost saving, restart, pause and checkpoint respawn. A mobile-size offline run verified touch acceleration and simulated standard-gamepad acceleration and pause.
+
+## Rocket Arena
+
+Four physics tests cover goals and kickoffs, boost and jump recovery, wall rebounds and overtime. Desktop Chromium scored a training goal, played a bot match through results and checked pause and restart. A mobile-size offline check scored with touch controls and paused with a simulated controller.

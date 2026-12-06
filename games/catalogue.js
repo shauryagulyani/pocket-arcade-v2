@@ -26,3 +26,8 @@ registerLazyGame({
   id:'speed-trials',name:'Speed Trials',icon:'🏁',desc:'3D track racing · 5 circuits',order:1.5,localOnly:true,
   fmt:value=>value.toFixed(3)+'s'
 }, 'games/speed-trials.js?v=1', ['games/speed-trials-core.js?v=1','games/speed-trials-render.js?v=1']);
+
+registerLazyGame({
+  id:'rocket-arena',name:'Rocket Arena',icon:'⚽',desc:'Car football · training and bot matches',order:3.5,
+  localOnly:true,fmt:value=>value+' goals'
+}, 'games/rocket-arena.js?v=1', ['games/rocket-arena-core.js?v=1']);

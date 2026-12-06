@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = 'pocket-arcade-offline:' + scope + ':';
-const cacheName = prefix + '8.0.0-dev.18';
+const cacheName = prefix + '8.0.0-dev.19';
 const shell = new URL('index.html', scope).href;
 const files = [
   'arcade-auth.js',
@@ -37,6 +37,7 @@ const files = [
   'assets/driftmasters.webp',
   'assets/favicon.svg',
   'assets/hoops.webp',
+  'assets/rocket-arena.webp',
   'assets/speed-trials.webp',
   'assets/golf-courses.webp',
   'assets/golf-pine.webp',
@@ -96,6 +97,8 @@ const files = [
   'games/pirate-practice.js',
   'games/raredive.js',
   'games/registry.js',
+  'games/rocket-arena-core.js',
+  'games/rocket-arena.js',
   'games/speed-trials-core.js',
   'games/speed-trials-render.js',
   'games/speed-trials.js',
