@@ -143,7 +143,7 @@ function show(view, room) {
   if (cleanup) { cleanup(); cleanup = null; }
   app.replaceChildren();
   document.body.dataset.view = view;
-  const navView = ['online', 'multiplayer', 'multiplayer-match', 'live'].includes(view) ? 'friends'
+  const navView = ['online', 'multiplayer', 'multiplayer-match', 'spectator', 'live'].includes(view) ? 'friends'
     : view === 'locker' ? 'shop' : view === 'achievements' ? 'ranks' : view;
   document.querySelectorAll('[data-nav]').forEach(button => {
     if (button.dataset.nav === navView) button.setAttribute('aria-current', 'page');
@@ -165,6 +165,7 @@ function show(view, room) {
   else if (view === 'online') { titleEl.textContent = 'Account settings'; cleanup = arcadeOnline.render(app); }
   else if (view === 'live') { titleEl.textContent = 'Live Arena'; cleanup = arcadeLive.mount(app); }
   else if (view === 'friends' || view === 'multiplayer') { titleEl.textContent = 'Friends'; cleanup = arcadeRooms.render(app, room); }
+  else if (view === 'spectator') { titleEl.textContent = 'Spectator mode'; cleanup = arcadeSpectate.watch(app, room.id); }
   else if (view === 'multiplayer-match') {
     titleEl.textContent = 'Multiplayer';
     cleanup = room.engine === 'turn' ? arcadeMultiplayer.mountMatch(app, room.code, room.id, room.game) : arcadeLive.mountMatch(app, room);
@@ -261,7 +262,7 @@ function renderSettings() {
 }
 
 document.getElementById('game-report').addEventListener('click', () => show('report', document.body.dataset.view));
-backBtn.addEventListener('click', () => show(document.body.dataset.view === 'multiplayer-match' ? 'multiplayer' : 'menu'));
+backBtn.addEventListener('click', () => show(['multiplayer-match','spectator'].includes(document.body.dataset.view) ? 'multiplayer' : 'menu'));
 document.getElementById('wallet-balance').addEventListener('click',()=>show('shop'));
 document.querySelectorAll('[data-route], [data-nav]').forEach(button => button.addEventListener('click', () => {
   document.querySelector('.arcade-profile').open = false;

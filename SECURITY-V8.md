@@ -21,3 +21,5 @@ The Workshop accepts only the versioned golf JSON format with an exact 16 × 10 
 Legacy device coins and items have no trusted purchase ledger. Credits require the existing server-owned owner role, a recorded reason and an open account wallet. Each account can receive one credit, and identical retries are idempotent. Owner evidence is private. The recipient can view a receipt without the evidence field.
 
 Quick Play matches fresh tickets for the same game and queue type. Its reservation names the two authorised seats. Blocks are checked during matching, seating and match updates. The ready deadline is enforced in Postgres. Players see a compatible queue count and their own assignment.
+
+Spectating requires current consent from both players and an invitation to an accepted host friend. The viewer receives a scoreboard with no room code or move data. Blocking or withdrawing consent removes access.

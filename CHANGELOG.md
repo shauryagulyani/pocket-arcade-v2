@@ -25,3 +25,4 @@ See [Stage 9 release notes](RELEASE-STAGE-9.md).
 - Added casual and friends-only Quick Play queues for Hoops Shootout and the Moto Rush challenge.
 - Added consensual rematches for Hoops Shootout and supported turn-based challenges.
 - Added configurable Hoops Shootout rounds and server-scored timing windows, inherited by rematches.
+- Added consent-based spectator invitations and a read-only live scoreboard for two supported turn-based games.

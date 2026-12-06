@@ -22,8 +22,9 @@ function mountMatch(el, code, lobbyId, selectedGame){
  let shootout = {rounds:5,timing:'standard',green:45};
  const maxShots = () => shootout.rounds*2;
  const requestScope = new AbortController();
- const header=()=>`<section class="mp-wrap"><div class="v5-sectionhero"><h2>Multiplayer match</h2></div><div id="mp-content"></div>${arcadeRematch.markup}<p class="v5-status" role="status" id="mp-notice"></p></section>`;
+ const header=()=>`<section class="mp-wrap"><div class="v5-sectionhero"><h2>Multiplayer match</h2></div><div id="mp-content"></div>${arcadeRematch.markup}${arcadeSpectate.manageMarkup}<p class="v5-status" role="status" id="mp-notice"></p></section>`;
  el.innerHTML=header(); const content=el.querySelector('#mp-content'), msg=el.querySelector('#mp-notice');
+ const closeSpectating=arcadeSpectate.manage(el.querySelector('[data-spectator-manage]'),lobbyId,selectedGame);
  const rematch=arcadeRematch.mount(el.querySelector('[data-rematch-panel]'),lobbyId);
  const inform=t=>{notice=t; if(active)msg.textContent=t;};
  function replay(){let h=[initial()];for(const x of room.moves){if(status(h).done)throw Error('Move after match ended.');const m=legal(h.at(-1)).find(m=>m[0]===x.from&&m[1]===x.to&&m[2]===(x.promotion||''));if(!m)throw Error('An illegal move was received. Close this casual match.');h.push(apply(h.at(-1),m));}return h;}
@@ -80,7 +81,7 @@ function mountMatch(el, code, lobbyId, selectedGame){
    if (active) perform('get',{room_code:code});
  }
  openMatch();
- return()=>{active=false;requestScope.abort();rematch.dispose();window.removeEventListener('message',challengeMessage);clearInterval(pollTimer);cancelAnimationFrame(raf);el.removeEventListener('click',click);el.removeEventListener('pointerdown',pd);el.removeEventListener('pointerup',pu);el.removeEventListener('pointercancel',cancel);document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);window.removeEventListener('blur',cancel);};
+ return()=>{active=false;requestScope.abort();rematch.dispose();closeSpectating();window.removeEventListener('message',challengeMessage);clearInterval(pollTimer);cancelAnimationFrame(raf);el.removeEventListener('click',click);el.removeEventListener('pointerdown',pd);el.removeEventListener('pointerup',pu);el.removeEventListener('pointercancel',cancel);document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);window.removeEventListener('blur',cancel);};
 }
 return {mountMatch, games:{chess:'Chess',shootout:'Hoops Shootout',...Object.fromEntries(Object.entries(challenges).map(([id,game])=>[id,game[0]]))}};
 })();

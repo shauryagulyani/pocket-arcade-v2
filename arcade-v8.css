@@ -135,3 +135,11 @@ body:is([data-view=owner],[data-view=report]) main {max-width:850px}
 
 [data-shootout-options] {min-width:0;border:1px solid var(--panel2);border-radius:8px;padding:7px 10px;margin:10px 0}
 [data-shootout-options] legend {font-weight:750}
+
+[data-spectator-manage] summary,[data-spectator-list] summary {cursor:pointer;font-weight:750}
+[data-spectator-invite] {margin:12px 0}
+.spectator-roster {list-style:none;margin:8px 0;padding:0}
+.spectator-roster li {display:flex;gap:8px;align-items:center;margin:5px 0}
+.spectator-scores {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;margin:10px 0 16px}
+.spectator-scores > div {display:grid;padding:18px;gap:6px;text-align:center;background:var(--panel2);border-radius:12px}
+.spectator-scores span {font-size:clamp(1.2rem,5vw,2.6rem);font-weight:850}

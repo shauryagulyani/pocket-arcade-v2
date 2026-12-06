@@ -67,3 +67,5 @@ The SQL suite passed on the isolated schema with both queue modes, real compatib
 The rematch suite verified participant consent, withdrawing a vote, fresh readiness, original move retention and retrying after an expired lobby. Two Chromium profiles completed ten alternating Hoops Shootout turns, requested and accepted the rematch, and opened a new lobby with both seats unready.
 
 The custom shootout SQL suite covered round bounds, private settings, Precision scoring, end-of-match enforcement and rematch rule inheritance. Two Chromium profiles created and completed a one-round Precision room using the normal lobby and keyboard controls.
+
+The spectator suite passed for dual consent, a four-slot cap, invitation-only access, score projection, player-only match actions, blocks, revoking consent and leaving. Three Chromium profiles checked the invitation, live scoreboard refresh, player focus, blocked score display on revocation and returning to the room browser.

@@ -144,3 +144,9 @@ Run [the rematch SQL suite](tests/stage-11-rematches.sql). Verify RLS on `arcade
 Apply [the custom shootout migration](supabase/migrations/20261206020213_stage_11_custom_shootout.sql) after the rematch migration. Existing rooms retain five Standard rounds. New custom rooms store one to five rounds and a timing window. The existing server move RPC still owns turn validation. The shot trigger applies the configured timing and round limit, and the room view exposes completion when those rounds end. Rematches inherit both settings.
 
 Run [the custom shootout SQL suite](tests/stage-11-custom-shootout.sql). Verify that public and anonymous users have no execution grant on `public.arcade_v8_shootout(text,uuid,text,integer,text)` and that authenticated users can execute it. Revoke the authenticated grant to pause creation of custom rooms. Keep the columns and scoring trigger until active custom rooms finish.
+
+## Stage 11 spectator invitations
+
+Apply [the spectator migration](supabase/migrations/20261206020509_stage_11_spectators.sql) after custom Hoops Shootout. Both players must allow spectating. The host can reserve up to four slots for accepted friends. The viewer reads a scoreboard projection through a separate authenticated RPC, while the game RPC retains player-only seats.
+
+Run [the spectator SQL suite](tests/stage-11-spectators.sql). Verify RLS on both spectator tables, no direct browser grants, and authenticated-only execution of `public.arcade_v8_spectate(text,uuid,uuid,boolean)`. Revoke that grant to pause invitations and watching. Existing game room data and player permissions remain available.
