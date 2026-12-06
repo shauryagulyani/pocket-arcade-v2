@@ -89,3 +89,5 @@ Chunk tests covered deterministic terrain, world format limits, block editing an
 ## Arcade Origins expansion
 
 The isolated SQL tests verified all 50 thresholds, preservation of prior tiers, duplicate claims, and ownership checks for equipped cosmetics. Two Chromium profiles verified reward pagination, claiming level 50, equipping and clearing themes, equipping a frame in a separate slot, restoring appearance after reload, and isolation from a second account.
+
+The weekly quest suite verified current and previous UTC weeks, distinct modes and opponents, locked claims, exact retries, and XP isolation. Desktop and mobile-size Chromium profiles verified the quest tabs, two claim windows, account-specific completion and reload. The branch passed 48 Node tests, 19 isolated SQL suites and launch and exit checks for all 27 game entries in Chromium with and without network access.

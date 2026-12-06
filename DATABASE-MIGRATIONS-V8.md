@@ -88,6 +88,8 @@ Expect RLS enabled and false, false, true for the privilege checks.
 
 The [Arcade Origins expansion](supabase/migrations/20261206111125_stage_13_expand_origins.sql) adds levels 11–50 and private storage for equipped season cosmetics. Existing tier IDs and claims carry forward. Run the [expansion suite](tests/stage-13-season-expansion.sql) alongside the original suite. To disable equipping during rollback, revoke authenticated access to `public.arcade_v8_season_style(text,text,text)` and retain the claim history and wallet credits.
 
+The [weekly quests migration](supabase/migrations/20261206111815_stage_13_weekly_quests.sql) uses the Stage 11 match results and the existing account XP ledger. Run the [quest suite](tests/stage-13-weekly-quests.sql) after both migrations. To disable new claims, revoke authenticated access to `public.arcade_v8_weekly_quests(text,date,text)` and retain the XP ledger.
+
 ## Stage 14 bug report migration
 
 Apply [the report migration](supabase/migrations/20261206012150_stage_14_bug_reports.sql) after Stage 9.2. It adds indexed, private report and status-audit tables. The dashboard uses the existing database-owned `arcade_profiles.owner` flag. This migration grants no new staff roles.

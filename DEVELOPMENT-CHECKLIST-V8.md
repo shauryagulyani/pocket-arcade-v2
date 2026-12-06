@@ -25,7 +25,8 @@
 - [ ] Stage 12 online mini golf, Speed Trials online rankings, Rocket Arena multiplayer, Block World co-op, MTB Downhill, Obstacle Royale and Street Hoops.
 - [x] Stage 13 initial Arcade Origins reward track.
 - [x] Stage 13 expansion to 50 free Arcade Origins levels, including account-synced banners, frames, titles, badges and themes.
-- [ ] Stage 13 weekly quests, game mastery and full profile customization.
+- [x] Stage 13 weekly quests for server-recorded Hoops Shootout and Moto Rush matches, with one prior week available for claims.
+- [ ] Stage 13 quests for more games, game mastery and full profile customization.
 - [x] Stage 14 player bug reports and owner triage.
 - [ ] Stage 14 player, shop, game, event, announcement and analytics management.
 - [x] Stage 15 installability, offline download controls, shell gamepad navigation and frame timing.

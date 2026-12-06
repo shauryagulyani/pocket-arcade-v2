@@ -7,6 +7,7 @@
 - Kept version 1 game files readable and kept V7 RPCs compatible with game saves written by V8.
 - Stopped automatically synchronising a local title on profile refresh so a second browser with an empty locker preserves the account title.
 - Expanded Arcade Origins to 50 free levels, with a season locker for account-synced frames, banners, titles, badges and theme accents.
+- Added three optional weekly quests with account XP for verified Hoops Shootout and Moto Rush matches and a week of claim grace.
 
 ## V7.0
 

@@ -35,9 +35,14 @@ const arcadeSeasonStyle = (() => {
 })();
 const arcadeSeason = (() => {
   const {escape,rankRpc:rpc} = arcadeOnline;
+  const questNames = {
+    'first-match':'Complete an online match',
+    'two-modes':'Finish a match in both Hoops Shootout and Moto Rush',
+    'two-rivals':'Complete matches against two different players'
+  };
 
   function render(root) {
-    let active = true, busy = false, data = null, notice = '', page = 0, locker = false;
+    let active = true, busy = false, data = null, notice = '', page = 0, tab = 'track', weekly = null;
     root.innerHTML = `<section class="arcade-season"><div class="season-hero">
       <p>FREE SEASON</p><h2>Arcade Origins</h2>
       <span>Earn Season XP from daily bonuses and eligible account achievements. Claim rewards whenever you’re ready.</span>
@@ -49,6 +54,25 @@ const arcadeSeason = (() => {
     const {icons,accent} = arcadeSeasonStyle;
     const category = key => key[0].toUpperCase()+key.slice(1);
     const pageSize = 10;
+
+    function weeklyQuests() {
+      if (!weekly) return busy ? '<p>Loading weekly quests…</p>' :
+        '<button class="btn" data-season="quests-refresh">Refresh quests</button>';
+      return `<section class="season-quests">
+        <p>Completed online Hoops Shootout and Moto Rush matches count. Quests earn account XP. You can still claim last week’s rewards.</p>
+        <label>Quest week <select data-season-week ${busy?'disabled':''}>
+          <option value="${escape(weekly.current)}" ${weekly.week===weekly.current?'selected':''}>This week</option>
+          <option value="${escape(weekly.previous)}" ${weekly.week===weekly.previous?'selected':''}>Last week</option>
+        </select></label>
+        <button class="btn" data-season="quests-refresh" ${busy?'disabled':''}>Refresh quests</button>
+        <div class="season-rewards">${weekly.quests.map(quest=>`<article class="season-reward">
+          <div class="season-reward-label"><h3>${questNames[quest.id]}</h3>
+          <label>${quest.progress} / ${quest.target} <progress value="${quest.progress}" max="${quest.target}"></progress></label>
+          <button class="btn" data-season="quest-claim" data-quest="${escape(quest.id)}"
+            ${busy||quest.claimed||quest.progress<quest.target?'disabled':''}>${quest.claimed?'Claimed':`Claim ${quest.xp} XP`}</button></div>
+        </article>`).join('')}</div>
+      </section>`;
+    }
 
     function cosmeticLocker() {
       const style = arcadeSeasonStyle.status();
@@ -97,10 +121,11 @@ const arcadeSeason = (() => {
           `<option value="${escape(season.id)}" ${season.id===data.id?'selected':''}>${escape(season.name)}</option>`).join('')}
       </select></label>` : ''}
       <nav class="season-tabs" aria-label="Season sections">
-        <button class="btn" data-season="track" aria-pressed="${!locker}">Reward track</button>
-        <button class="btn" data-season="locker" aria-pressed="${locker}">Season locker</button>
+        <button class="btn" data-season="track" aria-pressed="${tab==='track'}">Reward track</button>
+        <button class="btn" data-season="locker" aria-pressed="${tab==='locker'}">Season locker</button>
+        <button class="btn" data-season="quests" aria-pressed="${tab==='quests'}">Weekly quests</button>
       </nav>
-      ${locker ? cosmeticLocker() : `<div class="season-pages">
+      ${tab==='locker' ? cosmeticLocker() : tab==='quests' ? weeklyQuests() : `<div class="season-pages">
         <label>Reward levels <select data-season-page>${Array.from({length:pages},(_,index)=>
           `<option value="${index}" ${page===index?'selected':''}>${index*pageSize+1}–${Math.min((index+1)*pageSize,data.rewards.length)}</option>`).join('')}</select></label>
         <span>${data.rewards.filter(reward=>reward.claimed).length}/${data.rewards.length} claimed</span>
@@ -150,6 +175,20 @@ const arcadeSeason = (() => {
       finally { busy = false; draw(); }
     }
 
+    async function loadQuests(week = weekly?.week, quest) {
+      if (busy) return;
+      busy = true;
+      notice = '';
+      draw();
+      try {
+        weekly = await rpc('arcade_v8_weekly_quests',{
+          action:quest?'claim':'get',week_start:week || null,quest_id:quest || null
+        });
+        if (quest) notice = weekly.claimedNow ? 'Account XP earned.' : 'Quest already claimed.';
+      } catch (error) { notice = error.message; }
+      finally { busy = false; draw(); }
+    }
+
     const section = root.querySelector('.arcade-season');
     section.addEventListener('click',event => {
       const control = event.target.closest('[data-season]');
@@ -158,17 +197,23 @@ const arcadeSeason = (() => {
       if (action === 'account') show('online');
       if (action === 'achievements') show('achievements');
       if (action === 'wallet') show('shop');
-      if (action === 'track' || action === 'locker') {
-        locker = action === 'locker';
-        draw();
-        section.querySelector(`[data-season=${action}]`)?.focus({preventScroll:true});
+      if (['track','locker','quests'].includes(action)) {
+        tab = action;
+        if (tab==='quests' && !weekly) loadQuests().then(() => section.querySelector('[data-season=quests]')?.focus({preventScroll:true}));
+        else {
+          draw();
+          section.querySelector(`[data-season=${action}]`)?.focus({preventScroll:true});
+        }
       }
       if (action === 'equip' || action === 'unequip') styleAction(control);
+      if (action === 'quests-refresh') loadQuests(null);
+      if (action === 'quest-claim') loadQuests(weekly.week,control.dataset.quest);
       if (action === 'refresh') load();
       if (action === 'claim') load('claim',data.id,Number(control.dataset.tier));
     });
     section.addEventListener('change',event=>{
       if (event.target.matches('[data-season-history]')) { page = 0; load('get',event.target.value); }
+      if (event.target.matches('[data-season-week]')) loadQuests(event.target.value);
       if (event.target.matches('[data-season-page]')) {
         page = Number(event.target.value);
         draw();
