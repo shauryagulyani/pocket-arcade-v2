@@ -70,3 +70,18 @@ select has_table_privilege('authenticated','arcade_private.v8_party_members','se
 ```
 
 Expect RLS on all three tables and false, false, true for the grants. Record and review table growth and party mutation latency during hosted staging. No hosted scheduler is required for the draft. Successful party mutations remove expired invitations and inactive parties.
+
+## Stage 13 season migration
+
+Apply [the Arcade Origins migration](supabase/migrations/20261206011940_stage_13_arcade_origins.sql) after the account wallet. It seeds the first season and ten reward levels. Its start is recorded on first application and remains stable on retry. The draft derives XP from Stage 9 daily and achievement rewards after the season starts. Existing account XP stays intact.
+
+Run [the season SQL suite](tests/stage-13-season.sql) and verify the privileges below.
+
+```sql
+select relrowsecurity from pg_class where oid='arcade_private.v8_season_claims'::regclass;
+select has_table_privilege('authenticated','arcade_private.v8_season_claims','select,insert,update,delete'),
+  has_function_privilege('anon','public.arcade_v8_season(text,text,integer)','execute'),
+  has_function_privilege('authenticated','public.arcade_v8_season(text,text,integer)','execute');
+```
+
+Expect RLS enabled and false, false, true for the privilege checks.

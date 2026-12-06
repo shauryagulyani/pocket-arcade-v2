@@ -23,3 +23,7 @@ The rolled-back party migration suite passed in isolated PGlite. It covered reci
 ## Mini Golf Courses increment
 
 All 18 new holes were solved with fixed-step test inputs on the production physics code. The Node suite passed 34 tests. Chromium verified course selection, aiming, zoom, pause, restart, a keyboard hole transition and touch putting at 390 × 844. A fresh Chromium smoke run launched and exited all 24 game entries from the staged site and repeated the same run after an offline reload. Each run used the offline-only preview, so it made no production requests.
+
+## Arcade Origins increment
+
+The season SQL suite passed locally with eight earlier SQL suites. It checked pre-season XP exclusion, locked rewards, the account-wallet requirement, duplicate coin and cosmetic claims, and account isolation.

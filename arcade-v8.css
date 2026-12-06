@@ -61,3 +61,22 @@
   .golf-actions {justify-content:flex-start}
   .golf-stats {font-size:.85rem}
 }
+
+.arcade-season {max-width:1100px;margin:auto}
+.season-hero {
+  display:grid;justify-items:start;gap:12px;padding:clamp(24px,5vw,54px);border-radius:18px;
+  color:#fff;background:linear-gradient(118deg,#101829 5%,#282d5f 50%,#12556b);
+  border:1px solid #6c82cc
+}
+.season-hero p,.season-hero h2 {margin:0}
+.season-hero p {color:#c9f472;font-size:.82rem;font-weight:850;letter-spacing:.14em}
+.season-hero h2 {font-size:clamp(2.6rem,7vw,5.6rem);letter-spacing:-.06em;line-height:1}
+.season-hero span {max-width:46ch;color:#eff3ff}
+.season-progress {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0}
+.season-progress p {margin:0}
+.season-progress progress {display:block;min-width:180px;accent-color:var(--accent)}
+.season-rewards {display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
+.season-reward {overflow:hidden;background:var(--panel);border:1px solid var(--panel2);border-radius:12px}
+.season-reward-art {display:grid;place-items:center;min-height:95px;font-size:2.4rem;color:#fff;background:linear-gradient(135deg,var(--reward),#172033)}
+.season-reward-label {padding:10px}
+.season-reward h3 {font-size:1rem;margin:3px 0 8px}

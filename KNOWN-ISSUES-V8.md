@@ -7,3 +7,4 @@
 
 - The party panel supports four members. Chess, Hoops Shootout, Live Pong and Build Battle 3D launch through the existing invite-only two-seat rooms. The leader and guest must be friends. Matchmaking, spectating, custom rules, clubs, recent players and friend activity remain pending.
 - Mini Golf Courses is playable offline with device-local personal bests. Four-player turn-based golf, online ranks, course sharing and the other six Stage 12 expansions remain pending.
+- Arcade Origins uses daily bonuses and eligible Stage 9 achievements as XP sources. Weekly quests, game mastery, new cosmetic categories and advanced profile settings remain pending. The first track has no deadline.

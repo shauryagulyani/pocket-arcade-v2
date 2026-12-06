@@ -12,7 +12,8 @@
 - [ ] Stage 11 matchmaking, spectators, custom matches, clubs and social features.
 - [x] Stage 12 Mini Golf Courses offline increment and the original game’s power control.
 - [ ] Stage 12 online mini golf and the six remaining game expansions.
-- [ ] Stage 13 Arcade Origins, weekly quests, mastery, profiles and themes.
+- [x] Stage 13 initial Arcade Origins reward track.
+- [ ] Stage 13 weekly quests, mastery, profiles and themes.
 - [ ] Stage 14 owner dashboard and live management.
 - [ ] Stage 15 installability, controller navigation and performance.
 - [ ] Stage 16 map editors, creative library, replays and ghosts.
