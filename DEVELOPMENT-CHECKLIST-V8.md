@@ -33,7 +33,8 @@
 - [ ] Stage 13 quests for more games, game mastery and full profile customization.
 - [x] Stage 14 player bug reports and owner triage.
 - [x] Stage 14 owner announcement drafts, previews, scheduling, dismissals and version history.
-- [ ] Stage 14 player, shop, game, event and analytics management.
+- [x] V8.1 owner player search, account coin and cosmetic gifting, Pirate Token and suspension controls, account coin removal and per-player moderation history.
+- [ ] Role management, full gift auditing, shop and game editors, event manager, analytics and maintenance mode.
 - [x] Stage 15 installability, offline download controls, shell gamepad navigation and frame timing.
 - [x] Stage 15 Low, Medium, High, Ultra and Custom graphics for Speed Trials and Block World, a drawing-buffer budget and measured low-FPS suggestions.
 - [x] Stage 15 swap menu Select and Back, persist controller-operated sliders, tune stick deadzone in five games, and invert vertical look in Block World.

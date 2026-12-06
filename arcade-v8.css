@@ -322,8 +322,8 @@ body.season-banner-active .arcade-progress-banner {background:linear-gradient(12
   .royale-touch {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
   .royale-board canvas {min-height:285px}
 }
-.arcade-online-golf {max-width:800px;margin:auto}
-.arcade-online-golf form {display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:12px 0}
-.arcade-online-golf form label {display:grid;gap:4px}
+.arcade-online-golf,.arcade-owner-players {max-width:800px;margin:12px auto}
+:is(.arcade-online-golf,.arcade-owner-players) form {display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:12px 0}
+:is(.arcade-online-golf,.arcade-owner-players) form label {display:grid;gap:4px}
 .online-golf-scores {display:grid;gap:8px;padding:0;list-style:none}
 .online-golf-scores li {display:flex;flex-wrap:wrap;gap:8px 15px;align-items:center;padding:9px;background:var(--panel2);border-radius:6px}

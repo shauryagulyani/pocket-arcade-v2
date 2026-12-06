@@ -123,3 +123,7 @@ Engine tests covered jumping a gap, checkpoint respawn, platform movement and th
 ## V8.1 Mini Golf Online
 
 The hosted SQL suite and isolated SQL bridge checked a four-seat cap, outsider denial, turn order, duplicate submissions, final scores and account XP isolation. Four Chromium contexts completed a private one-hole round through the game UI with separate accounts and a shared scorecard. One context used a mobile-size viewport. Hosted tests used rollback fixtures and the browser used the local SQL bridge.
+
+## V8.1 owner player directory
+
+The hosted staging SQL suite verified owner authorization, staff wallet protection, unchanged administrator powers, safe retries and prevention of negative balances. In two Chromium profiles against the isolated SQL bridge, the owner searched by username prefix, gifted 100 coins, removed 25 with an audit reason and granted a Pirate Token. The recipient's account wallet showed 75 coins after reload.

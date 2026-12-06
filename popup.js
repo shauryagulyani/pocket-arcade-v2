@@ -161,6 +161,7 @@ function show(view, room) {
     titleEl.textContent = owner ? 'Owner dashboard' : 'Bug reports';
     cleanup = arcadeReports.render(app, owner, room);
     if (owner) {
+      arcadeOwnerPlayers.mount(app);
       arcadeAnnouncements.ownerPanel(app);
       arcadeLegacyWallet.ownerPanel(app);
       arcadeClubs.reportPanel(app);

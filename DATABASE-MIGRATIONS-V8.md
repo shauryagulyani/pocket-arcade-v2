@@ -182,3 +182,7 @@ The [golf migration](supabase/migrations/20261206121704_v81_four_player_golf.sql
 The isolated `pocket-arcade-staging` project has the baseline arcade schema, V8 migrations and four-player golf. Seven staging database suites ran in transactions and rolled back their synthetic accounts. The Cloud network policy blocked staging Auth HTTP requests and rejected adding the staging host, so hosted email delivery, linking and recovery remain open. [Supabase's built-in mail restrictions](https://supabase.com/docs/guides/auth/auth-smtp) apply to staging inboxes.
 
 Production was checked through read-only schema queries. The deployed PR #10 frontend points at production. The profile RPC and the V7 saves function are present. Production has no `arcade_v8_*` functions, so the deployed V8 wallet, parties, season, reports and other V8 RPC-dependent workflows lack their matching migrations. Production was left as inspected.
+
+## V8.1 owner player directory
+
+The [owner directory migration](supabase/migrations/20261206122348_v81_owner_player_directory.sql) adds an owner-only search and audit function and a bounded, idempotent debit on the existing account wallet ledger. Coin removal locks the wallet, rejects negative balances and staff accounts, and records a reason in the existing moderation history. Existing account settings and administrator permissions are preserved. Run the [directory suite](tests/v81-owner-players.sql). Revoking authenticated execution of the new RPC pauses directory and debit operations while retaining audit and ledger history.
