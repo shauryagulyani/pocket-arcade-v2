@@ -24,7 +24,9 @@
 - [x] Stage 12 Block World creative sandbox, seeded biomes, voxel editing and portable worlds.
 - [x] Stage 12 MTB Downhill offline 3D riding, four trails, bike handling, style scoring, cosmetics and local ghosts. The original MTB Rider remains available.
 - [x] V8.1 Obstacle Royale solo practice and three-round bot cups across three courses, with checkpoints, moving platforms and a spectator view after elimination.
-- [ ] V8.1 Obstacle Royale multiplayer, Street Hoops, online mini golf, Speed Trials online rankings, Rocket Arena multiplayer and Block World co-op.
+- [x] V8.1 private Mini Golf Online for two to four friends, with one- and six-hole rounds, ready checks, turn enforcement and shared scorecards.
+- [ ] V8.1 Obstacle Royale multiplayer, Street Hoops, Speed Trials online rankings, Rocket Arena multiplayer and Block World co-op.
+- [ ] Mini Golf Online server-verified shots, matchmaking, custom courses, rematches and live spectators.
 - [x] Stage 13 initial Arcade Origins reward track.
 - [x] Stage 13 expansion to 50 free Arcade Origins levels, including account-synced banners, frames, titles, badges and themes.
 - [x] Stage 13 weekly quests for server-recorded Hoops Shootout and Moto Rush matches, with one prior week available for claims.
@@ -41,5 +43,6 @@
 - [x] Stage 16 Speed Trials replays for the latest race and saved personal bests, with scrubbing, speed selection and camera changes.
 - [ ] Stage 16 sharing for more games, map reporting and library discovery, other editors and replays, and friend ghost racing.
 - [x] Stage 17 local regression and permissions testing, numbered migrations and draft screenshots.
-- [ ] Stage 17 hosted staging, real-device compatibility and release approval.
+- [x] V8.1 initialise the isolated hosted staging schema and run SQL integration suites for saves, wallet, parties, Quick Play, reports, announcements and four-player golf.
+- [ ] Hosted email-code linking, recovery and end-to-end Auth. Physical-device compatibility and release approval.
 - [ ] Obtain production approval.

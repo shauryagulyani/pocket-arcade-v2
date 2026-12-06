@@ -143,7 +143,7 @@ function show(view, room) {
   if (cleanup) { cleanup(); cleanup = null; }
   app.replaceChildren();
   document.body.dataset.view = view;
-  const navView = ['online', 'multiplayer', 'multiplayer-match', 'spectator', 'live'].includes(view) ? 'friends'
+  const navView = ['online', 'multiplayer', 'multiplayer-match', 'spectator', 'live', 'golf-online'].includes(view) ? 'friends'
     : view === 'locker' ? 'shop' : view === 'achievements' ? 'ranks' : view;
   document.querySelectorAll('[data-nav]').forEach(button => {
     if (button.dataset.nav === navView) button.setAttribute('aria-current', 'page');
@@ -155,6 +155,7 @@ function show(view, room) {
   else if (view === 'ranks') { titleEl.textContent = 'Scores'; cleanup = arcadeRanks.render(app); }
   else if (view === 'clubs') { titleEl.textContent = 'Private clubs'; cleanup = arcadeClubs.render(app); }
   else if (view === 'creative') { titleEl.textContent = 'Creative'; cleanup = arcadeCreative.render(app); }
+  else if (view === 'golf-online') { titleEl.textContent = 'Mini Golf Online'; cleanup = arcadeOnlineGolf.render(app,room); }
   else if (view === 'report' || view === 'owner') {
     const owner = view === 'owner' && arcadeOnline.status()?.owner;
     titleEl.textContent = owner ? 'Owner dashboard' : 'Bug reports';

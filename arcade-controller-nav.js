@@ -1,6 +1,6 @@
 const arcadeControllerNav = (() => {
   const shellViews = new Set(['menu','season','friends','multiplayer','spectator','clubs','shop','locker','ranks','settings','online',
-    'achievements','changelog','report','owner','creative']);
+    'achievements','changelog','report','owner','creative','golf-online']);
   const selectors = 'button:not(:disabled), a[href], summary, input:not(:disabled), textarea:not(:disabled), select:not(:disabled)';
   const focus = target => target?.focus({preventScroll:true});
   let activePad = null, previous = [], previousDirection = null, repeatAt = 0, confirmButton = 0;

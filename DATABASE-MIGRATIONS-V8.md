@@ -172,3 +172,13 @@ Run [the friend activity SQL suite](tests/stage-11-friend-activity.sql). Verify 
 Apply [the club migration](supabase/migrations/20261206021247_stage_11_clubs.sql) after the existing friends and progression migrations. It creates private club, member, invite and report tables. Owners and moderators can invite accepted friends. The roster, XP standings and club milestones are available only to members. Reporting and gameplay roles remain separate.
 
 Run [the club SQL suite](tests/stage-11-clubs.sql). Verify RLS on all four club tables and authenticated-only execution of `public.arcade_v8_club(text,uuid,jsonb)`. Revoke authenticated execution to pause club actions and keep memberships and reports. Keep the block trigger active during recovery.
+
+## V8.1 four-player golf
+
+The [golf migration](supabase/migrations/20261206121704_v81_four_player_golf.sql) adds private rooms, seats and scorecards. It uses existing friendship and block checks and leaves V7 and V8 room schemas in place. Run the [four-player suite](tests/v81-four-player-golf.sql) after the Stage 9 friends migration. Casual scorecards accept bounded stroke counts from the active player's game. They award no account XP, coins or ranked scores. Revoke the authenticated grant on `public.arcade_v81_golf(text,uuid,uuid,integer,integer,boolean,integer,integer)` to pause online golf while preserving scorecards.
+
+## V8.1 hosted verification
+
+The isolated `pocket-arcade-staging` project has the baseline arcade schema, V8 migrations and four-player golf. Seven staging database suites ran in transactions and rolled back their synthetic accounts. The Cloud network policy blocked staging Auth HTTP requests and rejected adding the staging host, so hosted email delivery, linking and recovery remain open. [Supabase's built-in mail restrictions](https://supabase.com/docs/guides/auth/auth-smtp) apply to staging inboxes.
+
+Production was checked through read-only schema queries. The deployed PR #10 frontend points at production. The profile RPC and the V7 saves function are present. Production has no `arcade_v8_*` functions, so the deployed V8 wallet, parties, season, reports and other V8 RPC-dependent workflows lack their matching migrations. Production was left as inspected.

@@ -1,5 +1,7 @@
 function playGolfCourses(root, options) {
   const custom = options?.customGolf;
+  const online = options?.onlineGolf;
+  let submitting = false;
   const saved = store.d.saves.golfCourses ||= {bests:{},color:'pearl'};
   const colors = {pearl:'#fcfaff',sunrise:'#ffb46c',mint:'#80f5c7',lilac:'#c2a5ff'};
   const controller = {confirm:false,back:false,left:false,right:false};
@@ -16,7 +18,7 @@ function playGolfCourses(root, options) {
 
   root.innerHTML = `<section class="golf-courses">
     <div class="golf-head"><div><p data-course-environment></p><h2 data-course-name>Mini Golf Courses</h2></div>
-      <button class="btn" data-golf="courses">${custom?'Back to editor':'Courses'}</button></div>
+      <button class="btn" data-golf="courses">${custom?'Back to editor':online?'Back to scorecard':'Courses'}</button></div>
     <div data-golf-menu></div>
     <div data-golf-play hidden>
       <div class="golf-stats"><p data-golf-hole></p><p data-golf-strokes></p></div>
@@ -36,7 +38,7 @@ function playGolfCourses(root, options) {
           <button class="btn" data-golf="replay-toggle">Pause replay</button>
           <button class="btn" data-golf="replay-restart">Restart replay</button>
           <label>Speed <select data-replay-speed><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-          <button class="btn" data-golf="replay-save" ${custom?'hidden':''}>Save replay</button>
+          <button class="btn" data-golf="replay-save" ${custom||online?'hidden':''}>Save replay</button>
           <button class="btn" data-golf="replay-delete" hidden>Delete saved replay</button>
           <button class="btn" data-golf="replay-exit">Exit replay</button>
         </div>
@@ -71,6 +73,7 @@ function playGolfCourses(root, options) {
 
   function courses() {
     if (custom) { show('creative'); return; }
+    if (online) { online.back(); return; }
     stop();
     replay = null;
     course = null;
@@ -78,7 +81,7 @@ function playGolfCourses(root, options) {
     menu.hidden = false;
     select('[data-course-name]').textContent = 'Choose a course';
     select('[data-course-environment]').textContent = 'MINI GOLF COURSES';
-    menu.innerHTML = `<div class="golf-course-grid">${golfCourses.map((entry,id)=>`<article class="golf-course-card" data-biome="${entry.environment}">
+    menu.innerHTML = `<p><button class="btn" data-golf="online">Play online with friends</button></p><div class="golf-course-grid">${golfCourses.map((entry,id)=>`<article class="golf-course-card" data-biome="${entry.environment}">
       <div class="golf-course-art" aria-hidden="true"></div>
       <div class="golf-course-copy"><small>${entry.environment} · 6 holes</small><h3>${entry.name}</h3>
       <p>Par ${entry.holes.reduce((sum,level)=>sum+level.par,0)}${saved.bests[id] ? ' · Best ' + Number(saved.bests[id]) + ' strokes' : ''}</p>
@@ -96,7 +99,7 @@ function playGolfCourses(root, options) {
     course = custom ? {
       ...golfCourses.find(entry=>entry.environment===custom.environment), name:custom.name, holes:[arcadeGolfMaps.holeFor(custom)]
     } : golfCourses[id];
-    round = {id,index:0,scores:[]};
+    round = {id,index:online?.hole ?? 0,scores:[]};
     zoom = 1;
     select('[data-golf=zoom]').textContent = 'Zoom in';
     menu.hidden = true;
@@ -130,7 +133,7 @@ function playGolfCourses(root, options) {
     select('[data-golf-status]').textContent = message;
     puttControl.disabled = rolling || paused || !!result || !!replay;
     powerControl.disabled = puttControl.disabled;
-    const savedReplay = saved.replay?.version===1 && saved.replay.course===round.id &&
+    const savedReplay = !online && saved.replay?.version===1 && saved.replay.course===round.id &&
       saved.replay.hole===round.index && !custom;
     select('[data-golf=pause]').disabled = !!result || !!replay;
     const watch = select('[data-replay-open]');
@@ -140,7 +143,9 @@ function playGolfCourses(root, options) {
     select('[data-golf=replay-delete]').hidden = !savedReplay;
     overlayPanel.hidden = !!replay || (!paused && !result);
     if (paused) overlayPanel.innerHTML = `<h3>Paused</h3><button class="btn big" data-golf="pause">Resume</button>
-      <button class="btn" data-golf="reset">Restart hole</button><button class="btn" data-golf="start" data-course="${round.id}">Restart course</button>`;
+      ${online?'':`<button class="btn" data-golf="reset">Restart hole</button><button class="btn" data-golf="start" data-course="${round.id}">Restart course</button>`}`;
+    if (result === 'online') overlayPanel.innerHTML = `<h3>${strokes>=12?'Stroke limit reached':`Holed in ${strokes}`}</h3>
+      <button class="btn big" data-golf="submit-score" ${submitting?'disabled':''}>Post ${Math.min(12,strokes)} ${strokes===1?'stroke':'strokes'}</button>`;
     if (result === 'hole') overlayPanel.innerHTML = `<h3>Holed in ${strokes}</h3><p>${strokes < hole.par ? 'Under par' : strokes === hole.par ? 'Par' : 'Over par'}</p>
       <button class="btn big" data-golf="next">Next hole</button><button class="btn" data-golf="replay">Watch shot</button>`;
     if (result === 'round') {
@@ -176,7 +181,7 @@ function playGolfCourses(root, options) {
     }
     if (outcome === 'hole') {
       round.scores.push(strokes);
-      result = round.index === course.holes.length-1 ? 'round' : 'hole';
+      result = online ? 'online' : round.index === course.holes.length-1 ? 'round' : 'hole';
       sfx.match();
       if (result === 'round' && !custom) {
         const total = round.scores.reduce((sum,score)=>sum+score,0);
@@ -188,6 +193,7 @@ function playGolfCourses(root, options) {
         }
       }
     }
+    if (online && strokes>=12) result='online';
     update();
     if (result) overlayPanel.querySelector('button').focus({preventScroll:true});
   }
@@ -393,6 +399,16 @@ function playGolfCourses(root, options) {
     const button = event.target.closest('[data-golf]');
     if (!button) return;
     const action = button.dataset.golf;
+    if (action === 'online') show('golf-online');
+    if (action === 'submit-score' && online && !submitting) {
+      submitting = true;
+      update();
+      online.submit(Math.min(12,strokes)).then(()=>{
+        if(!abort.signal.aborted)online.back();
+      }).catch(error=>{
+        if(!abort.signal.aborted){submitting=false;message=error.message;update();}
+      });
+    }
     if (action === 'start') choose(Number(button.dataset.course));
     if (action === 'courses') courses();
     if (action === 'putt') shoot();
@@ -444,7 +460,7 @@ function playGolfCourses(root, options) {
     }
   },events);
   document.addEventListener('visibilitychange',()=>document.hidden ? stop() : course && startLoop(),events);
-  if (custom) choose(0); else courses();
+  if (custom) choose(0); else if (online) choose(online.course); else courses();
   return () => { stop(); abort.abort(); };
 }
 

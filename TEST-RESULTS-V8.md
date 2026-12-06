@@ -119,3 +119,7 @@ Physics tests reached gold on all four trails and checked braking, checkpoint re
 ## V8.1 Obstacle Royale
 
 Engine tests covered jumping a gap, checkpoint respawn, platform movement and the four-to-two-to-one bot cup. Chromium completed Boardwalk Bounce by keyboard and then followed the bots from elimination to the three-round cup final.
+
+## V8.1 Mini Golf Online
+
+The hosted SQL suite and isolated SQL bridge checked a four-seat cap, outsider denial, turn order, duplicate submissions, final scores and account XP isolation. Four Chromium contexts completed a private one-hole round through the game UI with separate accounts and a shared scorecard. One context used a mobile-size viewport. Hosted tests used rollback fixtures and the browser used the local SQL bridge.
