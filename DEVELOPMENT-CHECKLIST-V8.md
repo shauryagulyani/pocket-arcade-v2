@@ -8,7 +8,8 @@
 - [x] Verify all 23 entries launch and exit in Chromium browser smoke checks, including offline reload.
 - [x] Implement and test account wallet credits, purchases and equipment without importing device balances.
 - [x] Recover expired sessions, resend codes and revoke individual or all sessions.
-- [ ] Complete Stage 10 hosted Auth and permission tests, and resolve browser-local economy and cosmetic migration.
+- [x] Preserve local purchases and add one-time, owner-reviewed credits for verified legacy balances and items.
+- [ ] Run Stage 10 hosted Auth and permissions checks and complete approved reviews where trusted records exist.
 - [x] Stage 11 party invitations, ready status, leadership and handoff to invite-only rooms.
 - [ ] Stage 11 matchmaking, spectators, custom matches, clubs and social features.
 - [x] Stage 12 Mini Golf Courses offline increment and the original game’s power control.

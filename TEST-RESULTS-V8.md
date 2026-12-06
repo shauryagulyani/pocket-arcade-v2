@@ -57,3 +57,5 @@ The [screenshots](docs/v8-preview/README.md) use synthetic local data where an a
 ## Account sessions and recovery
 
 The Node suite passed 37 tests. A mobile-size Chromium run used a local Auth HTTP fixture to verify recovery after a rejected refresh token, code resending, same-account device coin and cosmetic retention, local session retention after revoking other sessions, and clearing the session on all-device sign-out. Confirm the same flow against hosted staging and its email provider before rollout.
+
+The legacy wallet suite verified owner-only review actions, account isolation, existing gift retention, exact retries and rejection of a second credit. Two local Chromium profiles checked credit entry, the recipient receipt and the account balance while device coins stayed the same.

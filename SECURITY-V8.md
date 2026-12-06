@@ -17,3 +17,5 @@ Arcade Origins uses existing verified reward rows for qualifying XP. Claim recor
 Bug reports are rate limited and visible to their authors and existing owners. The endpoint stores a coarse screen category only when submitted. It collects no browser logs, tokens, screenshot files or exact location. Owner status changes require a reason and append a row to the private audit table.
 
 The Workshop accepts only the versioned golf JSON format with an exact 16 × 10 grid, a bounded title and description and enumerated tiles. It tests tee-to-cup connectivity and rejects extra keys. A custom map plays outside the personal-best and reward flows. Replay playback renders captured golf positions without altering live simulation or progression.
+
+Legacy device coins and items have no trusted purchase ledger. Credits require the existing server-owned owner role, a recorded reason and an open account wallet. Each account can receive one credit, and identical retries are idempotent. Owner evidence is private. The recipient can view a receipt without the evidence field.

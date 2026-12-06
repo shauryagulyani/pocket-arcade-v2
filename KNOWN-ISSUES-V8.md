@@ -1,6 +1,6 @@
 # V8.0 known issues and work remaining
 
-- Stage 10 is an initial increment. Browser-local coins and local cosmetic purchases remain available on the original device. Account wallets begin at zero and accept new server-issued credits after activation. Moving pre-existing device-only coins and cosmetics requires a migration policy because the browser has no trusted history of local spending. Restoring a theme requires its existing entitlement.
+- Stage 10 is an initial increment. Browser-local coins and local cosmetic purchases remain available on the original device. Account wallets begin at zero and accept new server-issued credits after activation. The owner can post a one-time credit supported by trusted records. Device-only amounts and purchases without evidence remain on the original device. Restoring a theme requires its existing entitlement.
 - Cloud backup and restore are explicit actions. Account-owned equipment syncs through the account wallet. Device-only equipment, achievements and maps are outside the backup format. Existing server progression and entitlements retain their current storage paths.
 - Browser-bound accounts need their original authenticated session to link an email. Recovering a legacy identity with only a username is unsupported.
 - Each stage has open tasks listed in the [development checklist](DEVELOPMENT-CHECKLIST-V8.md). The current draft is intended for isolated review.

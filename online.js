@@ -210,7 +210,7 @@ const arcadeOnline = (() => {
     el.innerHTML = `<section class="v5-online">
       <div class="v5-sectionhero"><h2>Online profile</h2><p>Your Pocket Arcade username, icon and gifts.</p></div>
       <div data-online-profile></div><div data-online-auth></div><p class="v5-status" role="status"></p>
-      <div data-online-gifts></div><div data-online-admin></div>
+      <p class="v5-panel" data-legacy-receipt hidden></p><div data-online-gifts></div><div data-online-admin></div>
     </section>`;
     const status = el.querySelector('[role=status]');
     const profilePanel = el.querySelector('[data-online-profile]');
@@ -324,6 +324,7 @@ const arcadeOnline = (() => {
       drawProfile();
       drawAdmin();
       if (account.banned) { drawGifts(); tell(''); return; }
+      if (account.username) arcadeLegacyWallet.receipt(el.querySelector('[data-legacy-receipt]'));
       const count = await refreshGifts();
       tell(count ? `${count} new gift${count===1?'':'s'} added.` : '');
     }

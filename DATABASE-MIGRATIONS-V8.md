@@ -101,3 +101,18 @@ select has_table_privilege('authenticated','arcade_private.v8_bug_reports','sele
 ```
 
 Expect false, false, true for the privilege checks. Confirm that a regular test account can see its own reports and that an existing owner test account can review and update them.
+
+## Stage 10 legacy wallet review
+
+Apply [the legacy wallet review migration](supabase/migrations/20261206015214_stage_10_legacy_wallet_review.sql) after the account wallet migration. Its private review table records the recipient, acting owner, credit, cosmetic IDs and reason. Each account has one review. Coin credits use the normal gift ledger and item credits reuse the existing locker entitlements.
+
+Open the account wallet under a staging player, then use **Owner dashboard → Legacy wallet review** from the staging owner account. The historical gift total shows issuance, and the owner must verify any credit separately. Always leave existing device data intact. Run [the legacy wallet SQL suite](tests/stage-10-legacy-wallet.sql).
+
+```sql
+select relrowsecurity from pg_class where oid='arcade_private.v8_legacy_wallet_reviews'::regclass;
+select has_table_privilege('authenticated','arcade_private.v8_legacy_wallet_reviews','select,insert,update,delete'),
+  has_function_privilege('anon','public.arcade_v8_legacy_wallet(text,text,jsonb)','execute'),
+  has_function_privilege('authenticated','public.arcade_v8_legacy_wallet(text,text,jsonb)','execute');
+```
+
+Expect RLS enabled and false, false, true for the grant checks. For recovery, revoke authenticated execution of the new function while retaining review and gift records.

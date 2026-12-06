@@ -158,6 +158,7 @@ function show(view, room) {
     const owner = view === 'owner' && arcadeOnline.status()?.owner;
     titleEl.textContent = owner ? 'Owner dashboard' : 'Bug reports';
     cleanup = arcadeReports.render(app, owner, room);
+    if (owner) arcadeLegacyWallet.ownerPanel(app);
   }
   else if (view === 'season') { titleEl.textContent = 'Season'; cleanup = arcadeSeason.render(app); }
   else if (view === 'achievements') { titleEl.textContent = 'Achievements'; cleanup = arcadeProgress.render(app); }
