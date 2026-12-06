@@ -25,7 +25,7 @@ registerLazyGame({
 registerLazyGame({
   id:'speed-trials',name:'Speed Trials',icon:'🏁',desc:'3D track racing · 5 circuits',order:1.5,localOnly:true,
   fmt:value=>value.toFixed(3)+'s'
-}, 'games/speed-trials.js?v=1', ['games/speed-trials-core.js?v=1','games/speed-trials-render.js?v=1']);
+}, 'games/speed-trials.js?v=2', ['games/speed-trials-core.js?v=1','games/speed-trials-render.js?v=1']);
 
 registerLazyGame({
   id:'rocket-arena',name:'Rocket Arena',icon:'⚽',desc:'Car football · training and bot matches',order:3.5,
@@ -34,4 +34,4 @@ registerLazyGame({
 
 registerLazyGame({
   id:'block-world',name:'Block World',icon:'🧊',desc:'3D creative sandbox · saved worlds',order:6.5,localOnly:true,fmt:String
-}, 'games/block-world.js?v=1', ['games/block-world-core.js?v=1']);
+}, 'games/block-world.js?v=2', ['games/block-world-core.js?v=1']);

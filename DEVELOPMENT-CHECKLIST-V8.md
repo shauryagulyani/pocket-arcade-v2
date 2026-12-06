@@ -31,7 +31,8 @@
 - [x] Stage 14 owner announcement drafts, previews, scheduling, dismissals and version history.
 - [ ] Stage 14 player, shop, game, event and analytics management.
 - [x] Stage 15 installability, offline download controls, shell gamepad navigation and frame timing.
-- [ ] Stage 15 universal controls, graphics presets, full gamepad coverage and performance tuning.
+- [x] Stage 15 Low, Medium, High, Ultra and Custom graphics for Speed Trials and Block World, a drawing-buffer budget and measured low-FPS suggestions.
+- [ ] Stage 15 universal controls, graphics coverage across more games, full gamepad coverage and performance tuning.
 - [x] Stage 16 local golf editor, map imports and exports, drafts and shot replays.
 - [ ] Stage 16 map sharing, other editors and replays, and ghost racing.
 - [x] Stage 17 local regression and permissions testing, numbered migrations and draft screenshots.

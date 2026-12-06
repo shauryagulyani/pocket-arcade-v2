@@ -127,14 +127,14 @@ function blockWorld(root) {
 
   function renderSize() {
     if (!renderer || play.hidden) return;
-    renderer.setSize(viewport.clientWidth,viewport.clientHeight,false);
-    camera.aspect=viewport.clientWidth/Math.max(1,viewport.clientHeight);
+    const width=Math.max(1,viewport.clientWidth),height=Math.max(1,viewport.clientHeight);
+    arcadePerformance.sizeRenderer(renderer,width,height);
+    camera.aspect=width/height;
     camera.updateProjectionMatrix();
   }
 
   function setup() {
-    renderer=new three.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+    renderer=new three.WebGLRenderer(arcadePerformance.rendererOptions(canvas));
     scene=new three.Scene();
     camera=new three.PerspectiveCamera(68,1,.06,88);
     camera.rotation.order='YXZ';

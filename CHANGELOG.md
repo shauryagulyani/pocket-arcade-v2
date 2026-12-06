@@ -9,6 +9,7 @@
 - Expanded Arcade Origins to 50 free levels, with a season locker for account-synced frames, banners, titles, badges and theme accents.
 - Added three optional weekly quests with account XP for verified Hoops Shootout and Moto Rush matches and a week of claim grace.
 - Added owner-written announcements with saved drafts, plain-text previews, scheduling, expiry, homepage dismissal and optional version history.
+- Added five graphics presets for Speed Trials and Block World, with custom render resolution, anti-aliasing and FPS-based suggestions.
 
 ## V7.0
 

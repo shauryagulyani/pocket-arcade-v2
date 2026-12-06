@@ -95,3 +95,7 @@ The weekly quest suite verified current and previous UTC weeks, distinct modes a
 ## Announcements
 
 The isolated SQL suite verified owner-only writes, stale revision rejection, draft and schedule privacy, expiration, changelog retention and audit records. Desktop and guest mobile-size Chromium profiles verified draft preview, plain-text message rendering, publication, homepage dismissal after reload, version history, unpublishing and future scheduling.
+
+## Graphics
+
+Chromium at 2× device pixel density verified actual WebGL drawing-buffer sizes and anti-aliasing in Speed Trials with Low and High. Custom resolution and anti-aliasing survived reload and changed Block World. The measured FPS overlay reported the active preset.

@@ -64,7 +64,7 @@ function speedTrials(root) {
   function resizeCanvas() {
     if (!renderer || !graphics) return;
     const width = Math.max(1,viewport.clientWidth), height = Math.max(1,viewport.clientHeight);
-    renderer.setSize(width,height,false);
+    arcadePerformance.sizeRenderer(renderer,width,height);
     graphics.resize(width,height);
     isDirty = true;
   }
@@ -268,8 +268,7 @@ function speedTrials(root) {
 
   import(new URL('build-webgl/vendor/three/three.module.js',document.baseURI)).then(THREE=>{
     if (abort.signal.aborted) return;
-    renderer = new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+    renderer = new THREE.WebGLRenderer(arcadePerformance.rendererOptions(canvas));
     setupTrack(0,THREE);
     resize = new ResizeObserver(resizeCanvas);
     resize.observe(viewport);
