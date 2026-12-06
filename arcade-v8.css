@@ -98,3 +98,29 @@
 #controller-prompts {color:var(--text);padding:9px 12px;margin:8px 0;border-radius:8px;background:var(--panel);font-size:.82rem}
 #arcade-performance {position:fixed;right:8px;bottom:8px;z-index:32;padding:7px 10px;pointer-events:none;
   color:#e8ffe5;background:#101623ef;border-radius:6px;font:12px ui-monospace,monospace}
+
+.arcade-creative {max-width:1100px;margin:auto}
+.creative-columns {display:grid;grid-template-columns:minmax(185px,1fr) minmax(0,3.5fr);gap:14px}
+.creative-editor label {margin:8px 0}
+.creative-tools {display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.creative-tools [aria-pressed=true] {outline:2px solid var(--accent);outline-offset:1px}
+.creative-board {display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:1px;background:#22374a;padding:4px;border-radius:8px;margin:12px 0}
+.creative-board button {min-width:0;aspect-ratio:1;display:grid;place-items:center;border:0;color:#fff;padding:0;cursor:pointer;font-size:clamp(.7rem,2vw,1.2rem)}
+.creative-board [data-tile=grass] {background:#32765d}
+.creative-board [data-tile=wall] {background:#303c57}
+.creative-board [data-tile=sand] {background:#c09258}
+.creative-board [data-tile=water] {background:#256c9c}
+.creative-board :is([data-tile=east],[data-tile=west],[data-tile=north],[data-tile=south]) {background:#316672}
+.creative-board :is([data-tile=tee],[data-tile=cup]) {background:#458946}
+.creative-board [aria-current=true] {box-shadow:inset 0 0 0 2px #fff3bc}
+.creative-file-actions {margin-top:12px}
+.creative-map-row {margin:8px 0}
+.creative-map-row button {max-width:100%;overflow-wrap:anywhere;text-align:left}
+.replay-controls {margin:10px 0;padding:10px;background:var(--panel);border-radius:8px}
+.replay-controls > label {display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.replay-controls input {flex:1}
+.replay-controls .golf-actions {flex-wrap:wrap;justify-content:flex-start}
+@media(max-width:720px) {
+  .creative-columns {grid-template-columns:1fr}
+  .arcade-top .arcade-nav {flex-wrap:wrap}
+}

@@ -15,3 +15,5 @@ Party membership and invitations are private. Each player has at most one active
 Arcade Origins uses existing verified reward rows for qualifying XP. Claim records have a unique player, season and tier key. The server reads reward quantities from the track and records each claim and gift in the same transaction.
 
 Bug reports are rate limited and visible to their authors and existing owners. The endpoint stores a coarse screen category only when submitted. It collects no browser logs, tokens, screenshot files or exact location. Owner status changes require a reason and append a row to the private audit table.
+
+The Workshop accepts only the versioned golf JSON format with an exact 16 × 10 grid, a bounded title and description and enumerated tiles. It tests tee-to-cup connectivity and rejects extra keys. A custom map plays outside the personal-best and reward flows. Replay playback renders captured golf positions without altering live simulation or progression.

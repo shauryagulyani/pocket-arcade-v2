@@ -18,3 +18,5 @@ See [Stage 9 release notes](RELEASE-STAGE-9.md).
 - Added private bug submissions from the site and game screens, plus an owner-only report queue with audited status updates.
 - Added a web app manifest, app icons, offline download controls and an opt-in update prompt.
 - Added standard gamepad navigation across the arcade shell and an optional measured frame timing overlay.
+- Added the Mini Golf Workshop with validated map files, drafts, version history, tile editing and playable previews.
+- Added local golf shot replays with a timeline, playback speeds and replay saving.

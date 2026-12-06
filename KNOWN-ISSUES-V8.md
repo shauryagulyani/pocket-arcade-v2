@@ -10,3 +10,4 @@
 - Arcade Origins uses daily bonuses and eligible Stage 9 achievements as XP sources. Weekly quests, game mastery, new cosmetic categories and advanced profile settings remain pending. The first track has no deadline.
 - The Owner dashboard contains bug-report review and status updates. Attachment uploads, player administration, granular roles, shop and game editors, events, announcements and analytics remain pending.
 - App installation depends on the browser and device. Offline downloads cover the bundled games. Full per-game remapping, graphics presets and per-game download management are pending.
+- The Workshop edits a single golf hole. Map drafts and versions live on the current device. Friends’ maps, online sharing, editors for other engines, other replay formats and ghost racing remain pending.

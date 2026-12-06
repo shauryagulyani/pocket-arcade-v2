@@ -18,6 +18,7 @@
 - [ ] Stage 14 player, shop, game, event, announcement and analytics management.
 - [x] Stage 15 installability, offline download controls, shell gamepad navigation and frame timing.
 - [ ] Stage 15 universal controls, graphics presets, full gamepad coverage and performance tuning.
-- [ ] Stage 16 map editors, creative library, replays and ghosts.
+- [x] Stage 16 local golf editor, map imports and exports, drafts and shot replays.
+- [ ] Stage 16 map sharing, other editors and replays, and ghost racing.
 - [ ] Stage 17 staging, real-device testing, screenshots and release review.
 - [ ] Obtain production approval.

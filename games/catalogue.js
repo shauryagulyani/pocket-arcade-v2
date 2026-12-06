@@ -20,4 +20,4 @@
 registerLazyGame({
   id:'golf-courses', name:'Mini Golf Courses', icon:'⛳', desc:'18 holes · 3 courses', order:3, localOnly:true,
   fmt:value=>value+' strokes'
-}, 'games/golf-courses.js?v=1', ['games/golf-courses-data.js?v=1','games/golf-physics.js?v=1']);
+}, 'games/golf-courses.js?v=2', ['games/golf-courses-data.js?v=1','games/golf-physics.js?v=1']);

@@ -35,3 +35,7 @@ The report SQL suite and nine previous SQL suites passed in local PGlite. The su
 ## Browser checks for Arcade Origins, reports and installation
 
 Two independent Chromium profiles using the local SQL bridge completed season coin and cosmetic claims, player bug submission and an owner status update. A persistent Chromium profile reported no PWA installation errors. Offline asset deletion, download and launch passed. In the same browser, the measured frame timing overlay updated and a simulated standard controller switched tabs, selected a control and navigated back. Native OS installation and physical gamepads remain unverified.
+
+## Creative and replay increment
+
+The Node suite passed 36 tests, including map parsing, bounded tile geometry, reachability and all 18 course solutions. Chromium exercised edit, undo, redo, save, export, invalid import rejection and launching a custom hole. The custom hole finished without adding a best score. Chromium also checked replay pause, speed, timeline, save, reopen, delete and unchanged stroke counts.

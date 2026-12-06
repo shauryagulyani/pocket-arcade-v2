@@ -153,6 +153,7 @@ function show(view, room) {
   document.getElementById('game-report').hidden = !GAMES.some(game => game.id === view);
   if (view === 'menu') { titleEl.textContent = 'Pocket Arcade'; arcadeHome.render(app); }
   else if (view === 'ranks') { titleEl.textContent = 'Scores'; cleanup = arcadeRanks.render(app); }
+  else if (view === 'creative') { titleEl.textContent = 'Creative'; cleanup = arcadeCreative.render(app); }
   else if (view === 'report' || view === 'owner') {
     const owner = view === 'owner' && arcadeOnline.status()?.owner;
     titleEl.textContent = owner ? 'Owner dashboard' : 'Bug reports';
@@ -179,9 +180,11 @@ function show(view, room) {
     titleEl.textContent = game.icon + ' ' + (game.title || game.name);
     arcadeRanks.select(game.id);
     const launch = implementation => {
-      cleanup = implementation.fn(app);
-      store.d.last = view;
-      arcadeHome.recordPlay(view);
+      cleanup = implementation.fn(app, room);
+      if (!room?.customGolf) {
+        store.d.last = view;
+        arcadeHome.recordPlay(view);
+      }
     };
     if (!game.load) launch(game);
     else {
