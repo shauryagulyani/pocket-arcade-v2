@@ -1,0 +1,224 @@
+function obstacleRoyale(root) {
+  const rules=obstacleRoyaleCore;
+  const saves=store.d.saves.obstacleRoyale ||= {best:{},colour:'#75e8d9',wins:0};
+  const colours={'#75e8d9':'Mint','#ffc978':'Apricot','#baabff':'Lavender','#f8a5cd':'Berry'};
+  const abort=new AbortController(), events={signal:abort.signal};
+  const keys=new Set(), held=new Map();
+  let series, course=rules.courses[0], entrants=[], clock=0, phase='menu', frame=0, last=0, lag=0, camera=0;
+  let padBefore=[], jumpQueued=false, dirty=true, verdict='';
+  root.innerHTML=`<section class="royale-game">
+    <div class="royale-head"><div><h2>Obstacle Royale</h2><p data-royale-course></p></div><div><strong data-royale-clock>0:00.0</strong><span data-royale-progress></span></div></div>
+    <div class="royale-board"><canvas width="900" height="520" tabindex="0" aria-label="Obstacle race"></canvas><div class="royale-overlay"></div></div>
+    <div class="royale-toolbar"><button class="btn" data-royale="pause">Pause</button><button class="btn" data-royale="menu">Race setup</button></div>
+    <div class="royale-touch" hidden>
+      <button class="btn" data-royale-hold="left" aria-label="Move left">←</button><button class="btn" data-royale-hold="right" aria-label="Move right">→</button>
+      <button class="btn" data-royale-hold="run">Run</button><button class="btn" data-royale-hold="jump">Jump</button>
+    </div>
+    <p aria-live="polite" data-royale-status></p>
+    <details><summary>Controls</summary><p>W or ↑ runs. S or ↓ slows. A/D or ←/→ moves sideways. Space jumps. Esc pauses.
+      On a standard controller, use the left stick or right trigger to run, the left stick to steer, A or Cross to jump, and Start to pause.</p></details>
+  </section>`;
+  const $=selector=>root.querySelector(selector);
+  const canvas=$('canvas'), ctx=canvas.getContext('2d'), overlay=$('.royale-overlay');
+  const time=value=>Math.floor(value/60)+':'+(value%60).toFixed(1).padStart(4,'0');
+  const say=message=>{$('[data-royale-status]').textContent=message;};
+  const human=()=>entrants.find(person=>!person.bot);
+
+  function project(x,s,h=0) { return [450+x*55,390-(s-camera)*25-h*35]; }
+  function path(points,fill) {
+    ctx.beginPath();ctx.moveTo(...points[0]);
+    for(const point of points.slice(1))ctx.lineTo(...point);
+    ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+  }
+  function shape(x1,x2,a,b,fill) { path([project(x1,a),project(x2,a),project(x2,b),project(x1,b)],fill); }
+  function text(label,x,y,fill='#1a2944',size=15) {ctx.font='800 '+size+'px system-ui';ctx.textAlign='center';ctx.fillStyle=fill;ctx.fillText(label,x,y);}
+  function paint() {
+    const background=ctx.createLinearGradient(0,0,0,520);
+    background.addColorStop(0,course.sky);background.addColorStop(.68,course.water);background.addColorStop(1,course.water);
+    ctx.fillStyle=background;ctx.fillRect(0,0,900,520);
+    for(let i=0;i<24;i++){
+      const x=(i*119)%900,y=((i*51+camera*9)%480)+40;
+      ctx.fillStyle=i%4===0?'#ffffff65':'#ffffff2b';ctx.fillRect(x,y,18+i%5*7,2);
+    }
+    const start=Math.max(-3,Math.floor(camera-6)), end=Math.min(course.length+3,Math.ceil(camera+17));
+    for(let s=start;s<end;s+=.25) {
+      const bridge=course.pontoons.find(([a,b])=>s+.12>a && s+.12<b);
+      if(bridge){
+        const x=rules.platformX(bridge,clock);
+        shape(x-bridge[2],x+bridge[2],s,s+.26,((s*4)%2)?'#63d9c3':'#8ff7d2');
+      } else if(rules.floor(course,0,s+.12,clock)){
+        shape(-4.7,4.7,s,s+.26,Math.floor(s/2)%2?course.island:'#254951');
+        shape(-4.7,-4.47,s,s+.26,course.trim);shape(4.47,4.7,s,s+.26,course.trim);
+        if(Math.floor(s*4)%12===0)shape(-.045,.045,s,s+.24,'#ffffff70');
+      }
+    }
+    for(const s of [...course.checkpoints,course.length]){
+      if(s<start || s>end)continue;
+      const done=human()?.checkpoint>=s;
+      shape(-4.7,4.7,s-.2,s+.2,done?'#adff91':course.trim);
+      const [x,y]=project(-4,s);
+      text(s===course.length?'FINISH':'CHECKPOINT',x+53,y-7,'#fff',13);
+    }
+    for(const sweep of course.sweeps){
+      const [s,r]=sweep;
+      if(s<start-4 || s>end+4)continue;
+      const angle=rules.sweepAngle(sweep,clock),x=Math.cos(angle)*r,d=Math.sin(angle)*r;
+      ctx.beginPath();ctx.moveTo(...project(-x,s-d,.43));ctx.lineTo(...project(x,s+d,.43));
+      ctx.lineWidth=13;ctx.strokeStyle='#351f43';ctx.lineCap='round';ctx.stroke();
+      ctx.lineWidth=8;ctx.strokeStyle='#ff8c86';ctx.stroke();
+      const [cx,cy]=project(0,s,.45);ctx.fillStyle='#fff4a0';ctx.beginPath();ctx.arc(cx,cy,6,0,Math.PI*2);ctx.fill();
+    }
+    for(const person of [...entrants].sort((a,b)=>b.s-a.s)){
+      if(person.s<start-1 || person.s>end+2 || person.penalty>.38)continue;
+      const [x,y]=project(person.x,person.s,person.h);
+      const [,shadow]=project(person.x,person.s);
+      ctx.beginPath();ctx.ellipse(x,shadow+2,15,6,0,0,Math.PI*2);ctx.fillStyle='#0f1f3663';ctx.fill();
+      ctx.beginPath();ctx.roundRect(x-12,y-30,24,30,10);ctx.fillStyle=person.colour;ctx.fill();
+      ctx.fillStyle='#23364b';ctx.fillRect(x-6,y-20,12,4);
+      ctx.fillStyle='#ffffffc0';ctx.fillRect(x-8,y-26,9,2);
+      text(person.bot?person.name+' · BOT':'YOU',x,y-38,person.bot?'#fff':'#e6ff98',person.bot?12:16);
+    }
+  }
+
+  function setup() {
+    phase='menu';series=null;entrants=[];clock=0;camera=0;dirty=true;
+    overlay.hidden=false;
+    overlay.innerHTML=`<form class="royale-card"><h3>Choose an event</h3>
+      <label>Mode <select name="mode"><option value="practice">Solo practice</option><option value="cup">Three-round cup vs bots</option></select></label>
+      <label>Course <select name="course">${rules.courses.map((item,index)=>`<option value="${index}" ${item===course?'selected':''}>${item.name}</option>`).join('')}</select></label>
+      <label>Runner colour <select name="colour">${Object.entries(colours).map(([value,label])=>`<option value="${value}" ${saves.colour===value?'selected':''}>${label}</option>`).join('')}</select></label>
+      <button class="btn big">Start race</button></form>`;
+    hud();
+  }
+
+  function hud() {
+    $('[data-royale-course]').textContent=course.name+(series?' · Round '+(series.round+1)+'/3':'');
+    $('[data-royale-clock]').textContent=time(clock);
+    const runner=human();
+    $('[data-royale-progress]').textContent=runner && phase!=='menu' ? `${Math.max(0,Math.floor(runner.s))} / ${course.length} m` : '';
+    $('[data-royale=pause]').disabled=phase!=='race';
+    $('[data-royale=menu]').disabled=phase==='menu';
+    $('.royale-touch').hidden=phase!=='race' || !human() || human().finish!==null;
+  }
+
+  function launch(qualifiers) {
+    phase='race';clock=0;lag=0;camera=0;keys.clear();held.clear();jumpQueued=false;
+    entrants=rules.runners(qualifiers);
+    overlay.hidden=true; say(human()?'Race to the finish. Jump the gaps.':'Spectating. The remaining runners are bots.');
+    dirty=true;hud();canvas.focus({preventScroll:true});
+  }
+
+  function results() {
+    phase='result';keys.clear();held.clear();
+    const ranked=rules.rank(entrants), you=human();
+    if(you?.finish!==undefined && you.finish!==null){
+      const key=course.id;
+      if(!saves.best[key] || you.finish<saves.best[key]){saves.best[key]=you.finish;store.save();}
+    }
+    const advance=series ? rules.qualifiers(entrants,[4,2,1][series.round]) : [];
+    const hasNext=series && series.round<2 && advance.length>1;
+    verdict=hasNext?(advance.some(r=>!r.bot)?'Qualified':'Eliminated'):series?
+      (advance.length ? (advance[0].bot?advance[0].name+' (bot) wins':'You won the cup'):'No finisher'):(you.finish===null?'Time limit reached':'Course complete');
+    if(series && !hasNext && advance.length && !advance[0].bot){saves.wins++;store.save();}
+    if(series)series.advance=advance.map(({id,name,colour,pace,skill,bot})=>({id,name,colour,pace,skill,bot}));
+    overlay.hidden=false;dirty=true;hud();
+    overlay.innerHTML=`<section class="royale-card"><h3>${verdict}</h3>
+      <ol>${ranked.map(r=>`<li><strong>${r.name}${r.bot?' (bot)':''}</strong> <span>${r.finish===null?'DNF':time(r.finish)} · ${r.falls} falls</span></li>`).join('')}</ol>
+      ${hasNext?'<button class="btn big" data-royale="next">Next round</button>':''}
+      <button class="btn" data-royale="menu">Race setup</button></section>`;
+    overlay.querySelector('button').focus({preventScroll:true});
+  }
+
+  function action(name) {
+    if(name==='menu'){setup();say('');}
+    if(name==='next' && phase==='result' && series?.advance.length>1){
+      series.round++;course=rules.courses[(series.first+series.round)%3];launch(series.advance);
+    }
+    if(name==='pause' && phase==='race'){
+      phase='pause';keys.clear();held.clear();jumpQueued=false;
+      overlay.hidden=false;overlay.innerHTML='<section class="royale-card"><h3>Paused</h3><button class="btn big" data-royale="resume">Resume</button></section>';
+      hud();overlay.querySelector('button').focus({preventScroll:true});
+    }
+    if(name==='resume' && phase==='pause'){
+      phase='race';overlay.hidden=true;hud();canvas.focus({preventScroll:true});
+    }
+  }
+
+  function padInput(){
+    const pad=Array.from(navigator.getGamepads?.()||[]).find(item=>item?.mapping==='standard');
+    const button=i=>pad?.buttons[i]?.value || 0;
+    if(button(9)>.55 && !padBefore[9])action(phase==='pause'?'resume':'pause');
+    if(button(0)>.55 && !padBefore[0] && phase==='menu') overlay.querySelector('form')?.requestSubmit();
+    else if(button(0)>.55 && !padBefore[0] && phase==='result') overlay.querySelector('button')?.click();
+    padBefore=Array.from(pad?.buttons||[],b=>b.value>.55);
+    const use=(name,...codes)=>codes.some(code=>keys.has(code)) || [...held.values()].includes(name);
+    const left=use('left','KeyA','ArrowLeft'),right=use('right','KeyD','ArrowRight');
+    const drive=use('run','KeyW','ArrowUp')?1:Math.max(0,-arcadeControllerNav.axis(pad,1),button(7));
+    const brake=keys.has('KeyS') || keys.has('ArrowDown') || button(6)>.55;
+    return {drive:brake?0:drive,side:left||right?Number(right)-Number(left):arcadeControllerNav.axis(pad,0),
+      jump:jumpQueued || use('jump','Space') || button(0)>.55};
+  }
+  const fixed=1/90;
+  function tick(now){
+    frame=0;
+    if(document.hidden)return;
+    const delta=last?Math.min(.1,(now-last)/1000):0;last=now;
+    const input=padInput();
+    if(phase==='race'){
+      lag+=delta;
+      if(lag>=fixed)jumpQueued=false;
+      while(lag>=fixed){
+        clock+=fixed;
+        for(const r of entrants)rules.step(course,r,r.bot?rules.botInput(course,r,clock):input,clock,fixed);
+        lag-=fixed;
+      }
+      const focus=human() && human().finish===null ? human() : rules.rank(entrants.filter(r=>r.finish===null))[0] || human() || entrants[0];
+      camera+=(focus.s-camera)*Math.min(1,delta*15);
+      const needed=series?[4,2,1][series.round]:1;
+      const qualified=rules.qualifiers(entrants,needed);
+      const finishersReady=qualified.length===needed;
+      const cutoff=qualified.at(-1)?.finish+7;
+      if(clock>=65 || finishersReady && (!series || !human() || human().finish!==null || clock>=cutoff))results();
+      hud();dirty=true;
+    }
+    if(dirty){paint();dirty=false;}
+    frame=requestAnimationFrame(tick);
+  }
+
+  root.addEventListener('submit',event=>{
+    if(!event.target.matches('.royale-card'))return;
+    event.preventDefault();
+    const data=new FormData(event.target);
+    const index=Number(data.get('course'));
+    course=rules.courses[index];saves.colour=data.get('colour');store.save();
+    series=data.get('mode')==='cup'?{first:index,round:0}:null;
+    launch([{id:0,name:'You',colour:saves.colour},...(series?rules.bots:[])]);
+  },events);
+  root.addEventListener('change',event=>{
+    if(phase==='menu' && event.target.name==='course'){course=rules.courses[Number(event.target.value)];hud();dirty=true;}
+  },events);
+  root.addEventListener('click',event=>{const value=event.target.closest('[data-royale]')?.dataset.royale;if(value)action(value);},events);
+  document.addEventListener('keydown',event=>{
+    if(event.code==='Escape'){action(phase==='pause'?'resume':'pause');return;}
+    if(phase!=='race' || event.target.closest('button,select,input') || !/^(Arrow(Up|Down|Left|Right)|Key[WASD]|Space)$/.test(event.code))return;
+    event.preventDefault();keys.add(event.code);
+    if(event.code==='Space' && !event.repeat)jumpQueued=true;
+  },events);
+  document.addEventListener('keyup',event=>keys.delete(event.code),events);
+  root.addEventListener('pointerdown',event=>{
+    const button=event.target.closest('[data-royale-hold]');
+    if(!button || phase!=='race')return;
+    event.preventDefault();button.setPointerCapture(event.pointerId);held.set(event.pointerId,button.dataset.royaleHold);
+    if(button.dataset.royaleHold==='jump')jumpQueued=true;
+  },events);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(type,event=>held.delete(event.pointerId),events);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){action('pause');cancelAnimationFrame(frame);frame=0;}
+    else if(!frame){last=0;frame=requestAnimationFrame(tick);}
+  },events);
+  window.addEventListener('blur',()=>{keys.clear();held.clear();jumpQueued=false;},events);
+  setup();frame=requestAnimationFrame(tick);
+  return ()=>{abort.abort();cancelAnimationFrame(frame);};
+}
+registerGame({id:'obstacle-royale',name:'Obstacle Royale',icon:'🏝️',desc:'Obstacle courses · solo and bot cups',order:6.2,
+  localOnly:true,fmt:value=>value.toFixed(1)+'s',fn:obstacleRoyale});

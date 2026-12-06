@@ -40,3 +40,6 @@ registerLazyGame({
   id:'mtb-downhill',name:'MTB Downhill',icon:'🚵',desc:'3D downhill riding · four trails',order:4.5,localOnly:true,
   fmt:value=>value+'s'
 }, 'games/mtb-downhill.js?v=1', ['games/mtb-downhill-core.js?v=1','games/mtb-downhill-render.js?v=1']);
+
+registerLazyGame({id:'obstacle-royale',name:'Obstacle Royale',icon:'🏝️',desc:'Obstacle courses · solo and bot cups',order:6.2,
+  localOnly:true,fmt:value=>value.toFixed(1)+'s'}, 'games/obstacle-royale.js?v=1', ['games/obstacle-royale-core.js?v=1']);

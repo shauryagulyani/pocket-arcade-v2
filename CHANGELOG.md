@@ -1,5 +1,9 @@
 # Changelog
 
+## V8.1 — Multiplayer & Creative Update
+
+- Added Obstacle Royale, with three courses, solo practice and elimination cups against labelled bots.
+
 ## V8.0 development
 
 - Added passwordless email-code access and in-place linking for authenticated browser profiles.

@@ -115,3 +115,7 @@ A simulated standard gamepad verified swapping Select and Back, controller-opera
 ## MTB Downhill
 
 Physics tests reached gold on all four trails and checked braking, checkpoint respawns, airborne tricks and ghost interpolation. Chromium completed a keyboard race, changed camera and cosmetics, landed a flip, paused, saved a personal-best ghost and respawned. The offline mobile-size check verified touch throttle, checkpoint reset, simulated controller throttle and pause. The updated branch passed 53 Node tests and launched and exited all 28 game entries with and without network access in Chromium.
+
+## V8.1 Obstacle Royale
+
+Engine tests covered jumping a gap, checkpoint respawn, platform movement and the four-to-two-to-one bot cup. Chromium completed Boardwalk Bounce by keyboard and then followed the bots from elimination to the three-round cup final.

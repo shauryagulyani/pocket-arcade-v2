@@ -23,7 +23,8 @@
 - [x] Stage 12 Rocket Arena training, two bot difficulties, local match settings and cosmetic choices.
 - [x] Stage 12 Block World creative sandbox, seeded biomes, voxel editing and portable worlds.
 - [x] Stage 12 MTB Downhill offline 3D riding, four trails, bike handling, style scoring, cosmetics and local ghosts. The original MTB Rider remains available.
-- [ ] Stage 12 online mini golf, Speed Trials online rankings, Rocket Arena multiplayer, Block World co-op, Obstacle Royale and Street Hoops.
+- [x] V8.1 Obstacle Royale solo practice and three-round bot cups across three courses, with checkpoints, moving platforms and a spectator view after elimination.
+- [ ] V8.1 Obstacle Royale multiplayer, Street Hoops, online mini golf, Speed Trials online rankings, Rocket Arena multiplayer and Block World co-op.
 - [x] Stage 13 initial Arcade Origins reward track.
 - [x] Stage 13 expansion to 50 free Arcade Origins levels, including account-synced banners, frames, titles, badges and themes.
 - [x] Stage 13 weekly quests for server-recorded Hoops Shootout and Moto Rush matches, with one prior week available for claims.

@@ -302,3 +302,23 @@ body.season-theme-active .arcade-top .arcade-nav [aria-current=page] {color:var(
 body.season-theme-active[data-view=menu] {background:radial-gradient(ellipse at 80% 4%,color-mix(in srgb,var(--season-theme) 18%,#141827),#12141e 65%)}
 body.season-frame-active :is(.arcade-progress-banner .arcade-profile-icon,#profile-toggle) {box-shadow:inset 0 0 0 2px var(--season-frame)}
 body.season-banner-active .arcade-progress-banner {background:linear-gradient(120deg,#172349,color-mix(in srgb,var(--season-banner) 60%,#172349))}
+
+.royale-game {max-width:1000px;margin:auto}
+.royale-head,.royale-toolbar {display:flex;gap:12px;align-items:center;justify-content:space-between;margin:8px 0}
+.royale-head h2,.royale-head p {margin:0}
+.royale-head > div:last-child {text-align:right;min-width:78px}
+.royale-head strong,.royale-head span {display:block;font-variant-numeric:tabular-nums}
+.royale-board {position:relative;background:#21465f;overflow:hidden;border-radius:13px}
+.royale-board canvas {display:block;width:100%;height:auto;border:0;border-radius:0;outline-offset:-3px;touch-action:none}
+.royale-overlay {position:absolute;inset:0;display:grid;place-items:safe center;overflow:auto;background:#111d3a75;padding:12px}
+.royale-card {width:min(100%,370px);color:#fff;background:#162139;padding:14px;border:1px solid #667d95;border-radius:12px}
+.royale-card h3 {margin:0 0 10px}
+.royale-card label {display:grid;gap:4px;margin:8px 0}
+.royale-card ol {margin:8px 0 12px;padding-left:22px}
+.royale-card li {padding:3px 0}
+.royale-touch button {min-height:46px;touch-action:none;user-select:none}
+.royale-touch {display:none}
+@media (pointer:coarse) {
+  .royale-touch {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .royale-board canvas {min-height:285px;object-fit:cover}
+}
