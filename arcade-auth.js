@@ -25,13 +25,14 @@ function createArcadeAuth(request, connect, saveSession) {
         response.user.is_anonymous || (current && response.user.id !== current.id)) {
       throw Error('The email login could not be confirmed. Check the code and try again.');
     }
-    saveSession(response);
+    await saveSession(response);
   }
 
-  async function signOut() {
+  async function signOut(scope = 'local') {
+    if (!['local','others','global'].includes(scope)) throw Error('Choose a valid sign-out scope.');
     const session = await connect();
-    await request('/auth/v1/logout?scope=local', {}, session.access_token);
-    saveSession(null);
+    await request('/auth/v1/logout?scope='+scope, {}, session.access_token);
+    if (scope !== 'others') await saveSession(null);
   }
 
   return {user, send, verify, signOut};

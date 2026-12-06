@@ -20,3 +20,4 @@ See [Stage 9 release notes](RELEASE-STAGE-9.md).
 - Added standard gamepad navigation across the arcade shell and an optional measured frame timing overlay.
 - Added the Mini Golf Workshop with validated map files, drafts, version history, tile editing and playable previews.
 - Added local golf shot replays with a timeline, playback speeds and replay saving.
+- Added expired-session recovery, email code resending and scoped sign-out across devices.

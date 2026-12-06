@@ -16,8 +16,10 @@ const arcadeOnline = (() => {
   const localAccount = authSession => authSession?.user?.id || null;
   const initialAccount = localAccount(readSession());
   let session = readSession(), pending = null;
-  let activeAccount = initialAccount;
+  let activeAccount = initialAccount, expiredSession = false;
+  const expiredCodes = new Set(['refresh_token_not_found','refresh_token_already_used','session_not_found','session_expired']);
   function saveSession(value) {
+    expiredSession = false;
     session = value && {...value, expires_at:value.expires_at || Math.floor(Date.now()/1000) + value.expires_in};
     if (session) localStorage.setItem(storageKey, JSON.stringify(session));
     else localStorage.removeItem(storageKey);
@@ -29,7 +31,7 @@ const arcadeOnline = (() => {
     if (event.key !== storageKey) return;
     const next = readSession();
     if (localAccount(next) !== activeAccount) location.reload();
-    else session = next;
+    else { session = next; expiredSession = false; }
   });
   function requestError(path,status,body){
     const code=body.error_code||body.code;
@@ -61,7 +63,12 @@ const arcadeOnline = (() => {
       throw Error('Could not reach Pocket Arcade online. Check your connection and try again.');
     }
     let d;try{d=await r.json();}catch(_){d={};}
-    if(!r.ok)throw Error(requestError(path,r.status,d||{}));return d;
+    if (!r.ok) {
+      const error = Error(requestError(path,r.status,d||{}));
+      error.code = d?.error_code || d?.code;
+      throw error;
+    }
+    return d;
   }
   async function connect(create=false){
     if(pending)return pending;
@@ -71,8 +78,18 @@ const arcadeOnline = (() => {
 
       if(session?.access_token&&Number(session.expires_at)>Date.now()/1000+60)return session;
       if(session?.refresh_token){
-        const d=await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh_token});
-        saveSession(d); return session;
+        try {
+          const next = await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh_token});
+          if (!next?.access_token || !next?.refresh_token || localAccount(next) !== activeAccount) {
+            throw Error('The account session could not be verified.');
+          }
+          saveSession(next);
+          return session;
+        } catch (error) {
+          if (!expiredCodes.has(error.code)) throw error;
+          expiredSession = true;
+          throw Error('This session has expired. Sign in again from Account settings.');
+        }
       }
       if(!create)throw Error('Create your online profile first.');
       const d=await request('/auth/v1/signup',{data:{}});
@@ -89,12 +106,13 @@ const arcadeOnline = (() => {
   async function rpc(name,args={},signal){const s=await connect();return request('/rest/v1/rpc/'+name,args,s.access_token,signal);}
   const icons = {gamepad:'🎮', rocket:'🚀', ghost:'👻', cat:'🐱', star:'⭐', gem:'💎'};
   const hasSession = () => ready && !!(session?.access_token || session?.refresh_token);
-  const auth = createArcadeAuth(request, connect, value => {
+  const auth = createArcadeAuth(request, connect, value => withSessionLock(() => {
+    if (localAccount(readSession()) !== activeAccount) throw Error('This browser’s account changed. Reopen Account settings.');
     if (value && !activeAccount && !localStorage.getItem(legacyOwnerKey)) {
       localStorage.setItem(legacyOwnerKey, 'guest');
     }
     saveSession(value);
-  });
+  }));
   const legacyOwnerKey = storageKey + ':legacy-owner';
   function progressKey(key) {
     if (!ready) return key;
@@ -205,6 +223,7 @@ const arcadeOnline = (() => {
       if (!active) return;
       profilePanel.innerHTML = `<div class="v5-panel">${!ready
         ? '<p>Online play needs the Supabase setup. Your games and local saves are available.</p>'
+        : expiredSession ? '<p>Reconnect this account with its email code to access your online profile.</p>'
         : !account ? `<p>Choose a gaming username for your online profile.</p>
           <button class="btn big" data-online="connect">${hasSession()?'Reconnect':'Use a browser profile'}</button>`
         : account.banned ? `<h3>Account suspended</h3><p>${escape(account.ban_reason || 'Online play is unavailable for this account.')}</p>`
@@ -227,14 +246,18 @@ const arcadeOnline = (() => {
           <p>Check your inbox for the code sent to ${escape(codeRequest.email)}.</p>
           <form data-online-form="verify-code">
             <label>Email code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label>
-            <div class="v5-actions"><button class="btn big">Confirm code</button><button type="button" class="btn" data-online="cancel-code">Use another email</button></div>
+            <div class="v5-actions"><button class="btn big">Confirm code</button>
+              <button type="button" class="btn" data-online="resend-code">Resend code</button>
+              <button type="button" class="btn" data-online="cancel-code">Use another email</button></div>
           </form></section>`;
-      } else if (!hasSession()) {
-        authPanel.innerHTML = `<section class="v5-panel"><h3>Email sign-in</h3>
-          <p>Use an email code to sign in or recover access on another device.</p>
+      } else if (!hasSession() || expiredSession) {
+        authPanel.innerHTML = `<section class="v5-panel"><h3>${expiredSession ? 'Recover your session' : 'Email sign-in'}</h3>
+          <p>${expiredSession ? 'Enter the email linked to your account. Saved progress from this browser remains on the device.'
+            : 'Use the email linked to your account to sign in or recover access on another device.'}</p>
           <form data-online-form="request-code">${emailField}
-            <div class="v5-actions"><button class="btn big" value="signin">Send sign-in code</button><button class="btn" value="create">Create an account</button></div>
-          </form></section>`;
+            <div class="v5-actions"><button class="btn big" value="signin">Send sign-in code</button>
+              ${expiredSession ? '' : '<button class="btn" value="create">Create an account</button>'}</div>
+          </form>${expiredSession ? '<p>For a browser-only profile, linking an email requires an active session. You can continue playing locally.</p><button class="btn" data-online="forget-session">Clear expired sign-in</button>' : ''}</section>`;
       } else if (identity?.is_anonymous && !identity.email) {
         authPanel.innerHTML = `<section class="v5-panel"><h3>Keep this profile across devices</h3>
           <p>Verify an email on this browser to keep your current username and online account.</p>
@@ -243,7 +266,10 @@ const arcadeOnline = (() => {
       } else if (identity && !identity.is_anonymous) {
         authPanel.innerHTML = `<section class="v5-panel"><h3>Current session</h3>
           <p>Signed in as ${escape(identity.email)}.</p>
-          <button class="btn" data-online="sign-out">Sign out on this device</button></section>`;
+          <div class="v5-actions"><button class="btn" data-online="sign-out">Sign out on this device</button>
+            <button class="btn" data-online="sign-out-others">Sign out other devices</button>
+            <button class="btn" data-online="sign-out-all">Sign out all devices</button></div>
+          <p>Other devices may stay connected briefly while existing access expires.</p></section>`;
       }
     }
 
@@ -307,8 +333,10 @@ const arcadeOnline = (() => {
       busy = true;
       tell('Connecting…');
       try { await task(); }
-      catch (error) { tell(error.message); }
-      finally { busy = false; }
+      catch (error) {
+        if (expiredSession) { drawProfile(); drawAuth(); }
+        tell(error.message);
+      } finally { busy = false; }
     }
 
     function click(event) {
@@ -322,8 +350,22 @@ const arcadeOnline = (() => {
       });
       if (action === 'refresh') run(refresh);
       if (action === 'cancel-code' && !busy) { codeRequest = null; drawAuth(); tell(''); }
-      if (action === 'sign-out') run(async () => {
-        await auth.signOut();
+      if (action === 'resend-code' && codeRequest) run(async () => {
+        await auth.send(codeRequest.mode, codeRequest.email);
+        tell('Check your email for the new code.');
+      });
+      const scope = {'sign-out':'local','sign-out-others':'others','sign-out-all':'global'}[action];
+      if (scope && !busy && (scope === 'local' || confirm('Sign out your other Pocket Arcade sessions?'))) run(async () => {
+        await auth.signOut(scope);
+        if (scope === 'others') tell('Other sessions have been signed out.');
+        else reopenSettings();
+      });
+      if (action === 'forget-session' && expiredSession && !busy &&
+          confirm('Clear this expired sign-in? Your device progress stays saved.')) run(async () => {
+        await withSessionLock(() => {
+          if (localAccount(readSession()) !== activeAccount) throw Error('This browser’s account changed. Reopen Account settings.');
+          saveSession(null);
+        });
         reopenSettings();
       });
       if (action === 'copy') run(async () => {

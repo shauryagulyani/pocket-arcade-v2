@@ -53,3 +53,7 @@ The Node suite passed 36 tests, including map parsing, bounded tile geometry, re
 | Hosted staging | The connected Supabase account has one production project and no staging branch. No new migrations were applied there. A read-only query confirmed one existing owner with administrator privileges. |
 
 The [screenshots](docs/v8-preview/README.md) use synthetic local data where an account is shown.
+
+## Account sessions and recovery
+
+The Node suite passed 37 tests. A mobile-size Chromium run used a local Auth HTTP fixture to verify recovery after a rejected refresh token, code resending, same-account device coin and cosmetic retention, local session retention after revoking other sessions, and clearing the session on all-device sign-out. Confirm the same flow against hosted staging and its email provider before rollout.

@@ -51,3 +51,15 @@ test('sign-in and recovery never implicitly create users', async () => {
   assert.equal(calls[3][0], '/auth/v1/logout?scope=local');
   assert.deepEqual(saved, [confirmed, null]);
 });
+
+test('revoking other sessions preserves the current session', async () => {
+  const {auth,calls,saved} = fixture();
+  await auth.signOut('others');
+  assert.equal(calls[0][0], '/auth/v1/logout?scope=others');
+  assert.deepEqual(saved, []);
+  await auth.signOut('global');
+  assert.equal(calls[1][0], '/auth/v1/logout?scope=global');
+  assert.deepEqual(saved, [null]);
+  await assert.rejects(auth.signOut('unknown'), /valid sign-out scope/);
+  assert.equal(calls.length,2);
+});
