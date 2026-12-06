@@ -124,3 +124,7 @@
   .creative-columns {grid-template-columns:1fr}
   .arcade-top .arcade-nav {flex-wrap:wrap}
 }
+[data-save-panel] label,[data-save-file] {max-width:100%;min-width:0}
+body:is([data-view=season],[data-view=creative],[data-view=golf-courses]) main {max-width:1100px}
+body:is([data-view=owner],[data-view=report]) main {max-width:850px}
+.creative-board button {min-height:0;line-height:1}

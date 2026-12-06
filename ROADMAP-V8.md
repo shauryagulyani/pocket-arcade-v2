@@ -2,7 +2,7 @@
 
 ## Baseline
 
-PR #9 merged at `cdaeb07643c5558f12770f05049a87f11e0bcf09`. GitHub Pages reported that commit as built from the repository root on the default branch, `stage-8.1-ramp-hotfix`. The audit found no open pull requests. The `main` branch points to an older revision. The remote backup `backup/pre-stage-10` records the V7.0 base. Work happens on `release/pocket-arcade-v8`.
+PR #9 merged at `cdaeb07643c5558f12770f05049a87f11e0bcf09`. GitHub Pages reported that commit as built from the repository root on the default branch, `stage-8.1-ramp-hotfix`. The original audit found no open pull requests. Draft PR #10 now tracks V8. The `main` branch points to an older revision. The remote backup `backup/pre-stage-10` records the V7.0 base. Work happens on `release/pocket-arcade-v8`.
 
 ### Existing game entries
 

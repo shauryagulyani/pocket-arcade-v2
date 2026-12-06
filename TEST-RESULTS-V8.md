@@ -39,3 +39,17 @@ Two independent Chromium profiles using the local SQL bridge completed season co
 ## Creative and replay increment
 
 The Node suite passed 36 tests, including map parsing, bounded tile geometry, reachability and all 18 course solutions. Chromium exercised edit, undo, redo, save, export, invalid import rejection and launching a custom hole. The custom hole finished without adding a best score. Chromium also checked replay pause, speed, timeline, save, reopen, delete and unchanged stroke counts.
+
+## Draft review gate
+
+| Check | Result |
+| --- | --- |
+| Automated JavaScript | 36 passing Node tests, including existing placement and gamepad simulation, Auth, golf physics and map validation. |
+| Database regression | 10 suites passed on isolated PGlite with the legacy room definitions and all numbered V8 migrations. Tests use fixture accounts and roll back. |
+| Game launch matrix | 24 of 24 Chromium launches and exits over HTTP and 24 of 24 after an offline reload. This is a smoke test. Gameplay, audio and controller behavior for every game still require broader regression testing. |
+| Viewports | No horizontal page overflow on the library, Season, Creative, Shop, Settings and report routes at 320, 390, 600, 760, 1024 and 1440 px. |
+| PWA update | A staged worker update exposed the update button, activated after the click, reloaded the page and removed the old cache. |
+| Compatibility | Chromium desktop, mobile viewport and touch emulation tested. Firefox/WebKit test binaries were unavailable under the Cloud network policy. Brave, Edge, Safari, Windows, Android, iOS and physical controllers still need release checks. |
+| Hosted staging | The connected Supabase account has one production project and no staging branch. No new migrations were applied there. A read-only query confirmed one existing owner with administrator privileges. |
+
+The [screenshots](docs/v8-preview/README.md) use synthetic local data where an account is shown.

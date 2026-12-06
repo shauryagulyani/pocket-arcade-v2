@@ -20,5 +20,6 @@
 - [ ] Stage 15 universal controls, graphics presets, full gamepad coverage and performance tuning.
 - [x] Stage 16 local golf editor, map imports and exports, drafts and shot replays.
 - [ ] Stage 16 map sharing, other editors and replays, and ghost racing.
-- [ ] Stage 17 staging, real-device testing, screenshots and release review.
+- [x] Stage 17 local regression and permissions testing, numbered migrations and draft screenshots.
+- [ ] Stage 17 hosted staging, real-device compatibility and release approval.
 - [ ] Obtain production approval.
