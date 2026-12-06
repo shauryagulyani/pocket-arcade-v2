@@ -1,0 +1,13 @@
+# V8.0 test results
+
+| Check | Result |
+| --- | --- |
+| Node tests | 31 passed, including existing Build Battle placement and simulated controller tests and three Auth module tests. |
+| Desktop Chromium game smoke tests | All 23 existing entries launched and exited. The same 23 passed again after an offline reload. |
+| Chromium save import | Restored the selected theme, keyboard binding and gamepad binding. An extra wallet field did not affect the balance. |
+| Mobile Chromium Auth UI | At 390 × 844, worked through the sign-in and device sign-out controls against an isolated HTTP fixture. |
+| Local Supabase Auth v2.199.0 and Mailpit | The account module linked a confirmed email to the original anonymous UUID. An independent session recovered that UUID by email. Device sign-out left the first session active. A fresh email created a distinct account. |
+| Save migration | The Stage 9 and Stage 10 save SQL suites passed against isolated PostgreSQL and a smaller PGlite fixture. Tested V7 compatibility, browser grants, revision conflicts, excluded wallet data and account isolation. |
+| Hosted schema audit | Read-only inspection confirmed the Stage 9 schema and RLS on the 18 existing Pocket Arcade tables. |
+
+Pending for release approval are hosted staging with a copy of the complete schema, real inbox delivery with the intended provider, multiplayer and administrative regression suites, cross-browser testing and physical gamepad testing.

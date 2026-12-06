@@ -3,7 +3,7 @@
 // =====================================================================
 
 // ---------- storage (scores, saves, settings) ----------
-const KEY = 'arcade:v2';
+const KEY = arcadeOnline.progressKey('arcade:v2');
 const store = (() => {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { d = null; }
@@ -752,7 +752,9 @@ GAMES.sort((a, b) => (a.order || 100) - (b.order || 100));
 arcadeMusic.boot();
 applyTheme();
 arcadeWallet.update();
-show('menu');
+const reopenAccount = sessionStorage.getItem('pocket-arcade:reopen-account');
+sessionStorage.removeItem('pocket-arcade:reopen-account');
+show(reopenAccount ? 'online' : 'menu');
 window.addEventListener('arcade-account-status', () => {
   arcadeWallet.update();
   const account = arcadeOnline.status();

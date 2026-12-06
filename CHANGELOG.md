@@ -1,0 +1,12 @@
+# Changelog
+
+## V8.0 development
+
+- Added passwordless email-code access and in-place linking for authenticated browser profiles.
+- Extended manual backups with settings, favourites, recently played games and Build Battle bindings.
+- Kept version 1 game files readable and kept V7 RPCs compatible with game saves written by V8.
+- Stopped automatically synchronising a local title on profile refresh so a second browser with an empty locker preserves the account title.
+
+## V7.0
+
+See [Stage 9 release notes](RELEASE-STAGE-9.md).

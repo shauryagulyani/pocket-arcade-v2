@@ -1,0 +1,9 @@
+# V8.0 security
+
+The read-only hosted baseline audit found RLS enabled on all 18 Pocket Arcade tables. The two browser roles have no direct select, insert, update or delete grants on them. Online operations use existing account and feature RPCs. This inventory does not establish coverage for each permission boundary.
+
+Existing profiles link through an authenticated Supabase Auth email update. Confirmation checks the returned user ID before replacing the browser session. Username and player code play no part in linking or recovery. Auth verifies codes, applies project email limits and revokes the refresh session on device sign-out.
+
+The Stage 10 save RPC resolves identity from `auth.uid()`, checks account status and restricts its search path. It delegates game validation and revision checking to the existing V7 save RPC. Backups grant no wallet funds, token status, scores, roles or ownership. Build Battle code and button values go through the existing input settings validators when restored.
+
+Before release, verify email abuse controls, authenticated room and Realtime access, reward authority, moderation boundaries and Auth settings in isolated hosted staging. Current browser tokens use existing local storage. Assess CSP and reduce client-side script exposure before approving wider public account rollout.

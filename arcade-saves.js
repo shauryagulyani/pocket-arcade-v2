@@ -32,8 +32,39 @@ const arcadeSaves = (() => {
     return games;
   }
 
-  function snapshot() {
-    return {format:1, games:selectGames(store.d.saves)};
+  function gameList(value) {
+    if (!Array.isArray(value)) return [];
+    const known = new Set(GAMES.map(game => game.id));
+    return [...new Set(value.filter(id => known.has(id)))].slice(0, 50);
+  }
+
+  function selectPreferences(source) {
+    const theme = typeof source.theme === 'string' && Object.hasOwn(THEMES, source.theme) ? source.theme : 'purple';
+    return {
+      theme, accent:typeof source.accent === 'string' && /^#[0-9a-f]{6}$/i.test(source.accent) ? source.accent : '',
+      sound:source.sound !== false,
+      hiddenGames:gameList(source.hiddenGames),
+      favourites:gameList(source.favourites),
+      recent:gameList(source.recent).slice(0, 12)
+    };
+  }
+
+  function bindingModules() {
+    return Promise.all([
+      import('./build-webgl/settings.js?v=8.0-dev'),
+      import('./build-webgl/controller.js?v=8.0-dev')
+    ]);
+  }
+
+  async function snapshot() {
+    const [keyboard, controller] = await bindingModules();
+    const {binds:keys, customBinds} = keyboard.readSettings();
+    const {binds:pad, custom, preset, customBase} = controller.readPad();
+    const preferences = selectPreferences({
+      ...store.d.settings, favourites:store.d.library?.favourites, recent:store.d.library?.recent
+    });
+    preferences.buildControls = {keyboard:{binds:keys, customBinds}, controller:{binds:pad, custom, preset, customBase}};
+    return {format:2, games:selectGames(store.d.saves), preferences};
   }
 
   function mergeCounts(current, previous) {
@@ -42,10 +73,32 @@ const arcadeSaves = (() => {
     return result;
   }
 
-  function restore(payload) {
-    if (!record(payload) || payload.format !== 1 || !record(payload.games)) throw Error('Choose a Pocket Arcade save file.');
+  async function restore(payload) {
+    if (!record(payload) || ![1,2].includes(payload.format) || !record(payload.games)) {
+      throw Error('Choose a Pocket Arcade save file.');
+    }
     const games = selectGames(payload.games);
-    if (!Object.keys(games).length) throw Error('This backup contains no supported game saves.');
+    const preferences = payload.format === 2 && record(payload.preferences) ? selectPreferences(payload.preferences) : null;
+    if (!Object.keys(games).length && !preferences) throw Error('This backup contains no supported game saves.');
+    if (preferences) {
+      const controls = payload.preferences.buildControls;
+      if (record(controls) && record(controls.keyboard?.binds) && record(controls.controller?.binds)) {
+        const [keyboard, controller] = await bindingModules();
+        keyboard.restoreKeyboardBindings(controls.keyboard);
+        controller.restoreControllerBindings(controls.controller);
+      }
+      const {favourites, recent, ...settings} = preferences;
+      const themeItem = arcadeWallet.catalogue.find(item => item.type === 'Theme' && item.value === settings.theme);
+      const wallet = arcadeWallet.state();
+      if (themeItem && !wallet.owned.includes(themeItem.id)) settings.theme = 'purple';
+      if (themeItem && wallet.owned.includes(themeItem.id)) wallet.equipped.Theme = themeItem.id;
+      else delete wallet.equipped.Theme;
+      delete wallet.equipped.Accent;
+      Object.assign(store.d.settings, settings);
+      store.d.library = {...store.d.library, favourites, recent, plays:store.d.library?.plays || {}};
+      applyTheme();
+      arcadeWallet.update();
+    }
     const local = store.d.saves;
     if (games.motoLevel) local.motoLevel = Math.max(local.motoLevel || 1,games.motoLevel);
     if (games.g2048) local.g2048 = {...games.g2048, restored:true};
@@ -69,9 +122,8 @@ const arcadeSaves = (() => {
     store.save();
   }
 
-  function exportFile() {
-    const data = snapshot();
-    if (!Object.keys(data.games).length) throw Error('Play a game with saved progress first.');
+  async function exportFile() {
+    const data = await snapshot();
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
     link.download = 'pocket-arcade-save.json';
@@ -81,8 +133,8 @@ const arcadeSaves = (() => {
 
   function render(root) {
     let remote = null, busy = false;
-    root.innerHTML = `<p>Back up your 2048 board, Moto Rush levels, parking progress and Pirate Practice collection.
-      Gameplay records and account benefits stay separate from save files.</p>
+    root.innerHTML = `<p>Back up supported game progress, appearance, sound preferences, hidden games, favourites, recently played games and Build Battle bindings.
+      Your wallet, scores and account permissions are managed separately.</p>
       <div class="v5-actions"><button class="btn" data-save="export">Export save file</button>
         <label>Import save file <input type="file" accept="application/json,.json" data-save-file></label></div>
       <div class="v5-actions">
@@ -110,29 +162,37 @@ const arcadeSaves = (() => {
       controls();
       announce(action === 'put' ? 'Saving backup…' : 'Checking cloud backup…');
       try {
-        const payload = action === 'put' ? snapshot() : null;
-        if (payload && !Object.keys(payload.games).length) throw Error('Play a game with saved progress first.');
-        remote = await arcadeOnline.rankRpc('arcade_v7_save', action === 'put'
+        const payload = action === 'put' ? await snapshot() : null;
+        remote = await arcadeOnline.rankRpc('arcade_v8_save', action === 'put'
           ? {action,payload,expected_revision:remote.revision} : {action});
         announce(action === 'put' ? 'Cloud backup saved.' : '');
-      } catch (error) { announce(error.message); }
-      finally { busy = false; controls(); }
+      } catch (error) {
+        if (action === 'put') remote = null;
+        announce(error.message);
+      } finally { busy = false; controls(); }
     }
 
-    function importBackup(payload) {
-      if (!confirm('Restore this backup? It may replace your current 2048 board.')) return;
-      restore(payload);
-      announce('Game progress restored.');
+    async function importBackup(payload) {
+      if (!confirm('Restore this backup? It may replace your preferences and your current 2048 board.')) return;
+      await restore(payload);
+      if (payload.format === 2 && root.isConnected) {
+        show('settings');
+        document.querySelector('[data-save-panel] [role=status]').textContent = 'Backup restored.';
+      } else announce('Game progress restored.');
     }
 
-    root.addEventListener('click', event => {
+    root.addEventListener('click', async event => {
       const action = event.target.closest('button')?.dataset.save;
       if (!action) return;
       if (action === 'profile') return show('online');
-      if (action === 'get' || action === 'put') return sync(action);
+      if (action === 'get') return sync(action);
+      if (action === 'put' && remote) {
+        if (!remote.payload || confirm('Replace the cloud backup with the game progress and preferences on this device?')) sync(action);
+        return;
+      }
       try {
-        if (action === 'export') exportFile();
-        if (action === 'restore') importBackup(remote.payload);
+        if (action === 'export') await exportFile();
+        if (action === 'restore') await importBackup(remote.payload);
       } catch (error) { announce(error.message); }
     });
     root.querySelector('[data-save-file]').addEventListener('change',async event => {
@@ -143,7 +203,7 @@ const arcadeSaves = (() => {
         let payload;
         try { payload = JSON.parse(await file.text()); }
         catch { throw Error('This save file is damaged or uses an unsupported format.'); }
-        if (root.isConnected) importBackup(payload);
+        if (root.isConnected) await importBackup(payload);
       } catch (error) { announce(error.message); }
       finally { event.target.value = ''; }
     });

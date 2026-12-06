@@ -11,4 +11,27 @@
 | `backend/stage-9.4-shop.sql` | Server-verified Pirate Token cosmetic claims |
 | `backend/stage-9.5-saves.sql` | Per-account cloud saves with revision checks |
 
-Use a staging copy to verify existing schema and back up the production database before any approved rollout.
+Read-only hosted inspection confirmed all 18 existing Pocket Arcade tables use RLS and neither browser role has direct read or write grants. Use a staging copy to verify the rollout schema and back up the production database before any approved rollout.
+
+## Stage 10 migration 1
+
+Apply [20261206004505_stage_10_cloud_preferences.sql](supabase/migrations/20261206004505_stage_10_cloud_preferences.sql) after Stage 9.5. It adds one private preferences row per profile and an authenticated RPC. The existing Stage 9 save row supplies the game data and revision. A V8 write updates both rows in one transaction. Existing V7 backups remain readable in both versions.
+
+Verify RLS and grants with the queries below, then run [the Stage 9 save suite](tests/stage-9-saves.sql) and [the Stage 10 save suite](tests/stage-10-saves.sql) using staging fixtures.
+
+```sql
+select relrowsecurity
+from pg_class where oid = 'arcade_private.v8_save_preferences'::regclass;
+
+select
+  has_table_privilege('anon', 'arcade_private.v8_save_preferences', 'select,insert,update,delete') as anon_table,
+  has_table_privilege('authenticated', 'arcade_private.v8_save_preferences', 'select,insert,update,delete') as player_table,
+  has_function_privilege('anon','public.arcade_v8_save(text,jsonb,integer)','execute') as anon_rpc,
+  has_function_privilege('authenticated','public.arcade_v8_save(text,jsonb,integer)','execute') as player_rpc;
+```
+
+Expected table RLS is true. The first three grant checks should return false and the last should return true. See [rollback](ROLLBACK-V8.md) for recovery.
+
+### Auth configuration for staging
+
+Enable Supabase Auth email sign-up and confirmations. Put the Supabase `{{ .Token }}` variable in the Confirm signup, Magic Link and Change Email Address templates so recipients can enter the email code. Keep anonymous sign-in available while existing browser profiles are supported. Use a local mail catcher or an approved staging mail provider and test separate browser profiles. A public launch needs an email delivery and rate limit review. A hosted staging project, additional quotas or production SMTP may carry costs depending on the selected plan and provider. This increment requires no paid service to run locally.
