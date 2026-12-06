@@ -1,0 +1,24 @@
+.arcade-party {position:relative}
+.arcade-party > summary {
+  cursor:pointer; list-style:none; border:1px solid color-mix(in srgb,var(--text) 24%,transparent);
+  border-radius:9px; padding:7px 10px; color:var(--text); font-weight:700
+}
+.arcade-party > summary::-webkit-details-marker {display:none}
+.arcade-party-panel {
+  position:absolute; z-index:35; right:0; top:calc(100% + 10px); width:min(370px,calc(100vw - 24px));
+  max-height:70dvh; overflow:auto; padding:18px; background:var(--panel);
+  border:1px solid color-mix(in srgb,var(--text) 24%,transparent); border-radius:14px;
+  box-shadow:0 16px 52px #0007
+}
+.arcade-party-panel h3 {margin:0 0 10px}
+.arcade-party-panel form {display:grid; gap:6px; margin-top:14px}
+.arcade-party-panel form label {display:grid; gap:4px}
+.arcade-party-panel form select {width:100%}
+.party-roster {list-style:none; padding:0; display:grid; gap:8px}
+.party-roster li {padding:8px; background:var(--panel2); border-radius:8px}
+.party-roster small {display:block; margin:2px 0 4px}
+.party-roster .btn {margin-right:6px}
+@media (max-width:600px) {
+  .arcade-party-panel {right:-45px}
+  .arcade-party > summary {padding:6px 8px}
+}

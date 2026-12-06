@@ -15,3 +15,7 @@ Pending for release approval are hosted staging with a copy of the complete sche
 ## Account wallet increment
 
 The accounts-and-rooms suite, all four Stage 9 SQL suites and both Stage 10 SQL suites passed in isolated PGlite reconstructed with the repository migrations and read-only copies of the legacy room definitions. The wallet suite checked an existing gift, idempotent daily credits, admin gifting, account isolation, purchase retries, insufficient funds and equipment ownership. The Node suite still passed all 31 tests. The connected Supabase account has one project, the production project, with no staging branch.
+
+## Party increment
+
+The rolled-back party migration suite passed in isolated PGlite. It covered recipient-only invitations, the four-member cap, leader-only controls, a two-seat private game, blocked membership and leadership handover. The seven previous SQL suites still passed. Two independent Chromium contexts, one at 390 × 844 with touch emulation, exercised the party panel and private Hoops Shootout lobby through a local REST bridge backed by that SQL schema. The same check verified a daily bonus reached the account wallet without increasing device coins. The bridge uses test identities. Hosted Supabase Auth and network latency remain separate release checks.

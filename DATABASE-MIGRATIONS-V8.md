@@ -52,3 +52,21 @@ select has_table_privilege('authenticated','arcade_private.v8_wallet_entries','s
 ```
 
 Both tables should show RLS enabled. The privilege check should return false, false, true. See [rollback](ROLLBACK-V8.md) for wallet recovery.
+
+## Stage 11 party migration
+
+Apply [the parties migration](supabase/migrations/20261206010526_stage_11_parties.sql) after Stage 9.2 and the Stage 10 migrations. It adds private parties, memberships and invitations. Party actions resolve the player from Auth and use existing Stage 9 room invitations for matches.
+
+Run [the party SQL suite](tests/stage-11-parties.sql) and check the grants after applying the migration to staging.
+
+```sql
+select relname,relrowsecurity from pg_class
+where oid in ('arcade_private.v8_parties'::regclass,'arcade_private.v8_party_members'::regclass,
+  'arcade_private.v8_party_invites'::regclass);
+
+select has_table_privilege('authenticated','arcade_private.v8_party_members','select,insert,update,delete') as direct_access,
+  has_function_privilege('anon','public.arcade_v8_party(text,uuid,boolean,text)','execute') as anonymous_rpc,
+  has_function_privilege('authenticated','public.arcade_v8_party(text,uuid,boolean,text)','execute') as authenticated_rpc;
+```
+
+Expect RLS on all three tables and false, false, true for the grants. Record and review table growth and party mutation latency during hosted staging. No hosted scheduler is required for the draft. Successful party mutations remove expired invitations and inactive parties.

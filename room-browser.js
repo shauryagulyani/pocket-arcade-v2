@@ -3,9 +3,9 @@ const arcadeRooms = (() => {
   const lobby = (action, args = {}) => rpc('arcade_lobby', {action,...args});
   const accessLabel = value => value === 'friends' ? 'Friends only' : 'Invite only';
 
-  function render(el) {
+  function render(el, initialRoom = null) {
     let social = null, lastSocialRefresh = 0;
-    let active = true, room = null, busy = false, refreshing = false, canPlay = false, interval, mutation = 0;
+    let active = true, room = initialRoom, busy = false, refreshing = false, canPlay = false, interval, mutation = 0;
     const versions = {
       turn:arcadeMultiplayer.games,
       live:{...ArcadeLiveEngine.names,build:'Build Battle (classic)'},

@@ -4,3 +4,5 @@
 - Cloud backup and restore are explicit actions. Account-owned equipment syncs through the account wallet. Device-only equipment, achievements and maps are outside the backup format. Existing server progression and entitlements retain their current storage paths.
 - Browser-bound accounts need their original authenticated session to link an email. Recovering a legacy identity with only a username is unsupported.
 - Stages 11–17 remain open. See the [development checklist](DEVELOPMENT-CHECKLIST-V8.md).
+
+- The party panel supports four members. Chess, Hoops Shootout, Live Pong and Build Battle 3D launch through the existing invite-only two-seat rooms. The leader and guest must be friends. Matchmaking, spectating, custom rules, clubs, recent players and friend activity remain pending.

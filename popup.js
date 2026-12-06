@@ -155,7 +155,7 @@ function show(view, room) {
   else if (view === 'achievements') { titleEl.textContent = 'Achievements'; cleanup = arcadeProgress.render(app); }
   else if (view === 'online') { titleEl.textContent = 'Account settings'; cleanup = arcadeOnline.render(app); }
   else if (view === 'live') { titleEl.textContent = 'Live Arena'; cleanup = arcadeLive.mount(app); }
-  else if (view === 'friends' || view === 'multiplayer') { titleEl.textContent = 'Friends'; cleanup = arcadeRooms.render(app); }
+  else if (view === 'friends' || view === 'multiplayer') { titleEl.textContent = 'Friends'; cleanup = arcadeRooms.render(app, room); }
   else if (view === 'multiplayer-match') {
     titleEl.textContent = 'Multiplayer';
     cleanup = room.engine === 'turn' ? arcadeMultiplayer.mountMatch(app, room.code) : arcadeLive.mountMatch(app, room);
@@ -763,6 +763,7 @@ window.addEventListener('arcade-account-status', () => {
   if (arcadeOnline.status()?.banned && document.body.dataset.view !== 'online') show('online');
 });
 arcadeOnline.restore();
+arcadeParties.mount();
 arcadeSaves.offline();
 setInterval(() => {
   if (arcadeOnline.hasSession() && !document.hidden) {

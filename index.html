@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="popup.css?v=9">
   <link rel="stylesheet" href="build-webgl/practice.css?v=8.3">
   <link rel="stylesheet" href="arcade-v7.css?v=7.0">
+  <link rel="stylesheet" href="arcade-v8.css?v=1">
 </head>
 <body>
   <a class="arcade-skip" href="#app">Skip to content</a>
@@ -34,6 +35,12 @@
     </nav>
     <div class="arcade-account">
       <div class="wallet-head"><button id="wallet-balance" title="Open item shop">◉ 0</button><small id="wallet-title" hidden></small></div>
+      <details class="arcade-party">
+        <summary>Party</summary>
+        <section class="arcade-party-panel" aria-label="Party">
+          <p class="v5-status" role="status"></p><div data-party-content></div>
+        </section>
+      </details>
       <details class="arcade-profile">
         <summary id="profile-toggle" aria-label="Profile menu">🎮</summary>
         <div class="arcade-profile-links">
@@ -67,10 +74,11 @@
   <script defer src="build3d.js?v=3.5"></script>
   <script defer src="live.js?v=9.1"></script>
   <script defer src="arcade-social.js?v=7.0"></script>
-  <script defer src="room-browser.js?v=7.0"></script>
+  <script defer src="room-browser.js?v=8.0-party"></script>
+  <script defer src="arcade-parties.js?v=8.0-party"></script>
   <script defer src="arcade-home.js?v=7.0"></script>
   <script defer src="arcade-progress.js?v=8.0-wallet"></script>
   <script defer src="arcade-saves.js?v=8.0-dev"></script>
-  <script defer src="popup.js?v=8.0-dev"></script>
+  <script defer src="popup.js?v=8.0-party"></script>
 </body>
 </html>
