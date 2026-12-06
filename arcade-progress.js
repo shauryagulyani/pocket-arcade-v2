@@ -20,11 +20,13 @@ const arcadeProgress = (() => {
       const account = arcadeOnline.status();
       const resolvedBanner = banner(data?.banner);
       const levelProgress = data ? data.xp % 100 : 0;
+      const season = arcadeSeasonStyle.status()?.equipped;
       panel.innerHTML = `<section class="v5-panel arcade-reading">
         <div class="arcade-progress-banner" data-banner="${resolvedBanner}">
           <span class="arcade-profile-icon" aria-hidden="true">${icons[account?.icon] || icons.gamepad}</span>
           <div><h2>${escape(account?.username || 'Player progression')}</h2>
-          ${data ? `<span>Level ${data.level} · ${data.xp} XP${title(data.title) ? ' · ' + title(data.title) : ''}</span>` : ''}</div>
+          ${data ? `<span>Level ${data.level} · ${data.xp} XP${season?.title ? ' · ' + escape(season.title.name) : title(data.title) ? ' · ' + title(data.title) : ''}</span>
+            ${season?.badge ? `<span class="season-profile-badge">✦ ${escape(season.badge.name)}</span>` : ''}` : ''}</div>
         </div>
         ${data ? `<label>Next level <progress max="100" value="${levelProgress}"></progress> ${levelProgress}/100 XP</label>
         <div class="v5-actions"><button class="btn" data-progress="claim" ${data.claimedToday || busy ? 'disabled' : ''}>

@@ -791,6 +791,7 @@ window.addEventListener('arcade-account-status', () => {
 arcadeOnline.restore();
 arcadeParties.mount();
 arcadeReports.mount();
+arcadeSeasonStyle.mount();
 arcadeInstall.mount();
 arcadeControllerNav.mount();
 arcadePerformance.mount();

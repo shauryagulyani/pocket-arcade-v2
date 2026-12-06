@@ -6,6 +6,7 @@
 - Extended manual backups with settings, favourites, recently played games and Build Battle bindings.
 - Kept version 1 game files readable and kept V7 RPCs compatible with game saves written by V8.
 - Stopped automatically synchronising a local title on profile refresh so a second browser with an empty locker preserves the account title.
+- Expanded Arcade Origins to 50 free levels, with a season locker for account-synced frames, banners, titles, badges and theme accents.
 
 ## V7.0
 

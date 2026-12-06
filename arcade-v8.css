@@ -260,3 +260,17 @@ body[data-view=block-world] main {max-width:1110px}
   .world-touch button {min-height:44px;touch-action:none;user-select:none}
   [data-world-action=look] {display:none}
 }
+
+.season-tabs,.season-pages {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.season-tabs .btn[aria-pressed=true] {outline:2px solid var(--accent);outline-offset:2px}
+.season-pages {justify-content:space-between}
+.season-pages label {display:flex;gap:8px;align-items:center}
+.season-style-preview {display:flex;align-items:center;gap:12px;padding:16px;margin:10px 0;border-radius:10px;
+  color:#fff;background:linear-gradient(120deg,#151c3d,color-mix(in srgb,var(--preview-banner) 62%,#141b37))}
+.season-style-preview span {display:grid;place-items:center;width:50px;height:50px;border-radius:12px;border:2px solid var(--preview-frame);background:#1e2949;font-size:1.45rem}
+.season-style-preview small,.season-profile-badge {display:block}
+body.season-theme-active .arcade-top {background:color-mix(in srgb,var(--season-theme) 16%,#151926);border-color:color-mix(in srgb,var(--season-theme) 42%,#383f52)}
+body.season-theme-active .arcade-top .arcade-nav [aria-current=page] {color:var(--season-theme)}
+body.season-theme-active[data-view=menu] {background:radial-gradient(ellipse at 80% 4%,color-mix(in srgb,var(--season-theme) 18%,#141827),#12141e 65%)}
+body.season-frame-active :is(.arcade-progress-banner .arcade-profile-icon,#profile-toggle) {box-shadow:inset 0 0 0 2px var(--season-frame)}
+body.season-banner-active .arcade-progress-banner {background:linear-gradient(120deg,#172349,color-mix(in srgb,var(--season-banner) 60%,#172349))}

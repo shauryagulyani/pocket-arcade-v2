@@ -85,3 +85,7 @@ Four physics tests cover goals and kickoffs, boost and jump recovery, wall rebou
 ## Block World
 
 Chunk tests covered deterministic terrain, world format limits, block editing and face culling, including across chunk seams. Chromium verified keyboard placement, render distance, persistence, export, valid import and rejecting an invalid file. An offline mobile-size run created a world, placed a block through touch controls, toggled flight through a simulated controller and returned to the world list.
+
+## Arcade Origins expansion
+
+The isolated SQL tests verified all 50 thresholds, preservation of prior tiers, duplicate claims, and ownership checks for equipped cosmetics. Two Chromium profiles verified reward pagination, claiming level 50, equipping and clearing themes, equipping a frame in a separate slot, restoring appearance after reload, and isolation from a second account.
