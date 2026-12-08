@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Added owner-managed administrator and moderator roles, with protected existing staff and audited changes.
+
 - Added per-game keyboard and gamepad button remapping for Rocket Arena and Obstacle Royale.
 
 - Added private Speed Trials ghost sharing and side-by-side race splits with accepted friends.
