@@ -38,6 +38,7 @@
 - [x] Stage 13 expansion to 50 free Arcade Origins levels, including account-synced banners, frames, titles, badges and themes.
 - [x] Stage 13 weekly quests for server-recorded Hoops Shootout and Moto Rush matches, with one prior week available for claims.
 - [x] V8.1 Game mastery for verified Hoops Shootout and Moto Rush Challenge results, with private match stats, level badges and daily repeat-opponent limits.
+- [x] Mini Golf Online mastery and lifetime results for completed verified rounds.
 - [ ] Stage 13 quests and mastery for more games, equipped mastery rewards and full profile customization.
 - [x] Stage 14 player bug reports and owner triage.
 - [x] Stage 14 owner announcement drafts, previews, scheduling, dismissals and version history.

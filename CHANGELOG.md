@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Added Mini Golf Online mastery XP and lifetime statistics from verified rounds.
+
 - Added server-verified shot records and stroke counts to new Mini Golf Online rounds.
 
 - Expanded private Block World co-op to four players, with access managed per friend.

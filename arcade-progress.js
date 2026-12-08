@@ -5,7 +5,7 @@ const arcadeProgress = (() => {
     competitor: {name:'Match Ready', description:'Start a private match with another player.', xp:75},
     regular: {name:'Arcade Regular', description:'Claim a daily bonus on seven days.', xp:100}
   };
-  const masteryNames={shootout:'Hoops Shootout',moto:'Moto Rush Challenge'};
+  const masteryNames={shootout:'Hoops Shootout',moto:'Moto Rush Challenge',golf:'Mini Golf Online'};
   const masteryLevels=[[0,'Rookie'],[100,'Regular'],[250,'Contender'],[500,'Specialist'],[900,'Master']];
   const banners = {aurora:'Aurora', neon:'Neon', sunrise:'Sunrise', ocean:'Ocean'};
   const title = id => achievements[id]?.name || '';
@@ -20,7 +20,7 @@ const arcadeProgress = (() => {
     function drawMastery() {
       if(!mastery)return '';
       return `<h3>Game mastery</h3>
-        <p>Earn mastery XP from completed Shootout and Moto Rush Challenge matches. Each game credits one result per opponent and up to three opponents per UTC day.</p>
+        <p>Shootout and Moto Rush credit XP for up to three different opponents per UTC day. Mini Golf credits XP on your first verified round each UTC day.</p>
         <ul class="arcade-achievements">${mastery.map(game=>{
           const index=masteryLevels.findLastIndex(([threshold])=>game.xp>=threshold);
           const current=masteryLevels[index],next=masteryLevels[index+1];
