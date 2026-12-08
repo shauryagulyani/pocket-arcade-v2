@@ -17,17 +17,52 @@
 - [x] Stage 11 consent-based live spectating for Hoops Shootout and Moto Rush challenges.
 - [x] Stage 11 opt-in activity feeds, favourites and recent players for supported matches.
 - [x] Stage 11 private clubs, roles, XP standings, milestones, reporting and blocking.
-- [ ] Stage 11 real-time spectator cameras, broader custom matches and rematches, party matchmaking for larger games, notifications and preset chat.
+- [x] V8.1 consensual rematches in private Street Hoops, Rocket Arena and Obstacle Royale rooms, with a fresh ready check.
+- [ ] Stage 11 real-time spectator cameras, broader custom matches, party matchmaking for larger games, notifications and preset chat.
 - [x] Stage 12 Mini Golf Courses offline increment and the original game’s power control.
-- [ ] Stage 12 online mini golf and the six remaining game expansions.
+- [x] Stage 12 Speed Trials offline racing, five medal circuits and local personal-best ghosts.
+- [x] Stage 12 Rocket Arena training, two bot difficulties, local match settings and cosmetic choices.
+- [x] Stage 12 Block World creative sandbox, seeded biomes, voxel editing and portable worlds.
+- [x] Stage 12 MTB Downhill offline 3D riding, four trails, bike handling, style scoring, cosmetics and local ghosts. The original MTB Rider remains available.
+- [x] V8.1 Obstacle Royale solo practice and three-round bot cups across three courses, with checkpoints, moving platforms and a spectator view after elimination.
+- [x] V8.1 private Mini Golf Online for two to four friends, with one- and six-hole rounds, ready checks, turn enforcement and shared scorecards.
+- [x] V8.1 Street Hoops half-court 1v1 through private live rooms, bot play, free throws and a five-spot three-point contest.
+- [x] V8.1 Rocket Arena casual private 1v1, invitations, readiness, reconnect and shared live scores.
+- [x] V8.1 Block World private shared worlds with one friend, synchronized edits, conflict handling and revocable access.
+- [x] V8.1 Obstacle Royale private head-to-head races through all three courses, with live inputs, checkpoints and series scoring.
+- [x] V8.1 Block World co-op for the owner and three invited friends, with per-friend revocation.
+- [ ] V8.1 multiplayer elimination cups, Speed Trials online rankings, Rocket Arena 2v2 and matchmaking, and Block World player presence.
+- [x] Mini Golf Online server-verified scorecards with deterministic shot replay and preserved classic rounds.
+- [ ] Mini Golf Online matchmaking, custom courses, rematches and live spectators.
 - [x] Stage 13 initial Arcade Origins reward track.
-- [ ] Stage 13 weekly quests, mastery, profiles and themes.
+- [x] Stage 13 expansion to 50 free Arcade Origins levels, including account-synced banners, frames, titles, badges and themes.
+- [x] Stage 13 weekly quests for server-recorded Hoops Shootout and Moto Rush matches, with one prior week available for claims.
+- [x] V8.1 Game mastery for verified Hoops Shootout and Moto Rush Challenge results, with private match stats, level badges and daily repeat-opponent limits.
+- [x] Mini Golf Online mastery and lifetime results for completed verified rounds.
+- [x] Verified Mini Golf contributes to weekly quests, with an extra two-day golf challenge.
+- [ ] Stage 13 quests and mastery for more games, equipped mastery rewards and full profile customization.
 - [x] Stage 14 player bug reports and owner triage.
-- [ ] Stage 14 player, shop, game, event, announcement and analytics management.
+- [x] Stage 14 owner announcement drafts, previews, scheduling, dismissals and version history.
+- [x] V8.1 owner player search, account coin and cosmetic gifting, Pirate Token and suspension controls, account coin removal and per-player moderation history.
+- [x] Owner-controlled administrator and moderator roles, protected existing staff, and audited role changes.
+- [x] Owner-only searchable-by-category audit history for staff actions, gifts, bug report status and announcements.
+- [x] Owner game library editor for existing games and online maintenance for guarded account operations.
+- [x] Owner shop editor for existing cosmetics with audited availability, featuring, descriptions and account coin prices.
+- [x] Owner event drafts, scheduling and archiving with linked games on Play.
+- [x] Owner-only analytics for account creation, wallet openings, verified matches, gifts, shop spending and open reports.
+- [ ] Finer permission grants and analytics for more game modes.
 - [x] Stage 15 installability, offline download controls, shell gamepad navigation and frame timing.
-- [ ] Stage 15 universal controls, graphics presets, full gamepad coverage and performance tuning.
+- [x] Stage 15 Low, Medium, High, Ultra and Custom graphics for Speed Trials and Block World, a drawing-buffer budget and measured low-FPS suggestions.
+- [x] Stage 15 swap menu Select and Back, persist controller-operated sliders, tune stick deadzone in five games, and invert vertical look in Block World.
+- [x] V8.1 Per-action keyboard and gamepad button remapping for Rocket Arena and Obstacle Royale, with conflict checks and per-game reset.
+- [x] V8.1 Speed Trials per-action keyboard and gamepad remapping, plus Trigger and Shoulder racing presets.
+- [ ] Stage 15 remapping and presets across the remaining games, graphics coverage across more games, and performance tuning.
 - [x] Stage 16 local golf editor, map imports and exports, drafts and shot replays.
-- [ ] Stage 16 map sharing, other editors and replays, and ghost racing.
+- [x] Stage 16 private Mini Golf Workshop shares to accepted friends, playable snapshots and revocation.
+- [x] Stage 16 Speed Trials replays for the latest race and saved personal bests, with scrubbing, speed selection and camera changes.
+- [x] V8.1 Speed Trials private friend ghosts with circuit and version validation, race splits and revocation.
+- [ ] Stage 16 additional editors, map reporting and discovery, broader replays, and leaderboards with verified runs.
 - [x] Stage 17 local regression and permissions testing, numbered migrations and draft screenshots.
-- [ ] Stage 17 hosted staging, real-device compatibility and release approval.
+- [x] V8.1 initialise the isolated hosted staging schema and run SQL integration suites for saves, wallet, parties, Quick Play, reports, announcements and four-player golf.
+- [ ] Hosted email-code linking, recovery and end-to-end Auth. Physical-device compatibility and release approval.
 - [ ] Obtain production approval.

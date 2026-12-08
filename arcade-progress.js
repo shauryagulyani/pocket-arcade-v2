@@ -5,32 +5,51 @@ const arcadeProgress = (() => {
     competitor: {name:'Match Ready', description:'Start a private match with another player.', xp:75},
     regular: {name:'Arcade Regular', description:'Claim a daily bonus on seven days.', xp:100}
   };
+  const masteryNames={shootout:'Hoops Shootout',moto:'Moto Rush Challenge',golf:'Mini Golf Online'};
+  const masteryLevels=[[0,'Rookie'],[100,'Regular'],[250,'Contender'],[500,'Specialist'],[900,'Master']];
   const banners = {aurora:'Aurora', neon:'Neon', sunrise:'Sunrise', ocean:'Ocean'};
   const title = id => achievements[id]?.name || '';
   const banner = id => Object.hasOwn(banners,id) ? id : 'aurora';
 
   function render(root) {
-    let active = true, busy = false, data = null, status = '';
+    let active = true, busy = false, data = null, status = '', mastery = null;
     root.innerHTML = '<div data-progression></div><div data-personal-bests></div>';
     arcadeHome.personalBests(root.querySelector('[data-personal-bests]'));
     const panel = root.querySelector('[data-progression]');
+
+    function drawMastery() {
+      if(!mastery)return '';
+      return `<h3>Game mastery</h3>
+        <p>Shootout and Moto Rush credit XP for up to three different opponents per UTC day. Mini Golf credits XP on your first verified round each UTC day.</p>
+        <ul class="arcade-achievements">${mastery.map(game=>{
+          const index=masteryLevels.findLastIndex(([threshold])=>game.xp>=threshold);
+          const current=masteryLevels[index],next=masteryLevels[index+1];
+          const losses=game.played-game.wins-game.draws;
+          return `<li><strong>${masteryNames[game.id]} · ${current[1]}</strong>
+            <span>${game.xp} mastery XP · ${game.played} played · ${game.wins} wins · ${game.draws} draws · ${losses} losses</span>
+            ${next?`<label>Next badge: ${next[1]} <progress max="${next[0]-current[0]}" value="${game.xp-current[0]}"></progress></label>`:'<span>Master badge earned</span>'}</li>`;
+        }).join('')}</ul>`;
+    }
 
     function draw() {
       if (!active) return;
       const account = arcadeOnline.status();
       const resolvedBanner = banner(data?.banner);
       const levelProgress = data ? data.xp % 100 : 0;
+      const season = arcadeSeasonStyle.status()?.equipped;
       panel.innerHTML = `<section class="v5-panel arcade-reading">
         <div class="arcade-progress-banner" data-banner="${resolvedBanner}">
           <span class="arcade-profile-icon" aria-hidden="true">${icons[account?.icon] || icons.gamepad}</span>
           <div><h2>${escape(account?.username || 'Player progression')}</h2>
-          ${data ? `<span>Level ${data.level} · ${data.xp} XP${title(data.title) ? ' · ' + title(data.title) : ''}</span>` : ''}</div>
+          ${data ? `<span>Level ${data.level} · ${data.xp} XP${season?.title ? ' · ' + escape(season.title.name) : title(data.title) ? ' · ' + title(data.title) : ''}</span>
+            ${season?.badge ? `<span class="season-profile-badge">✦ ${escape(season.badge.name)}</span>` : ''}` : ''}</div>
         </div>
         ${data ? `<label>Next level <progress max="100" value="${levelProgress}"></progress> ${levelProgress}/100 XP</label>
         <div class="v5-actions"><button class="btn" data-progress="claim" ${data.claimedToday || busy ? 'disabled' : ''}>
           ${data.claimedToday ? 'Daily bonus claimed' : 'Claim 30 coins + 25 XP'}</button><small>Resets at midnight UTC</small></div>
         <h3>Achievements</h3><ul class="arcade-achievements">${Object.entries(achievements).map(([id,item]) =>
           `<li><strong>${item.name}</strong><span>${item.description} · ${item.xp} XP · ${data.achievements.includes(id) ? 'Unlocked' : 'Locked'}</span></li>`).join('')}</ul>
+${drawMastery()}
         <h3>Profile appearance</h3><form data-progress-style>
           <label>Banner <select name="banner">${Object.entries(banners).map(([id,name]) =>
             `<option value="${id}" ${id===resolvedBanner?'selected':''}>${name}</option>`).join('')}</select></label>
@@ -54,7 +73,10 @@ const arcadeProgress = (() => {
       try {
         const account = await arcadeOnline.profile();
         if (!account.username) { status = 'Choose a username to unlock online progression.'; return; }
-        data = await rpc('arcade_v7_progress', {action, ...fields});
+        [data,mastery]=await Promise.all([
+          rpc('arcade_v7_progress',{action,...fields}),
+          rpc('arcade_v81_mastery').catch(()=>mastery)
+        ]);
         if (action === 'claim') {
           arcadeOnline.applyGifts(await rpc('arcade_inbox'));
           await arcadeAccountWallet.refresh().catch(() => {});

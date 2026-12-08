@@ -93,6 +93,25 @@
 .arcade-reports form label:has([type=checkbox]) {display:flex;align-items:center}
 .arcade-reports input[type=checkbox] {width:auto}
 #game-report {margin-left:auto}
+.arcade-announcements {max-width:850px;margin:16px auto}
+.arcade-announcements summary {cursor:pointer}
+.arcade-announcements form {display:grid;gap:10px;margin:12px 0}
+.arcade-announcements label:not(:has([type=checkbox])) {display:grid;gap:4px}
+.arcade-announcements textarea {min-height:110px;resize:vertical;background:var(--bg);color:var(--text);font:inherit;padding:10px;border:1px solid var(--panel2);border-radius:6px}
+.announcement-dates,.announcement-actions,.announcement-row {display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.announcement-dates label {flex:1 1 220px}
+.announcement-dates input {max-width:100%}
+.announcement-card,.announcement-row {padding:14px;border:1px solid var(--panel2);border-radius:10px;background:var(--panel);margin:10px 0;overflow-wrap:anywhere}
+.announcement-card {border-inline-start:3px solid var(--accent)}
+.announcement-card h3 {margin:4px 0}
+.announcement-card p {margin:6px 0;white-space:pre-wrap}
+.announcement-row strong {flex:1 1 180px}
+.creative-sharing {margin-top:16px}
+.creative-sharing summary {cursor:pointer}
+.creative-sharing form {margin:10px 0}
+.creative-sharing form label,.creative-share-row small {display:block}
+.creative-share-row {padding:8px 0;border-top:1px solid var(--panel2);overflow-wrap:anywhere}
+.creative-share-row p {margin:5px 0}
 
 #arcade-update {margin-top:10px}
 #controller-prompts {color:var(--text);padding:9px 12px;margin:8px 0;border-radius:8px;background:var(--panel);font-size:.82rem}
@@ -165,3 +184,174 @@ body[data-view=clubs] main {max-width:1050px}
 .club-report-review {max-width:850px;margin:12px auto}
 .arcade-clubs summary,.club-report-review summary {cursor:pointer;font-weight:750}
 @media(max-width:650px) { .club-columns {grid-template-columns:1fr;gap:2px} }
+
+body[data-view=speed-trials] main {max-width:1100px}
+.speed-trials {margin:auto;text-align:left}
+.speed-heading,.speed-hud,.speed-actions {display:flex;align-items:center;gap:10px;justify-content:space-between}
+.speed-heading {margin-bottom:8px}
+.speed-heading h2 {margin:3px 0;font-size:clamp(1.85rem,4vw,3rem);letter-spacing:-.045em}
+.speed-heading p,.speed-hud small {margin:0;font-size:.73rem;font-weight:800;letter-spacing:.08em}
+.speed-hud {padding:9px 14px;border-radius:10px 10px 0 0;background:var(--panel);text-align:center}
+.speed-hud strong {display:block;font-variant-numeric:tabular-nums;font-size:clamp(.8rem,2.25vw,1.34rem)}
+.speed-hud > div {flex:1}
+.speed-viewport {position:relative;height:clamp(420px,61dvh,640px);overflow:hidden;background:#1a2a40}
+.speed-viewport canvas {width:100%;height:100%;display:block;outline-offset:-3px}
+.speed-overlay {position:absolute;inset:0;display:grid;align-items:center;justify-items:start;overflow:auto;padding:14px;background:linear-gradient(90deg,#101623d9,#10162311)}
+.mtb-downhill .speed-overlay {align-items:safe center}
+.speed-card {width:min(100%,340px);color:#fff;background:#171e31ed;padding:15px;border:1px solid #667d95;border-radius:12px}
+.speed-card h3 {margin:0 0 8px;font-size:1.4rem}
+.speed-card p {margin:8px 0}
+.speed-card label {display:grid;gap:3px;margin:8px 0}
+.speed-card select {width:100%;height:32px}
+.speed-card .speed-ghost {display:flex;align-items:center;gap:6px;font-size:.88rem}
+.speed-card .btn {margin:3px 0}
+.speed-medals {display:flex;flex-wrap:wrap;gap:4px;font-size:.76rem}
+.speed-medals span {padding:4px;background:#364051;border-radius:4px}
+.speed-countdown {justify-self:center;font-size:clamp(4rem,14vw,8rem);line-height:1;color:#fafff5;font-weight:900;text-shadow:0 3px 16px #000}
+.speed-actions {justify-content:flex-start;flex-wrap:wrap;margin:9px 0}
+.speed-replay {padding:12px;margin:8px 0;border-radius:9px;background:var(--panel)}
+.speed-replay label {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+.speed-replay input[type=range] {flex:1;min-width:120px;accent-color:var(--accent)}
+.speed-touch {display:none}
+.speed-trials details {padding:9px;border-radius:8px;background:var(--panel)}
+.speed-trials [data-friend-ghosts] {margin-bottom:8px}
+.speed-trials [data-ghost-send] {display:flex;align-items:end;flex-wrap:wrap;gap:8px;margin:12px 0}
+.speed-trials [data-ghost-send] label {display:grid;gap:4px}
+.speed-trials summary {cursor:pointer}
+@media(pointer:coarse),(max-width:720px) {
+  .speed-touch.race-active {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:9px 0}
+  .mtb-touch.race-active {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .speed-touch button {min-height:47px;padding:8px 3px;touch-action:none;user-select:none}
+  .speed-viewport {height:clamp(355px,55dvh,440px)}
+}
+
+body[data-view=rocket-arena] main {max-width:1060px}
+.rocket-arena {margin:auto;text-align:left}
+.rocket-hud {display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:4px;text-align:center;background:#172337;color:#ddf4fb;border-radius:12px 12px 0 0;padding:8px}
+.rocket-team,.rocket-time {display:grid;gap:2px;align-content:center}
+.rocket-team:first-child {color:#8ff6d2}
+.rocket-team:last-child {color:#ffc997}
+.rocket-team strong,.rocket-time strong {font-size:clamp(1.02rem,3.6vw,1.85rem);font-variant-numeric:tabular-nums}
+.rocket-hud small {font-size:.73rem;font-weight:800;letter-spacing:.1em}
+.rocket-board {position:relative;background:#101a36}
+.rocket-board canvas {display:block;width:100%;height:auto;outline-offset:-4px}
+.rocket-overlay {position:absolute;inset:0;display:grid;align-items:center;justify-items:start;padding:12px;overflow:auto;background:linear-gradient(90deg,#101a32c9,#101a3230)}
+.rocket-card {width:min(100%,350px);padding:13px;color:#eaf8ff;background:#172337ef;border:1px solid #65858b;border-radius:12px}
+.rocket-card h3 {margin:0 0 7px;font-size:1.32rem}
+.rocket-card p {margin:7px 0 0;font-size:.82rem}
+.rocket-card label {display:grid;gap:3px;margin:5px 0;font-size:.8rem}
+.rocket-card select {width:100%;height:30px}
+.rocket-form-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rocket-card details {margin:4px 0 6px}
+.rocket-splash {justify-self:center;color:#eafdff;font-size:clamp(2rem,10vw,6rem);font-weight:900;text-shadow:0 2px 14px #143340}
+.rocket-commands {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.rocket-commands label {display:flex;align-items:center;gap:6px;min-width:130px;flex:1;font-weight:800}
+.rocket-commands progress {flex:1;max-width:280px;accent-color:#54d2a9}
+.rocket-touch {display:none}
+.rocket-arena summary {cursor:pointer}
+@media(pointer:coarse),(max-width:720px) {
+  .rocket-touch.rocket-controls-visible {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+  .rocket-touch button {min-height:44px;touch-action:none;user-select:none}
+  .rocket-board:has([data-rocket-setup]) {min-height:315px}
+  .rocket-board:has([data-rocket-setup]) canvas {position:absolute;height:100%;object-fit:contain}
+}
+
+body[data-view=block-world] main {max-width:1110px}
+.block-world {text-align:left}
+.world-library-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.world-row,.world-play-header,.world-tools {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.world-row {background:var(--panel2);padding:10px;border-radius:9px;margin:7px 0}
+.world-row small {display:block}
+.world-play-header {margin-bottom:8px}
+.world-play-header h2 {margin:2px 0;overflow-wrap:anywhere}
+.world-viewport {position:relative;height:clamp(320px,56dvh,550px);background:#8bbbd4;overflow:hidden;border-radius:10px}
+.world-viewport canvas {display:block;width:100%;height:100%;touch-action:none;outline-offset:-4px}
+.world-crosshair {position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none}
+.world-crosshair::before,.world-crosshair::after {content:'';position:absolute;background:#fff;box-shadow:0 0 2px #000c}
+.world-crosshair::before {height:2px;width:18px;top:8px}
+.world-crosshair::after {height:18px;width:2px;left:8px}
+.world-hotbar {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:8px 0}
+.world-hotbar .btn {display:grid;place-items:center;gap:2px;padding:4px 0;background:var(--panel2);color:var(--text);min-height:40px;min-width:0}
+.world-hotbar span {display:block;width:18px;height:17px;background:var(--block);border-top:3px solid #ffffff3f;border-right:3px solid #0003;border-radius:3px}
+.world-hotbar [aria-pressed=true] {outline:2px solid var(--accent);outline-offset:-1px}
+.world-hotbar small {font-size:.65rem}
+.world-tools {justify-content:flex-start;margin:8px 0}
+.world-tools label {display:flex;align-items:center;gap:5px}
+.world-touch {display:none}
+.block-world input[type=file] {max-width:100%}
+.block-world summary {cursor:pointer}
+@media(pointer:coarse),(max-width:720px) {
+  .world-library-grid {grid-template-columns:1fr;gap:2px}
+  .world-viewport {height:clamp(240px,45dvh,360px)}
+  .world-touch {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0}
+  .world-touch button {min-height:44px;touch-action:none;user-select:none}
+  [data-world-action=look] {display:none}
+}
+
+.season-tabs,.season-pages {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.season-tabs .btn[aria-pressed=true] {outline:2px solid var(--accent);outline-offset:2px}
+.season-pages {justify-content:space-between}
+.season-pages label {display:flex;gap:8px;align-items:center}
+.season-quests .season-rewards {margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.season-quests .season-reward-label {display:grid;align-content:start;gap:10px;height:100%}
+.season-quests .season-reward h3 {min-height:2.6em;margin:0}
+.season-quests progress {display:block;width:100%;accent-color:var(--accent)}
+.season-style-preview {display:flex;align-items:center;gap:12px;padding:16px;margin:10px 0;border-radius:10px;
+  color:#fff;background:linear-gradient(120deg,#151c3d,color-mix(in srgb,var(--preview-banner) 62%,#141b37))}
+.season-style-preview span {display:grid;place-items:center;width:50px;height:50px;border-radius:12px;border:2px solid var(--preview-frame);background:#1e2949;font-size:1.45rem}
+.season-style-preview small,.season-profile-badge {display:block}
+body.season-theme-active .arcade-top {background:color-mix(in srgb,var(--season-theme) 16%,#151926);border-color:color-mix(in srgb,var(--season-theme) 42%,#383f52)}
+body.season-theme-active .arcade-top .arcade-nav [aria-current=page] {color:var(--season-theme)}
+body.season-theme-active[data-view=menu] {background:radial-gradient(ellipse at 80% 4%,color-mix(in srgb,var(--season-theme) 18%,#141827),#12141e 65%)}
+body.season-frame-active :is(.arcade-progress-banner .arcade-profile-icon,#profile-toggle) {box-shadow:inset 0 0 0 2px var(--season-frame)}
+body.season-banner-active .arcade-progress-banner {background:linear-gradient(120deg,#172349,color-mix(in srgb,var(--season-banner) 60%,#172349))}
+
+.royale-game {max-width:1000px;margin:auto}
+.royale-head,.royale-toolbar {display:flex;gap:12px;align-items:center;justify-content:space-between;margin:8px 0}
+.royale-head h2,.royale-head p {margin:0}
+.royale-head > div:last-child {text-align:right;min-width:78px}
+.royale-head strong,.royale-head span {display:block;font-variant-numeric:tabular-nums}
+.royale-board {position:relative;background:#21465f;overflow:hidden;border-radius:13px}
+.royale-board canvas {display:block;width:100%;height:auto;border:0;border-radius:0;outline-offset:-3px;touch-action:none}
+.royale-overlay {position:absolute;inset:0;display:grid;place-items:safe center;overflow:auto;background:#111d3a75;padding:12px}
+.royale-card {width:min(100%,370px);color:#fff;background:#162139;padding:14px;border:1px solid #667d95;border-radius:12px}
+.royale-card h3 {margin:0 0 10px}
+.royale-card label {display:grid;gap:4px;margin:8px 0}
+.royale-card ol {margin:8px 0 12px;padding-left:22px}
+.royale-card li {padding:3px 0}
+.royale-touch button {min-height:46px;touch-action:none;user-select:none}
+.royale-touch {display:none}
+@media (pointer:coarse) {
+  .royale-touch {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .royale-board canvas {min-height:285px}
+}
+.arcade-online-golf,.arcade-owner-players {max-width:800px;margin:12px auto}
+:is(.arcade-online-golf,.arcade-owner-players) form {display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:12px 0}
+:is(.arcade-online-golf,.arcade-owner-players) form label {display:grid;gap:4px}
+.online-golf-scores {display:grid;gap:8px;padding:0;list-style:none}
+.online-golf-scores li {display:flex;flex-wrap:wrap;gap:8px 15px;align-items:center;padding:9px;background:var(--panel2);border-radius:6px}
+
+.street-hoops {max-width:800px;margin:auto}
+.street-touch {display:none}
+@media (pointer:coarse) {
+  .street-touch {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+  .street-touch button {min-height:44px;touch-action:none;user-select:none}
+}
+
+[data-game-bindings] {margin:10px 0}
+[data-game-bindings] summary {cursor:pointer}
+.game-binding-row {display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 0}
+.game-binding-row strong {flex:0 0 132px}
+.game-binding-row button {min-width:126px}
+
+.admin-audit-list {list-style:none;padding:0}
+.admin-audit-list li {display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.admin-audit-list p {margin:0;white-space:pre-wrap}
+
+.arcade-owner-players .arcade-event-editor[hidden] {display:none}
+
+.arcade-analytics-table {overflow-x:auto;max-width:100%}
+.arcade-analytics-table table {border-collapse:collapse;width:100%;text-align:left}
+.arcade-analytics-table caption {text-align:left;font-weight:bold;padding:8px}
+.arcade-analytics-table :is(th,td) {padding:8px;border-bottom:1px solid color-mix(in srgb,var(--text) 22%,transparent)}
+.arcade-analytics-table :is(time,td) {white-space:nowrap}

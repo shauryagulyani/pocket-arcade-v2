@@ -5,6 +5,8 @@ const arcadeSocial = (() => {
   const button = (action, id, label) =>
     `<button class="btn" data-social="${action}" data-id="${escape(id)}">${label}</button>`;
   const roomLabel = entry => {
+    if(entry.game==='obstacle-royale') return 'Obstacle Royale · 1v1';
+    if(entry.game==='rocket-arena') return 'Rocket Arena · 1v1';
     const games = entry.engine === 'turn' ? arcadeMultiplayer.games : ArcadeLiveEngine.names;
     return entry.engine === 'webgl' ? 'Build Battle 3D' : games[entry.game] || entry.game;
   };

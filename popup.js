@@ -143,7 +143,7 @@ function show(view, room) {
   if (cleanup) { cleanup(); cleanup = null; }
   app.replaceChildren();
   document.body.dataset.view = view;
-  const navView = ['online', 'multiplayer', 'multiplayer-match', 'spectator', 'live'].includes(view) ? 'friends'
+  const navView = ['online', 'multiplayer', 'multiplayer-match', 'spectator', 'live', 'golf-online'].includes(view) ? 'friends'
     : view === 'locker' ? 'shop' : view === 'achievements' ? 'ranks' : view;
   document.querySelectorAll('[data-nav]').forEach(button => {
     if (button.dataset.nav === navView) button.setAttribute('aria-current', 'page');
@@ -155,11 +155,19 @@ function show(view, room) {
   else if (view === 'ranks') { titleEl.textContent = 'Scores'; cleanup = arcadeRanks.render(app); }
   else if (view === 'clubs') { titleEl.textContent = 'Private clubs'; cleanup = arcadeClubs.render(app); }
   else if (view === 'creative') { titleEl.textContent = 'Creative'; cleanup = arcadeCreative.render(app); }
+  else if (view === 'golf-online') { titleEl.textContent = 'Mini Golf Online'; cleanup = arcadeOnlineGolf.render(app,room); }
   else if (view === 'report' || view === 'owner') {
     const owner = view === 'owner' && arcadeOnline.status()?.owner;
     titleEl.textContent = owner ? 'Owner dashboard' : 'Bug reports';
     cleanup = arcadeReports.render(app, owner, room);
     if (owner) {
+      arcadeOwnerPlayers.mount(app);
+      arcadeOwnerAudit.mount(app);
+      arcadeLibrary.mount(app);
+      arcadeShopSettings.mount(app);
+      arcadeEvents.mount(app);
+      arcadeOwnerAnalytics.mount(app);
+      arcadeAnnouncements.ownerPanel(app);
       arcadeLegacyWallet.ownerPanel(app);
       arcadeClubs.reportPanel(app);
     }
@@ -183,7 +191,12 @@ function show(view, room) {
   else {
     const game = GAMES.find(entry => entry.id === view);
     if (!game || (store.d.settings.hiddenGames || []).includes(view)) { show('menu'); return; }
-    titleEl.textContent = game.icon + ' ' + (game.title || game.name);
+    const listing = arcadeLibrary.game(view);
+    titleEl.textContent = game.icon + ' ' + (listing?.title || game.title || game.name);
+    if (listing?.visibility === 'paused') {
+      app.innerHTML = '<p role="status">This game is temporarily paused.</p>';
+      return;
+    }
     arcadeRanks.select(game.id);
     const launch = implementation => {
       cleanup = implementation.fn(app, room);
@@ -230,7 +243,10 @@ function renderSettings() {
     <p class="hint">Uncheck games to hide them from Play. Your scores and saves stay intact.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px">${GAMES.map(g=>`<label class="line"><input type="checkbox" data-visible-game="${g.id}" ${!(s.hiddenGames||[]).includes(g.id)?'checked':''}> ${g.icon} ${g.name}</label>`).join('')}</div>
     <button class="btn small" id="restore-games">Show all games</button>
+    <h3>Controller</h3>
+    <div data-controller-panel></div><div data-game-bindings></div>
     <h3>Performance</h3>
+    <div data-graphics-panel></div>
     <label class="line"><input type="checkbox" id="performance-toggle" ${s.performanceOverlay ? 'checked' : ''}> Show frame timing</label>
     <div data-install-panel></div>
     <h3>Saved games</h3>
@@ -246,6 +262,9 @@ function renderSettings() {
   app.querySelectorAll('[data-visible-game]').forEach(b=>b.onchange=()=>{const hidden=new Set(s.hiddenGames||[]); if(b.checked)hidden.delete(b.dataset.visibleGame);else hidden.add(b.dataset.visibleGame);s.hiddenGames=[...hidden];store.save();});
   app.querySelector('#restore-games').onclick=()=>{s.hiddenGames=[];store.save();renderSettings();};
   arcadeMusic.settings(app);
+  arcadeControllerNav.settings(app.querySelector('[data-controller-panel]'));
+  arcadeGameBindings.settings(app.querySelector('[data-game-bindings]'));
+  arcadePerformance.settings(app.querySelector('[data-graphics-panel]'));
   app.querySelector('#performance-toggle').addEventListener('change',event=>{
     s.performanceOverlay = event.target.checked;
     store.save();
@@ -781,6 +800,7 @@ arcadeWallet.update();
 const reopenAccount = sessionStorage.getItem('pocket-arcade:reopen-account');
 sessionStorage.removeItem('pocket-arcade:reopen-account');
 show(reopenAccount ? 'online' : 'menu');
+arcadeLibrary.refresh().catch(() => {});
 window.addEventListener('arcade-account-status', () => {
   arcadeWallet.update();
   const account = arcadeOnline.status();
@@ -791,10 +811,15 @@ window.addEventListener('arcade-account-status', () => {
 arcadeOnline.restore();
 arcadeParties.mount();
 arcadeReports.mount();
+arcadeSeasonStyle.mount();
 arcadeInstall.mount();
 arcadeControllerNav.mount();
 arcadePerformance.mount();
 setInterval(() => {
+  if (!document.hidden) {
+    arcadeLibrary.refresh().catch(() => {});
+    if (document.body.dataset.view === 'menu') arcadeEvents.showPublic(app.querySelector('[data-arcade-events]'));
+  }
   if (arcadeOnline.hasSession() && !document.hidden) {
     arcadeOnline.refreshStatus().then(arcadeSocial.heartbeat).catch(() => {});
   }

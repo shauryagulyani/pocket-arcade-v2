@@ -43,7 +43,12 @@ const arcadeWallet = (()=>{
  function render(el, initialTab = 'All') {
   const rarities = ['Common','Rare','Epic','Legendary'];
   const types = ['Theme','Accent','Title','Chest style'];
-  const featured = ['forest','violet','captain','chestgold'];
+  const defaultFeatured = ['forest','violet','captain','chestgold'];
+  const esc = arcadeOnline.escape;
+  const listing = item => arcadeShopSettings.item(item.id);
+  const visible = item => listing(item)?.listed !== false;
+  const name = item => listing(item)?.name || item.name;
+  const price = item => listing(item) ? listing(item).price : needsAccess(item) ? null : item.price;
   const root = document.createElement('section');
   root.className = 'arcade-shop';
   el.append(root);
@@ -61,18 +66,22 @@ const arcadeWallet = (()=>{
     const access = unlocked();
     const accountWallet = arcadeAccountWallet.status();
     const shared = accountWallet?.owned?.includes(item.id);
-    const accountPurchase = !owned && !wallet.token && !needsAccess(item) && accountWallet?.opened;
+    const accountPrice = price(item);
+    const forSale = visible(item);
+    const accountPurchase = !owned && !wallet.token && forSale && accountPrice !== null && accountWallet?.opened;
     const action = equipped ? 'unequip' : owned ? 'equip' : 'buy';
     const label = equipped ? 'Unequip' : owned ? 'Equip' : wallet.token ? 'Claim free'
       : needsAccess(item) && !access ? 'Pirate exclusive' : wallet.coins < item.price ? 'Not enough coins' : 'Buy';
     return `<article class="arcade-item">
-      <button class="arcade-item-preview" data-preview="${item.id}" aria-label="Preview ${item.name}">${art(item)}</button>
+      <button class="arcade-item-preview" data-preview="${item.id}" aria-label="Preview ${esc(name(item))}">${art(item)}</button>
       <div class="arcade-item-info"><small>${item.type}${needsAccess(item) ? ' · Pirate exclusive' : ''}</small>
-        <h3>${item.name}</h3><span>${equipped ? 'Equipped' : owned ? 'Owned' : wallet.token ? 'Free with Pirate Token' : `${item.price} coins`}</span>
-        <button class="btn" data-item="${item.id}" data-action="${action}" ${busy || !owned && !canBuy(item) ? 'disabled' : ''}>${label}</button>
+        <h3>${esc(name(item))}</h3>
+        ${listing(item)?.description ? `<span>${esc(listing(item).description)}</span>` : ''}
+        <span>${equipped ? 'Equipped' : owned ? 'Owned' : wallet.token ? 'Free with Pirate Token' : `${item.price} device coins`}</span>
+        <button class="btn" data-item="${item.id}" data-action="${action}" ${busy || !owned && (!forSale || !canBuy(item)) ? 'disabled' : ''}>${label}</button>
         ${shared ? '<small>Account cosmetic</small>' : ''}
-        ${accountPurchase ? `<button class="btn" data-item="${item.id}" data-action="account-buy"
-          ${busy || accountWallet.balance < item.price || !navigator.onLine ? 'disabled' : ''}>Buy with account coins</button>` : ''}
+        ${accountPurchase ? `<button class="btn" data-item="${item.id}" data-action="account-buy" data-price="${accountPrice}"
+          ${busy || accountWallet.balance < accountPrice || !navigator.onLine ? 'disabled' : ''}>Buy with ${accountPrice} account coins</button>` : ''}
       </div>
     </article>`;
   }
@@ -83,7 +92,9 @@ const arcadeWallet = (()=>{
     const accountWallet = arcadeAccountWallet.status();
     const progress = Math.min(5,Object.keys(wallet.completed).length);
     const matches = catalogue.filter(item => (category === 'All' || item.type === category)
-      && (rarity === 'All' || grade(item) === rarity) && (section !== 'Locker' || wallet.owned.includes(item.id)));
+      && (rarity === 'All' || grade(item) === rarity)
+      && (section === 'Locker' ? wallet.owned.includes(item.id) : visible(item)));
+    const featured = catalogue.filter(item => visible(item) && (listing(item)?.featured ?? defaultFeatured.includes(item.id)));
     const makeCards = items => `<div class="arcade-shop-grid">${items.map(item => card(item,wallet)).join('')}</div>`;
     root.innerHTML = `<div class="arcade-shop-hero">
       <div><h2>${section === 'Locker' ? 'Your locker' : 'Item shop'}</h2><p>${wallet.token
@@ -101,8 +112,8 @@ const arcadeWallet = (()=>{
       <p>Earn virtual coins through gameplay and daily bonuses.</p><button class="btn" data-shop-bonus>Daily bonus</button>
       <ul class="arcade-shop-objectives">${objectives.map(([id,label,coins]) =>
         `<li><span>${wallet.completed[id] ? '✓ ' : ''}${label}</span><strong>+${coins} coins</strong></li>`).join('')}</ul></section>`
-      : `${section === 'Shop' && category === 'All' && rarity === 'All'
-        ? `<section><h3>Featured items</h3>${makeCards(featured.map(id => catalogue.find(item => item.id===id)))}</section>` : ''}
+      : `${section === 'Shop' && category === 'All' && rarity === 'All' && featured.length
+        ? `<section><h3>Featured items</h3>${makeCards(featured)}</section>` : ''}
       <div class="arcade-shop-filters">
         <label>Category <select name="cosmetic-category">${['All',...types].map(type =>
           `<option ${type===category ? 'selected' : ''}>${type}</option>`).join('')}</select></label>
@@ -122,7 +133,7 @@ const arcadeWallet = (()=>{
       ? `<div class="arcade-theme-sample" style="--sample-bg:${theme['--bg']};--sample-panel:${theme['--panel']};--sample-text:${theme['--text']};--sample-accent:${theme['--accent']}"><strong>Pocket Arcade</strong><span>Theme preview</span></div>`
       : item.type === 'Accent' ? `<div class="arcade-accent-sample" style="--sample-accent:${item.value}">Accent colour ${item.value}</div>`
       : item.type === 'Title' ? `<p class="arcade-title-sample">${arcadeOnline.escape(arcadeOnline.status()?.username || 'Your username')} <strong>${item.value}</strong></p>` : '';
-    dialog.innerHTML = `<form method="dialog"><h3 id="cosmetic-preview-title">${item.name}</h3>
+    dialog.innerHTML = `<form method="dialog"><h3 id="cosmetic-preview-title">${esc(name(item))}</h3>
       ${art(item)}${sample}<p>${item.type}${needsAccess(item) ? ' · Pirate exclusive' : ''}</p>
       <button class="btn">Close preview</button></form>`;
     dialog.addEventListener('close', () => source.focus({preventScroll:true}), {once:true});
@@ -135,6 +146,7 @@ const arcadeWallet = (()=>{
     try {
       const account = navigator.onLine && arcadeOnline.hasSession() ? await arcadeOnline.refreshStatus() : arcadeOnline.status();
       if (!active) return;
+      if (!visible(item)) throw Error('This item is unavailable in the shop.');
       if (account?.banned) throw Error('This account is suspended.');
       if (account?.pirate_token) {
         const gift = await arcadeOnline.rankRpc('arcade_v7_claim_cosmetic',{item_id:item.id});
@@ -143,7 +155,7 @@ const arcadeWallet = (()=>{
       } else if (!localPurchase(item.id)) {
         throw Error('Purchase unavailable. Check your coins and item access.');
       }
-      notice = item.name + ' added to your locker.';
+      notice = name(item) + ' added to your locker.';
       sfx.match();
     } catch (error) {
       notice = error.message;
@@ -189,7 +201,9 @@ const arcadeWallet = (()=>{
     } else if (control.dataset.item) {
       const item = catalogue.find(entry => entry.id === control.dataset.item);
       if (control.dataset.action === 'buy') return purchase(item);
-      if (control.dataset.action === 'account-buy') return accountAction('buy', {item_id:item.id}, control);
+      if (control.dataset.action === 'account-buy') {
+        return accountAction('buy', {item_id:item.id, expected_price:Number(control.dataset.price)}, control);
+      }
       const accountWallet = arcadeAccountWallet.status();
       if (navigator.onLine && accountWallet?.opened && accountWallet.owned.includes(item.id)) {
         return control.dataset.action === 'equip'
@@ -200,7 +214,7 @@ const arcadeWallet = (()=>{
       }
       if (control.dataset.action === 'equip') equip(item.id);
       else unequip(item.type);
-      notice = item.name + (control.dataset.action === 'equip' ? ' equipped.' : ' unequipped.');
+      notice = name(item) + (control.dataset.action === 'equip' ? ' equipped.' : ' unequipped.');
       draw();
       root.querySelector(`[data-item="${item.id}"]`)?.focus({preventScroll:true});
     }
@@ -220,6 +234,8 @@ const arcadeWallet = (()=>{
   root.addEventListener('change',change);
   window.addEventListener('arcade-account-status',onStatus);
   window.addEventListener('arcade-wallet-status',onStatus);
+  window.addEventListener('arcade-shop-settings',onStatus);
+  arcadeShopSettings.refresh().catch(() => {});
   draw();
   if (arcadeOnline.hasSession() && navigator.onLine) arcadeOnline.refreshStatus()
     .then(() => arcadeAccountWallet.refresh().catch(() => {})).catch(error => {
@@ -230,6 +246,7 @@ const arcadeWallet = (()=>{
     active = false;
     window.removeEventListener('arcade-account-status',onStatus);
     window.removeEventListener('arcade-wallet-status',onStatus);
+    window.removeEventListener('arcade-shop-settings',onStatus);
   };
  }
  return {state,unlocked,update,earn,complete,chest,chestRemaining,token,equip,unequip,render,catalogue,canBuy};

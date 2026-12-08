@@ -14,7 +14,7 @@ begin
   execute 'set local role authenticated';
   perform set_config('request.jwt.claim.sub',a::text,true);
   assert public.arcade_v8_season()->>'xp'='50';
-  assert jsonb_array_length(public.arcade_v8_season()->'rewards')=10;
+  assert public.arcade_v8_season()->'rewards'->9->>'tier'='10';
   begin
     perform public.arcade_v8_season('claim',tier=>3);
     assert false,'Unqualified reward';

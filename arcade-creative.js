@@ -1,5 +1,5 @@
 const arcadeCreative = (() => {
-  const {escape} = arcadeOnline;
+  const {escape,rankRpc} = arcadeOnline;
   const {width,height,create,validate} = arcadeGolfMaps;
   const tools = {grass:'Grass',wall:'Wall',sand:'Sand',water:'Water',east:'Ramp east',south:'Ramp south',
     west:'Ramp west',north:'Ramp north',tee:'Tee',cup:'Cup'};
@@ -10,6 +10,7 @@ const arcadeCreative = (() => {
     const library = store.d.creativeMaps ||= [];
     let mapId, draft, selected, brush, undo, redo;
     let copied = null, notice = '';
+    let shares = null, sharing = false;
     const abort = new AbortController();
     const events = {signal:abort.signal};
     root.innerHTML = `<section class="arcade-creative">
@@ -18,6 +19,9 @@ const arcadeCreative = (() => {
         <section class="v5-panel"><h3>My maps</h3><div data-creative-library></div>
           <button class="btn" data-creative="new">Create new map</button>
           <label>Import map <input type="file" accept=".json,application/json" data-creative-import></label>
+          <details class="creative-sharing"><summary>Friends’ shared maps</summary>
+            <p data-share-status role="status"></p><div data-share-content></div>
+          </details>
         </section>
         <section class="v5-panel creative-editor">
           <label>Map name <input data-map-field="name" maxlength="50"></label>
@@ -42,7 +46,49 @@ const arcadeCreative = (() => {
     </section>`;
     const panel = root.querySelector('.arcade-creative');
     const board = root.querySelector('.creative-board');
-    const status = root.querySelector('[role=status]');
+    const status = panel.querySelector('.creative-editor [role=status]');
+    const sharingPanel = panel.querySelector('.creative-sharing');
+    const shareStatus = panel.querySelector('[data-share-status]');
+    const shareContent = panel.querySelector('[data-share-content]');
+    const shareRpc = (action,fields = {}) => rankRpc('arcade_v8_shared_golf_maps',{action,...fields},abort.signal);
+
+    function drawShares() {
+      if (!sharingPanel.open) return;
+      if (!arcadeOnline.hasSession()) {
+        shareContent.innerHTML = '<button class="btn" data-share="connect">Connect an account</button>';
+        return;
+      }
+      const saved = library.find(record=>record.id===mapId);
+      const chosenFriend = shareContent.querySelector('select')?.value;
+      shareContent.innerHTML = `<button class="btn" data-share="refresh" ${sharing?'disabled':''}>Refresh shared maps</button>
+        ${shares ? `${saved && shares.friends.length ? `<form data-share-form>
+          <p>Send the saved version of <strong>${escape(saved.map.name)}</strong>.</p>
+          <label>Friend <select name="friend" required>
+            <option value="">Choose a friend</option>${shares.friends.map(friend=>`<option value="${escape(friend.reference)}"
+              ${friend.reference===chosenFriend?'selected':''}>${escape(friend.username)}</option>`).join('')}
+          </select></label><button class="btn" ${sharing?'disabled':''}>Share saved map</button>
+        </form>` : `<p>${saved?'Add a friend to share a map.':'Save a map to share it with a friend.'}</p>`}
+        ${shares.maps.length ? shares.maps.map(map=>`<article class="creative-map-row creative-share-row">
+          <strong>${escape(map.name)}</strong><small>${map.sent?'Shared with':'Shared by'} ${escape(map.username)}</small>
+          ${map.description?`<p>${escape(map.description)}</p>`:''}
+          <button class="btn" data-share="play" data-id="${escape(map.id)}" ${sharing?'disabled':''}>Play</button>
+          <button class="btn" data-share="remove" data-id="${escape(map.id)}" ${sharing?'disabled':''}>${map.sent?'Stop sharing':'Remove'}</button>
+        </article>`).join('') : '<p>No shared maps yet.</p>'}` : ''}`;
+    }
+
+    async function runShare(task) {
+      if (sharing || abort.signal.aborted) return;
+      sharing = true;
+      shareStatus.textContent = 'Working…';
+      drawShares();
+      try { shareStatus.textContent = await task() || ''; }
+      catch (error) { shareStatus.textContent = error.message; }
+      finally { sharing = false; if (!abort.signal.aborted) drawShares(); }
+    }
+
+    async function loadShares() {
+      shares = await shareRpc('list');
+    }
 
     function load(data = create(), id = null) {
       mapId = id;
@@ -53,6 +99,7 @@ const arcadeCreative = (() => {
       redo = [];
       for (const field of panel.querySelectorAll('[data-map-field]')) field.value = draft[field.dataset.mapField];
       draw();
+      drawShares();
     }
 
     function draw() {
@@ -103,6 +150,7 @@ const arcadeCreative = (() => {
       }
       store.save();
       notice = 'Draft saved on this device.';
+      drawShares();
     }
 
     function exportMap(map) {
@@ -116,7 +164,7 @@ const arcadeCreative = (() => {
 
     panel.addEventListener('click',event=>{
       const button = event.target.closest('button');
-      if (!button) return;
+      if (!button || button.closest('.creative-sharing')) return;
       const action = button.dataset.creative;
       notice = '';
       try {
@@ -143,6 +191,43 @@ const arcadeCreative = (() => {
         }
       } catch (error) { notice = error.message; }
       draw();
+    },events);
+
+    sharingPanel.addEventListener('toggle',()=>{
+      if (!sharingPanel.open) return;
+      drawShares();
+      if (!shares && arcadeOnline.hasSession()) runShare(loadShares);
+    },events);
+    sharingPanel.addEventListener('submit',event=>{
+      if (!event.target.matches('[data-share-form]')) return;
+      event.preventDefault();
+      const friend = event.target.elements.friend.value;
+      const saved = library.find(record=>record.id===mapId);
+      if (!friend || !saved) return;
+      runShare(async()=>{
+        await shareRpc('share',{reference:friend,source_id:saved.id,layout:validate(saved.map)});
+        await loadShares();
+        return 'Saved map shared.';
+      });
+    },events);
+    sharingPanel.addEventListener('click',event=>{
+      const button = event.target.closest('button[data-share]');
+      if (!button) return;
+      const action = button.dataset.share;
+      if (action==='connect') { show('online'); return; }
+      if (action==='refresh') { runShare(loadShares); return; }
+      const reference = button.dataset.id;
+      runShare(async()=>{
+        const result = await shareRpc(action,{reference});
+        if (abort.signal.aborted) return;
+        if (action==='play') {
+          session = {map:draft,draftId:mapId};
+          show('golf-courses',{customGolf:validate(result)});
+          return;
+        }
+        await loadShares();
+        return 'Share removed.';
+      });
     },events);
 
     panel.addEventListener('input',event=>{

@@ -4,20 +4,24 @@ const arcadeRooms = (() => {
   const accessLabel = value => value === 'friends' ? 'Friends only' : 'Invite only';
 
   function render(el, initialRoom = null) {
-    let social = null, lastSocialRefresh = 0;
-    let active = true, room = initialRoom, busy = false, refreshing = false, canPlay = false, interval, mutation = 0;
+    let social = null, lastSocialRefresh = 0, liveRematch = null;
+    const supportsRematch = room => room?.engine==='live' && ['rocket-arena','obstacle-royale','hoops'].includes(room.game);
+    const rematchCall = (action,id) => rpc('arcade_v81_live_rematch',{action,lobby_id:id});
+    const suggested = initialRoom?.suggested;
+    const privateOnly = new Set(['live:rocket-arena','live:obstacle-royale']);
+    let active = true, room = suggested ? null : initialRoom, busy = false, refreshing = false, canPlay = false, interval, mutation = 0;
     const versions = {
       turn:arcadeMultiplayer.games,
-      live:{...ArcadeLiveEngine.names,build:'Build Battle (classic)'},
+      live:{...ArcadeLiveEngine.names,build:'Build Battle (classic)','rocket-arena':'Rocket Arena · 1v1','obstacle-royale':'Obstacle Royale · 1v1'},
       webgl:{buildbattle:'Build Battle 3D'}
     };
     const gameName = entry => versions[entry.engine]?.[entry.game] || entry.game;
     const options = Object.entries({turn:'Turn-based and challenges',live:'Live Arena',webgl:'WebGL'}).map(([engine, label]) =>
       `<optgroup label="${label}">${Object.entries(versions[engine]).map(([id,name]) =>
-        `<option value="${engine}:${id}">${escape(name)}</option>`).join('')}</optgroup>`).join('');
+        `<option value="${engine}:${id}" ${suggested===engine+':'+id?'selected':''}>${escape(name)}</option>`).join('')}</optgroup>`).join('');
 
     el.innerHTML = `<section class="room-browser">
-      <div class="v5-sectionhero"><h2>Friends &amp; rooms</h2><p>Connect with friends or set up a private match.</p><button class="btn" data-rooms="profile">Account &amp; gifts</button> <button class="btn" data-rooms="practice">Live Arena practice</button></div>
+      <div class="v5-sectionhero"><h2>Friends &amp; rooms</h2><p>Connect with friends or set up a private match.</p><button class="btn" data-rooms="profile">Account &amp; gifts</button> <button class="btn" data-rooms="practice">Live Arena practice</button> <button class="btn" data-rooms="golf">Mini Golf Online</button></div>
       <p class="v5-status" role="status" data-room-message></p>
       <div data-lobby-panel hidden></div>
       <div data-room-browser hidden>
@@ -31,7 +35,7 @@ const arcadeRooms = (() => {
           <section class="v5-panel"><h3>Create a room</h3>
             <form data-room-form="create">
               <label>Game<select name="game">${options}</select></label>
-              <label>Room access<select name="visibility"><option value="friends">Friends only</option><option value="invite">Invite only</option></select></label>
+              <label>Room access<select name="visibility" ${privateOnly.has(suggested)?'disabled':''}><option value="friends">Friends only</option><option value="invite" ${suggested?'selected':''}>Invite only</option></select></label>
               <fieldset data-shootout-options hidden>
                 <legend>Hoops Shootout rules</legend>
                 <label>Rounds <select name="rounds">${[1,2,3,4,5].map(n=>`<option ${n===5?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -93,6 +97,11 @@ const arcadeRooms = (() => {
         <p>${escape(gameName(room))} · ${accessLabel(room.visibility)}</p>
         <ol class="room-seats">${room.players.map((player, seat) => `<li><strong>${escape(player?.name || 'Open seat')}${room.seat===seat?' · You':''}</strong>
           <small>${player ? seat===0?'Host':'Guest' : ''}${player && !room.started ? (player.ready?' · Ready':' · Not ready') : ''}</small></li>`).join('')}</ol>
+        ${liveRematch ? `<div class="v5-actions">
+          ${liveRematch.created?'<button class="btn big" data-rooms="rematch-open">Open rematch lobby</button>':
+            `<button class="btn" data-rooms="${liveRematch.you?'rematch-cancel':'rematch-ready'}">${liveRematch.you?'Withdraw rematch':'Request rematch'}</button>
+            <small>${liveRematch.opponent?'Your opponent wants a rematch.':liveRematch.you?'Waiting for your opponent.':''}</small>`}
+        </div>`:''}
         ${closed ? '<p>Room closed.</p>' : `
           ${room.visibility === 'friends' ? `<div class="v5-actions"><code class="mp-code">${escape(room.code)}</code><button class="btn" data-rooms="copy-room">Copy room code</button></div>` : ''}
           ${inviteForm}
@@ -127,6 +136,7 @@ const arcadeRooms = (() => {
 
     function install(next, autoOpen = false) {
       const wasWaiting = room?.phase === 'lobby';
+      if(room?.id!==next.id)liveRematch=null;
       room = next.id ? next : null;
       if (active) drawLobby();
       if (autoOpen && wasWaiting && ['playing','result'].includes(room?.phase)) enterMatch();
@@ -140,14 +150,17 @@ const arcadeRooms = (() => {
       try {
         const refreshSocial = !social || Date.now() - lastSocialRefresh >= 7500;
         if (lastRoom) {
-          if (lastRoom.phase === 'closed') return;
+          if (lastRoom.phase === 'closed' && !liveRematch) return;
           const needsFriends = refreshSocial && lastRoom.seat === 0 && lastRoom.phase === 'lobby' && !lastRoom.players[1];
-          const [next, connections] = await Promise.all([
+          const pollsRematch=supportsRematch(lastRoom)&&(lastRoom.phase==='result'||liveRematch);
+          const [next, connections, ballot] = await Promise.all([
             lobby('get', {engine:lastRoom.engine,lobby_id:lastRoom.id}),
-            needsFriends ? arcadeSocial.call('list') : null
+            needsFriends ? arcadeSocial.call('list') : null,
+            pollsRematch ? rematchCall('get',lastRoom.id).catch(()=>null) : null
           ]);
           if (active && !busy && mutation === lastMutation && room === lastRoom) {
             if (connections) { drawSocial(connections); lastSocialRefresh = Date.now(); }
+            liveRematch=ballot;
             install(next, true);
           }
         } else {
@@ -200,6 +213,7 @@ const arcadeRooms = (() => {
       if (!action || busy) return;
       if (action === 'profile') return show('online');
       if (action === 'practice') return show('live');
+      if (action === 'golf') return show('golf-online');
       if (action === 'refresh') return refresh();
       if (action === 'browse') { install({}); say(''); quickPlay.refresh(); return refresh(); }
       if (action === 'play') return enterMatch();
@@ -207,6 +221,11 @@ const arcadeRooms = (() => {
       if (action === 'join') return roomAction('join', {engine:button.dataset.engine,lobby_id:button.dataset.id});
       if (!room || busy) return;
       const args = {engine:room.engine,lobby_id:room.id};
+      if (action.startsWith('rematch-')) return run(async()=>{
+        const response=await rematchCall(action.slice(8),room.id);
+        if(response.room)install(response.room);
+        else {liveRematch=response;drawLobby();}
+      });
       if (action === 'ready') return roomAction('ready', {...args,ready:!room.players[room.seat].ready});
       if (action === 'start') return roomAction('start', args, true);
       if (action === 'leave' && (room.seat!==0 || confirm('Close this room for both players?'))) {
@@ -222,6 +241,11 @@ const arcadeRooms = (() => {
       if (event.target.form?.dataset.roomForm === 'privacy') event.target.form.dataset.changed = 'true';
       if (controlIsGamePicker(event.target)) {
         browser.querySelector('[data-shootout-options]').hidden = event.target.value!=='turn:shootout';
+        const onlyPrivate=privateOnly.has(event.target.value);
+        const access=event.target.form.elements.visibility;
+        if(onlyPrivate)access.value='invite';
+        access.disabled=onlyPrivate;
+        access.dispatchEvent(new Event('change',{bubbles:true}));
       }
       if (event.target.name !== 'visibility') return;
       browser.querySelector('[data-access-help]').textContent = event.target.value === 'friends'
@@ -239,6 +263,12 @@ const arcadeRooms = (() => {
       if (action === 'create') {
         const [engine, game_id] = data.get('game').split(':');
         const visibility = data.get('visibility');
+        if (engine==='live' && game_id==='rocket-arena') {
+          return run(async()=>install(await rpc('arcade_v81_rocket_room')));
+        }
+        if (engine==='live' && game_id==='obstacle-royale') {
+          return run(async()=>install(await rpc('arcade_v81_obstacle_room')));
+        }
         const rounds = Number(data.get('rounds')), timing = data.get('timing');
         const custom = engine==='turn' && game_id==='shootout' && (rounds!==5 || timing!=='standard');
         return run(async () => install(custom

@@ -73,3 +73,93 @@ The spectator suite passed for dual consent, a four-slot cap, invitation-only ac
 Friend activity SQL checks covered default privacy, category selection, achievement, score, cosmetic and result sources, favourites, recent players, and blocking. Two Chromium profiles verified that opting into achievement sharing made an earned achievement visible to an accepted friend, that a favourite persisted, and that opting out removed the update.
 
 The club suite verified private invites, roles, member XP, block handling, ownership transfer, deletion and the owner report queue. Two independent Chromium profiles created a club, joined it by invitation, checked the XP standings, changed a member’s role, and submitted and reviewed a report.
+
+## Speed Trials
+
+All five circuits completed with every checkpoint in deterministic engine tests. Chromium verified a full keyboard race, medal and ghost saving, restart, pause and checkpoint respawn. A mobile-size offline run verified touch acceleration and simulated standard-gamepad acceleration and pause.
+
+## Rocket Arena
+
+Four physics tests cover goals and kickoffs, boost and jump recovery, wall rebounds and overtime. Desktop Chromium scored a training goal, played a bot match through results and checked pause and restart. A mobile-size offline check scored with touch controls and paused with a simulated controller.
+
+## Block World
+
+Chunk tests covered deterministic terrain, world format limits, block editing and face culling, including across chunk seams. Chromium verified keyboard placement, render distance, persistence, export, valid import and rejecting an invalid file. An offline mobile-size run created a world, placed a block through touch controls, toggled flight through a simulated controller and returned to the world list.
+
+## Arcade Origins expansion
+
+The isolated SQL tests verified all 50 thresholds, preservation of prior tiers, duplicate claims, and ownership checks for equipped cosmetics. Two Chromium profiles verified reward pagination, claiming level 50, equipping and clearing themes, equipping a frame in a separate slot, restoring appearance after reload, and isolation from a second account.
+
+The weekly quest suite verified current and previous UTC weeks, distinct modes and opponents, locked claims, exact retries, and XP isolation. Desktop and mobile-size Chromium profiles verified the quest tabs, two claim windows, account-specific completion and reload. The branch passed 48 Node tests, 19 isolated SQL suites and launch and exit checks for all 27 game entries in Chromium with and without network access.
+
+## Announcements
+
+The isolated SQL suite verified owner-only writes, stale revision rejection, draft and schedule privacy, expiration, changelog retention and audit records. Desktop and guest mobile-size Chromium profiles verified draft preview, plain-text message rendering, publication, homepage dismissal after reload, version history, unpublishing and future scheduling.
+
+## Graphics
+
+Chromium at 2× device pixel density verified actual WebGL drawing-buffer sizes and anti-aliasing in Speed Trials with Low and High. Custom resolution and anti-aliasing survived reload and changed Block World. The measured FPS overlay reported the active preset.
+
+## Private golf maps
+
+The isolated SQL suite checked the map schema, reachability, safe request retries, recipient removal, blocks and friendship removal. Three independent Chromium profiles verified sharing the saved snapshot, access for the named friend on a mobile-size viewport, invisibility to another friend and sender revocation.
+
+## Speed Trials replays
+
+Chromium completed a new keyboard race and verified replay playback, pause, timeline seeking to the finish, double speed, rewind and return to race results. An offline reload reopened the saved personal best from the track garage. The Node test covers the final replay pose, missing recordings and respawn jumps.
+
+## Controller preferences
+
+A simulated standard gamepad verified swapping Select and Back, controller-operated range persistence, deadzone, camera inversion and preference reload. Mobile-size offline Chromium checks again verified touch and simulated gamepad input in Speed Trials and Block World. The branch passed 49 Node tests and 21 isolated SQL suites.
+
+## MTB Downhill
+
+Physics tests reached gold on all four trails and checked braking, checkpoint respawns, airborne tricks and ghost interpolation. Chromium completed a keyboard race, changed camera and cosmetics, landed a flip, paused, saved a personal-best ghost and respawned. The offline mobile-size check verified touch throttle, checkpoint reset, simulated controller throttle and pause. The updated branch passed 53 Node tests and launched and exited all 28 game entries with and without network access in Chromium.
+
+## V8.1 Obstacle Royale
+
+Engine tests covered jumping a gap, checkpoint respawn, platform movement and the four-to-two-to-one bot cup. Chromium completed Boardwalk Bounce by keyboard and then followed the bots from elimination to the three-round cup final.
+
+## V8.1 Mini Golf Online
+
+The hosted SQL suite and isolated SQL bridge checked a four-seat cap, outsider denial, turn order, duplicate submissions, final scores and account XP isolation. Four Chromium contexts completed a private one-hole round through the game UI with separate accounts and a shared scorecard. One context used a mobile-size viewport. Hosted tests used rollback fixtures and the browser used the local SQL bridge.
+
+## V8.1 owner player directory
+
+The hosted staging SQL suite verified owner authorization, staff wallet protection, unchanged administrator powers, safe retries and prevention of negative balances. In two Chromium profiles against the isolated SQL bridge, the owner searched by username prefix, gifted 100 coins, removed 25 with an audit reason and granted a Pirate Token. The recipient's account wallet showed 75 coins after reload.
+
+## V8.1 Street Hoops
+
+Engine tests completed all ten free throws and fifteen three-point attempts, checked that retries do not count twice, and exercised movement and shot scoring in the existing live engine. In Chromium, two independent accounts joined a private match through a direct invitation and saw the same three-point score. The browser also verified free-throw scoring, three-point contest setup and the offline bot label.
+
+## V8.1 Rocket Arena 1v1
+
+Unit tests verified human opponent controls and rejected malformed snapshots. The SQL suite checked invite-only access, readiness, bounds on inputs and final result projection. Two Chromium profiles used the regular invitation flow and scored on opposite sides with keyboard and mobile touch. Both saw the same score. The mode uses the existing casual host simulation and awards no account or ranked rewards.
+
+## V8.1 Block World co-op
+
+The SQL suite covered imports, uniqueness, guest edits, conflict detection, outsider denial and revocation. Three Chromium contexts verified friend-only access, bidirectional placement and removal, export and revocation, with the original local save intact.
+
+## V8.1 Obstacle Royale 1v1
+
+Local SQL covered invited seats, readiness, bounds on control packets and result projection. Two Chromium contexts verified a direct invite, guest throttle, host jump timing and synchronization from the first race into the second course. Engine tests completed all three rounds and checked that each remote jump is consumed once. The casual host-simulated race awards no ranked scores or currency.
+
+## V8.1 live rematches
+
+The local database suite checked participant authorization, withdrawing a vote, fresh readiness, preserving the prior result and repeat requests. Two Chromium profiles voted and started a fresh private Street Hoops match from a finished lobby.
+
+## V8.1 game mastery
+
+The database suite verified one credited result per opponent per game per UTC day, the three-opponent daily limit, private stats and separation from existing XP systems. Two browser profiles completed a normal one-round Shootout and saw their independently recorded mastery XP and draw in Achievements.
+
+## V8.1 Speed Trials friend ghosts
+
+SQL verified accepted-friend access, re-sharing the same recording, version and trajectory validation, and revocation. Chromium completed and shared a real race, displayed the friend's checkpoint split during a new race, and removed access after revocation.
+
+## V8.1 per-game remapping
+
+Chromium verified conflict checks, persistence and per-game reset. A remapped keyboard key scored in Rocket Arena, a remapped simulated controller button used boost, and a remapped Obstacle Royale run key worked after an offline reload.
+
+### Latest V8.1 regression and staging
+
+62 JavaScript tests and 29 local database suites passed. Chromium launched and exited all 30 games with network available and after an offline reload. The placement and controller suites for Build Battle passed. Hosted staging database checks passed for Rocket Arena, Block World, live rematches and friend ghosts. Obstacle Royale and mastery remain locally verified while their hosted migration confirmations are pending. Hosted Auth email and recovery checks still require staging network access.

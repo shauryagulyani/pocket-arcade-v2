@@ -86,6 +86,10 @@ select has_table_privilege('authenticated','arcade_private.v8_season_claims','se
 
 Expect RLS enabled and false, false, true for the privilege checks.
 
+The [Arcade Origins expansion](supabase/migrations/20261206111125_stage_13_expand_origins.sql) adds levels 11–50 and private storage for equipped season cosmetics. Existing tier IDs and claims carry forward. Run the [expansion suite](tests/stage-13-season-expansion.sql) alongside the original suite. To disable equipping during rollback, revoke authenticated access to `public.arcade_v8_season_style(text,text,text)` and retain the claim history and wallet credits.
+
+The [weekly quests migration](supabase/migrations/20261206111815_stage_13_weekly_quests.sql) uses the Stage 11 match results and the existing account XP ledger. Run the [quest suite](tests/stage-13-weekly-quests.sql) after both migrations. To disable new claims, revoke authenticated access to `public.arcade_v8_weekly_quests(text,date,text)` and retain the XP ledger.
+
 ## Stage 14 bug report migration
 
 Apply [the report migration](supabase/migrations/20261206012150_stage_14_bug_reports.sql) after Stage 9.2. It adds indexed, private report and status-audit tables. The dashboard uses the existing database-owned `arcade_profiles.owner` flag. This migration grants no new staff roles.
@@ -101,6 +105,12 @@ select has_table_privilege('authenticated','arcade_private.v8_bug_reports','sele
 ```
 
 Expect false, false, true for the privilege checks. Confirm that a regular test account can see its own reports and that an existing owner test account can review and update them.
+
+The [announcement migration](supabase/migrations/20261206112114_stage_14_announcements.sql) adds a public read function for published notices and a separate owner-only function for drafts and publication. Run the [announcement suite](tests/stage-14-announcements.sql) and verify scheduling in the staging browser. To hide announcements during rollback, revoke execute from `anon` and `authenticated` on `public.arcade_v8_announcements(text)` and retain the draft and audit records.
+
+## Stage 16 private golf maps
+
+The [map sharing migration](supabase/migrations/20261206112818_stage_16_private_golf_maps.sql) depends on the Stage 9 friends schema and validates each shared single-hole map. Run the [sharing suite](tests/stage-16-private-golf-maps.sql). To suspend cloud sharing, revoke authenticated access to `public.arcade_v8_shared_golf_maps(text,uuid,uuid,jsonb)`. Device-local drafts remain usable.
 
 ## Stage 10 legacy wallet review
 
@@ -162,3 +172,17 @@ Run [the friend activity SQL suite](tests/stage-11-friend-activity.sql). Verify 
 Apply [the club migration](supabase/migrations/20261206021247_stage_11_clubs.sql) after the existing friends and progression migrations. It creates private club, member, invite and report tables. Owners and moderators can invite accepted friends. The roster, XP standings and club milestones are available only to members. Reporting and gameplay roles remain separate.
 
 Run [the club SQL suite](tests/stage-11-clubs.sql). Verify RLS on all four club tables and authenticated-only execution of `public.arcade_v8_club(text,uuid,jsonb)`. Revoke authenticated execution to pause club actions and keep memberships and reports. Keep the block trigger active during recovery.
+
+## V8.1 four-player golf
+
+The [golf migration](supabase/migrations/20261206121704_v81_four_player_golf.sql) adds private rooms, seats and scorecards. It uses existing friendship and block checks and leaves V7 and V8 room schemas in place. Run the [four-player suite](tests/v81-four-player-golf.sql) after the Stage 9 friends migration. Casual scorecards accept bounded stroke counts from the active player's game. They award no account XP, coins or ranked scores. Revoke the authenticated grant on `public.arcade_v81_golf(text,uuid,uuid,integer,integer,boolean,integer,integer)` to pause online golf while preserving scorecards.
+
+## V8.1 hosted verification
+
+The isolated `pocket-arcade-staging` project has the baseline arcade schema, V8 migrations and four-player golf. Seven staging database suites ran in transactions and rolled back their synthetic accounts. The Cloud network policy blocked staging Auth HTTP requests and rejected adding the staging host, so hosted email delivery, linking and recovery remain open. [Supabase's built-in mail restrictions](https://supabase.com/docs/guides/auth/auth-smtp) apply to staging inboxes.
+
+Production was checked through read-only schema queries. The deployed PR #10 frontend points at production. The profile RPC and the V7 saves function are present. Production has no `arcade_v8_*` functions, so the deployed V8 wallet, parties, season, reports and other V8 RPC-dependent workflows lack their matching migrations. Production was left as inspected.
+
+## V8.1 owner player directory
+
+The [owner directory migration](supabase/migrations/20261206122348_v81_owner_player_directory.sql) adds an owner-only search and audit function and a bounded, idempotent debit on the existing account wallet ledger. Coin removal locks the wallet, rejects negative balances and staff accounts, and records a reason in the existing moderation history. Existing account settings and administrator permissions are preserved. Run the [directory suite](tests/v81-owner-players.sql). Revoking authenticated execution of the new RPC pauses directory and debit operations while retaining audit and ledger history.

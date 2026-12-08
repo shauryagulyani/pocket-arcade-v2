@@ -1,11 +1,65 @@
 # Changelog
 
+## V8.1 — Multiplayer & Creative Update
+
+- Added Speed Trials keyboard and controller remapping with Trigger and Shoulder racing presets.
+
+- Added verified Mini Golf to weekly quests, including a two-day golf challenge.
+
+- Added Mini Golf Online mastery XP and lifetime statistics from verified rounds.
+
+- Added server-verified shot records and stroke counts to new Mini Golf Online rounds.
+
+- Expanded private Block World co-op to four players, with access managed per friend.
+
+- Added an owner analytics dashboard for recent account, verified match and shop activity.
+
+- Added an event manager for drafts, scheduled game events and archives.
+
+- Added an owner shop editor with server-checked prices and availability for existing account cosmetics.
+
+- Added owner controls for game listings, featured games and online maintenance.
+
+- Added an owner-only audit feed for staff actions, gifts, report triage and announcements.
+
+- Added owner-managed administrator and moderator roles, with protected existing staff and audited changes.
+
+- Added per-game keyboard and gamepad button remapping for Rocket Arena and Obstacle Royale.
+
+- Added private Speed Trials ghost sharing and side-by-side race splits with accepted friends.
+
+- Added game mastery XP and private match statistics for verified Hoops Shootout and Moto Rush Challenge results.
+
+- Added mutual rematch requests for Street Hoops, Rocket Arena and Obstacle Royale.
+
+- Added Obstacle Royale private friend races with three-course series scoring.
+
+- Added Block World private co-op with friend-only world access, shared edits, and revocation. Offline worlds remain playable.
+
+- Added Rocket Arena private 1v1 matches with friend invitations, ready checks and live score synchronization.
+
+- Added Street Hoops private live 1v1, bot matches, free throws and a five-spot three-point contest with keyboard, touch and standard gamepad input.
+
+- Added an owner player directory with moderation and gift controls, reasoned account coin removal and per-player audit history.
+
+- Added private Mini Golf Online rounds for two to four friends across three courses. Each player takes a whole hole per turn and results appear on a shared scorecard.
+
+- Added Obstacle Royale, with three courses, solo practice and elimination cups against labelled bots.
+
 ## V8.0 development
 
 - Added passwordless email-code access and in-place linking for authenticated browser profiles.
 - Extended manual backups with settings, favourites, recently played games and Build Battle bindings.
 - Kept version 1 game files readable and kept V7 RPCs compatible with game saves written by V8.
 - Stopped automatically synchronising a local title on profile refresh so a second browser with an empty locker preserves the account title.
+- Expanded Arcade Origins to 50 free levels, with a season locker for account-synced frames, banners, titles, badges and theme accents.
+- Added three optional weekly quests with account XP for verified Hoops Shootout and Moto Rush matches and a week of claim grace.
+- Added owner-written announcements with saved drafts, plain-text previews, scheduling, expiry, homepage dismissal and optional version history.
+- Added five graphics presets for Speed Trials and Block World, with custom render resolution, anti-aliasing and FPS-based suggestions.
+- Added private Mini Golf Workshop sharing of saved holes with accepted friends, with server validation and revocable access.
+- Added Speed Trials replays for the latest run and saved personal bests, with a timeline, three playback speeds and camera selection.
+- Added controller menu button swapping, shared deadzone settings and optional inverted vertical camera control in Block World.
+- Added MTB Downhill with four 3D trails, three bikes, jumps, timed runs, style points, checkpoint respawns, frame colours, decals and personal-best ghosts.
 
 ## V7.0
 
@@ -28,3 +82,6 @@ See [Stage 9 release notes](RELEASE-STAGE-9.md).
 - Added consent-based spectator invitations and a read-only live scoreboard for two supported turn-based games.
 - Added opt-in friend activity, favourite friends and recent opponents for supported matches.
 - Added invitation-only clubs, member roles, private XP standings and club report review.
+- Added Speed Trials, an original 3D time-trial racer with five circuits, checkpoints, medals, vehicle colours and local best ghosts.
+- Added Rocket Arena, a top-down car football game with training, two bot difficulties, aerial hits, boost and configurable matches.
+- Added Block World, a first-person creative sandbox with three seeded terrains, saved worlds, validated imports and editable voxel chunks.

@@ -35,7 +35,7 @@ const arcadeOnline = (() => {
   });
   function requestError(path,status,body){
     const code=body.error_code||body.code;
-    if(code==='PGRST202' && path.startsWith('/rest/v1/rpc/arcade_v8_'))
+    if(code==='PGRST202' && /^\/rest\/v1\/rpc\/arcade_v8[1]?_/.test(path))
       return 'This feature needs the corresponding V8 Supabase migration.';
     if(code==='PGRST202' && path.startsWith('/rest/v1/rpc/arcade_v7_'))
       return 'This feature needs the Stage 9 Supabase migration.';
@@ -104,6 +104,7 @@ const arcadeOnline = (() => {
     });try{return await pending;}finally{pending=null;}
   }
   async function rpc(name,args={},signal){const s=await connect();return request('/rest/v1/rpc/'+name,args,s.access_token,signal);}
+  const publicRpc = (name,args) => request('/rest/v1/rpc/'+name,args);
   const icons = {gamepad:'🎮', rocket:'🚀', ghost:'👻', cat:'🐱', star:'⭐', gem:'💎'};
   const hasSession = () => ready && !!(session?.access_token || session?.refresh_token);
   const auth = createArcadeAuth(request, connect, value => withSessionLock(() => {
@@ -210,7 +211,7 @@ const arcadeOnline = (() => {
     el.innerHTML = `<section class="v5-online">
       <div class="v5-sectionhero"><h2>Online profile</h2><p>Your Pocket Arcade username, icon and gifts.</p></div>
       <div data-online-profile></div><div data-online-auth></div><p class="v5-status" role="status"></p>
-      <p class="v5-panel" data-legacy-receipt hidden></p><div data-online-gifts></div><div data-online-admin></div>
+      <p class="v5-panel" data-legacy-receipt hidden></p><div data-online-gifts></div><div data-online-admin></div><div data-online-moderator></div>
     </section>`;
     const status = el.querySelector('[role=status]');
     const profilePanel = el.querySelector('[data-online-profile]');
@@ -310,6 +311,22 @@ const arcadeOnline = (() => {
       </details>` : '';
     }
 
+    async function drawModerator() {
+      const panel=el.querySelector('[data-online-moderator]');
+      if (!panel) return;
+      panel.replaceChildren();
+      if (!account?.username || account.banned || account.admin) return;
+      const role=await rpc('arcade_v81_staff',{action:'mine'}).catch(()=>null);
+      if (!active || !role?.moderator) return;
+      panel.innerHTML=`<details class="v5-panel"><summary>Player moderation</summary>
+        <form data-online-form="limited-moderation">${playerInput}
+          <label>Action <select name="command"><option value="suspend">Temporary suspension</option><option value="lift">Lift moderator suspension</option></select></label>
+          <label data-moderator-days>Days <input name="days" type="number" required min="1" max="30" value="1"></label>
+          <label>Reason <input name="reason" required minlength="3" maxlength="200"></label>
+          <button class="btn">Apply</button>
+        </form></details>`;
+    }
+
     async function refreshGifts() {
       gifts = await rpc('arcade_inbox');
       const count = applyGifts(gifts);
@@ -323,6 +340,7 @@ const arcadeOnline = (() => {
       drawAuth();
       drawProfile();
       drawAdmin();
+      void drawModerator();
       if (account.banned) { drawGifts(); tell(''); return; }
       if (account.username) arcadeLegacyWallet.receipt(el.querySelector('[data-legacy-receipt]'));
       const count = await refreshGifts();
@@ -380,7 +398,13 @@ const arcadeOnline = (() => {
       if (control.name === 'kind') {
         for (const field of control.form.querySelectorAll('[data-gift-field]')) field.hidden = field.dataset.giftField !== control.value;
       }
-      if (control.name === 'command') control.form.querySelector('[data-ban-fields]').hidden = control.value !== 'ban';
+      if (control.name === 'command') {
+        const suspension=control.form.querySelector('[data-moderator-days]');
+        if(suspension){
+          suspension.hidden=control.value!=='suspend';
+          control.form.elements.days.required=!suspension.hidden;
+        } else control.form.querySelector('[data-ban-fields]').hidden = control.value !== 'ban';
+      }
     }
 
     function submit(event) {
@@ -434,6 +458,15 @@ const arcadeOnline = (() => {
           }
           tell(`Gift sent to ${player}.`);
         });
+      } else if (action === 'limited-moderation') {
+        const player=fields.get('player').trim(),command=fields.get('command');
+        if(busy || !confirm(`Apply this moderation action to ${player}?`))return;
+        run(async()=>{
+          await rpc('arcade_v81_staff',{action:command,
+            ...(isPlayerCode(player)?{player_code:player}:{player_name:player}),
+            reason:fields.get('reason'),days:command==='suspend'?Number(fields.get('days')):null});
+          tell('Player updated.');
+        });
       } else if (action === 'moderate') {
         const player = fields.get('player').trim(), command = fields.get('command');
         if (busy || (command !== 'inspect' && !confirm(`Apply this action to ${player}?`))) return;
@@ -474,5 +507,6 @@ const arcadeOnline = (() => {
   }
 
   return {render, ready, hasSession, progressKey, profile:refreshStatus, refreshStatus, rollToken,
-    status:() => accountStatus, restore, syncTitle, icons, titleName, escape, applyGifts, rankRpc:rpc};
+    status:() => accountStatus, restore, syncTitle, icons, titleName, escape, applyGifts, publicRpc, rankRpc:rpc,
+    moderatePlayer,giftPlayer};
 })();
