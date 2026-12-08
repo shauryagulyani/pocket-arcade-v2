@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Added owner controls for game listings, featured games and online maintenance.
+
 - Added an owner-only audit feed for staff actions, gifts, report triage and announcements.
 
 - Added owner-managed administrator and moderator roles, with protected existing staff and audited changes.

@@ -20,7 +20,7 @@ const arcadeHome = (() => {
     ['Stage 8.3', 'Account usernames, updated rankings, private multiplayer rooms and expanded Build Battle controls.'],
     ['Stage 8.2', 'Improved ramp placement, stacking and collision in Build Battle.']
   ];
-  const genre = id => Object.keys(genres).find(name => name !== 'Multiplayer' && genres[name].includes(id)) || 'Arcade';
+  const genre = id => arcadeLibrary.game(id)?.category || Object.keys(genres).find(name => name !== 'Multiplayer' && genres[name].includes(id)) || 'Arcade';
   const esc = value => arcadeOnline.escape(value);
   const library = () => store.d.library ||= {recent: store.d.last ? [store.d.last] : [], favourites: [], plays: {}};
 
@@ -31,24 +31,33 @@ const arcadeHome = (() => {
     store.save();
   }
 
-  function render(el) {
+  function render(el, {preserveSearch = false} = {}) {
+    const filterBeforeRefresh = preserveSearch && el.querySelector('[data-filter][aria-pressed="true"]')?.dataset.filter;
+    const searchBeforeRefresh = preserveSearch && el.querySelector('#game-search')?.value;
     const state = library();
-    const games = GAMES.filter(game => !(store.d.settings.hiddenGames || []).includes(game.id));
+    const games = GAMES.flatMap(game => {
+      const settings = arcadeLibrary.game(game.id);
+      if (settings?.visibility === 'unlisted' || (store.d.settings.hiddenGames || []).includes(game.id)) return [];
+      return [{...game, name: settings?.title || game.name, desc: settings?.description || game.desc, settings}];
+    });
     const find = id => games.find(game => game.id === id);
-    const featured = find('buildbattle') || games[0];
+    const playable = games.filter(game => game.settings?.visibility !== 'paused');
+    const featured = playable.find(game => game.settings?.featured) || playable.find(game => game.id === 'buildbattle') || playable[0];
+    const hasArtwork = game => artwork.has(game.id) && game.settings?.artwork !== 'icon';
     const isFavourite = id => state.favourites.includes(id);
-    let filter = 'All';
-    let query = '';
+    let filter = filterBeforeRefresh || 'All';
+    let query = (searchBeforeRefresh || '').trim().toLowerCase();
 
     function card(game) {
       const group = genre(game.id);
+      const paused = game.settings?.visibility === 'paused';
       return `<article class="arcade-game-card" data-genre="${group}">
-        <button class="arcade-game-launch" data-play="${game.id}" aria-label="Play ${esc(game.name)}">
+        <button class="arcade-game-launch" data-play="${game.id}" aria-label="Play ${esc(game.name)}" ${paused ? 'disabled' : ''}>
           <span class="arcade-game-art">
-            ${artwork.has(game.id) ? `<img src="assets/${game.id}.webp" alt="" width="400" height="240" loading="lazy" decoding="async">`
+            ${hasArtwork(game) ? `<img src="assets/${game.id}.webp" alt="" width="400" height="240" loading="lazy" decoding="async">`
               : `<span class="arcade-game-icon" aria-hidden="true">${game.icon}</span>`}
           </span>
-          <span class="arcade-game-meta"><small>${group}</small><strong>${esc(game.name)}</strong><span>${esc(game.desc)}</span></span>
+          <span class="arcade-game-meta"><small>${group}</small><strong>${esc(game.name)}</strong><span>${paused ? 'Temporarily paused' : esc(game.desc)}</span></span>
           <span class="arcade-game-arrow" aria-hidden="true">→</span>
         </button>
         <button class="arcade-favourite" data-favourite="${game.id}" aria-label="Favourite ${esc(game.name)}" aria-pressed="${isFavourite(game.id)}">
@@ -65,15 +74,15 @@ const arcadeHome = (() => {
 
     el.innerHTML = `<div class="arcade-home">
       ${featured ? `<section class="arcade-hero" aria-label="Featured game"
-        ${artwork.has(featured.id) ? `style="--hero-art:url('assets/${featured.id === 'buildbattle' ? 'arcade-social' : featured.id}.webp')"` : ''}>
+        ${hasArtwork(featured) ? `style="--hero-art:url('assets/${featured.id === 'buildbattle' ? 'arcade-social' : featured.id}.webp')"` : ''}>
         <div class="arcade-hero-content"><span class="arcade-feature-label">Featured game</span>
-          <h1>${esc(featured.name)}</h1><p>${esc(stories[featured.id] || featured.desc)}</p>
+          <h1>${esc(featured.name)}</h1><p>${esc(featured.settings?.description || stories[featured.id] || featured.desc)}</p>
           <button class="arcade-primary" data-play="${featured.id}">Play now <span aria-hidden="true">→</span></button>
         </div>
       </section>` : ''}
       <div data-announcements aria-live="polite"></div>
       <div data-personal-shelves></div>
-      ${shelf('New releases', releases.map(find).filter(Boolean))}
+      ${shelf('New releases', [...new Set([...games.filter(game => game.settings?.is_new).map(game => game.id), ...releases])].map(find).filter(Boolean))}
       <section class="arcade-library" aria-labelledby="library-title">
         <div class="arcade-section-head"><h2 id="library-title">Game library</h2>
           <label class="arcade-search"><span aria-hidden="true">⌕</span><input id="game-search" type="search" placeholder="Search games" aria-label="Search games"></label></div>
@@ -86,8 +95,9 @@ const arcadeHome = (() => {
 
     const grid = el.querySelector('#game-grid');
     const search = el.querySelector('#game-search');
+    search.value = searchBeforeRefresh || '';
     function drawLibrary() {
-      const matches = games.filter(game => (filter === 'All' || genres[filter].includes(game.id)) &&
+      const matches = games.filter(game => (filter === 'All' || (filter === 'Multiplayer' ? genres.Multiplayer.includes(game.id) : genre(game.id) === filter)) &&
         `${game.name} ${game.desc} ${genre(game.id)}`.toLowerCase().includes(query));
       grid.innerHTML = matches.map(card).join('');
       el.querySelector('.arcade-results').textContent = matches.length ? `${matches.length} games` : 'No games match your search.';

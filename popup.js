@@ -163,6 +163,7 @@ function show(view, room) {
     if (owner) {
       arcadeOwnerPlayers.mount(app);
       arcadeOwnerAudit.mount(app);
+      arcadeLibrary.mount(app);
       arcadeAnnouncements.ownerPanel(app);
       arcadeLegacyWallet.ownerPanel(app);
       arcadeClubs.reportPanel(app);
@@ -187,7 +188,12 @@ function show(view, room) {
   else {
     const game = GAMES.find(entry => entry.id === view);
     if (!game || (store.d.settings.hiddenGames || []).includes(view)) { show('menu'); return; }
-    titleEl.textContent = game.icon + ' ' + (game.title || game.name);
+    const listing = arcadeLibrary.game(view);
+    titleEl.textContent = game.icon + ' ' + (listing?.title || game.title || game.name);
+    if (listing?.visibility === 'paused') {
+      app.innerHTML = '<p role="status">This game is temporarily paused.</p>';
+      return;
+    }
     arcadeRanks.select(game.id);
     const launch = implementation => {
       cleanup = implementation.fn(app, room);
@@ -791,6 +797,7 @@ arcadeWallet.update();
 const reopenAccount = sessionStorage.getItem('pocket-arcade:reopen-account');
 sessionStorage.removeItem('pocket-arcade:reopen-account');
 show(reopenAccount ? 'online' : 'menu');
+arcadeLibrary.refresh().catch(() => {});
 window.addEventListener('arcade-account-status', () => {
   arcadeWallet.update();
   const account = arcadeOnline.status();
@@ -806,6 +813,7 @@ arcadeInstall.mount();
 arcadeControllerNav.mount();
 arcadePerformance.mount();
 setInterval(() => {
+  if (!document.hidden) arcadeLibrary.refresh().catch(() => {});
   if (arcadeOnline.hasSession() && !document.hidden) {
     arcadeOnline.refreshStatus().then(arcadeSocial.heartbeat).catch(() => {});
   }
