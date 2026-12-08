@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Added an event manager for drafts, scheduled game events and archives.
+
 - Added an owner shop editor with server-checked prices and availability for existing account cosmetics.
 
 - Added owner controls for game listings, featured games and online maintenance.

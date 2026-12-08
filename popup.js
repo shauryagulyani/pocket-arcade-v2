@@ -165,6 +165,7 @@ function show(view, room) {
       arcadeOwnerAudit.mount(app);
       arcadeLibrary.mount(app);
       arcadeShopSettings.mount(app);
+      arcadeEvents.mount(app);
       arcadeAnnouncements.ownerPanel(app);
       arcadeLegacyWallet.ownerPanel(app);
       arcadeClubs.reportPanel(app);
@@ -814,7 +815,10 @@ arcadeInstall.mount();
 arcadeControllerNav.mount();
 arcadePerformance.mount();
 setInterval(() => {
-  if (!document.hidden) arcadeLibrary.refresh().catch(() => {});
+  if (!document.hidden) {
+    arcadeLibrary.refresh().catch(() => {});
+    if (document.body.dataset.view === 'menu') arcadeEvents.showPublic(app.querySelector('[data-arcade-events]'));
+  }
   if (arcadeOnline.hasSession() && !document.hidden) {
     arcadeOnline.refreshStatus().then(arcadeSocial.heartbeat).catch(() => {});
   }

@@ -347,3 +347,5 @@ body.season-banner-active .arcade-progress-banner {background:linear-gradient(12
 .admin-audit-list {list-style:none;padding:0}
 .admin-audit-list li {display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
 .admin-audit-list p {margin:0;white-space:pre-wrap}
+
+.arcade-owner-players .arcade-event-editor[hidden] {display:none}

@@ -81,6 +81,7 @@ const arcadeHome = (() => {
         </div>
       </section>` : ''}
       <div data-announcements aria-live="polite"></div>
+      <div data-arcade-events></div>
       <div data-personal-shelves></div>
       ${shelf('New releases', [...new Set([...games.filter(game => game.settings?.is_new).map(game => game.id), ...releases])].map(find).filter(Boolean))}
       <section class="arcade-library" aria-labelledby="library-title">
@@ -143,6 +144,7 @@ const arcadeHome = (() => {
     drawPersonal();
     drawLibrary();
     arcadeAnnouncements.showPublic(el.querySelector('[data-announcements]'),'home');
+    arcadeEvents.showPublic(el.querySelector('[data-arcade-events]'));
   }
 
   function personalBests(el) {

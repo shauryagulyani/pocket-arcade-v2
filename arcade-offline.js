@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = 'pocket-arcade-offline:' + scope + ':';
-const cacheName = prefix + '8.1.0-dev.15';
+const cacheName = prefix + '8.1.0-dev.16';
 const shell = new URL('index.html', scope).href;
 const files = [
   'arcade-auth.js',
@@ -26,6 +26,7 @@ const files = [
   'arcade-owner-audit.js',
   'arcade-library-admin.js',
   'arcade-shop-admin.js',
+  'arcade-events.js',
   'arcade-legacy-wallet.js',
   'arcade-clubs.js',
   'arcade-parties.js',
