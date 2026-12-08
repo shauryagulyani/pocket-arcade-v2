@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Added mutual rematch requests for Street Hoops, Rocket Arena and Obstacle Royale.
+
 - Added Obstacle Royale private friend races with three-course series scoring.
 
 - Added Block World private co-op with friend-only world access, shared edits, and revocation. Offline worlds remain playable.

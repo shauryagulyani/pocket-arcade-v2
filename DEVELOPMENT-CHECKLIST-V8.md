@@ -17,7 +17,8 @@
 - [x] Stage 11 consent-based live spectating for Hoops Shootout and Moto Rush challenges.
 - [x] Stage 11 opt-in activity feeds, favourites and recent players for supported matches.
 - [x] Stage 11 private clubs, roles, XP standings, milestones, reporting and blocking.
-- [ ] Stage 11 real-time spectator cameras, broader custom matches and rematches, party matchmaking for larger games, notifications and preset chat.
+- [x] V8.1 consensual rematches in private Street Hoops, Rocket Arena and Obstacle Royale rooms, with a fresh ready check.
+- [ ] Stage 11 real-time spectator cameras, broader custom matches, party matchmaking for larger games, notifications and preset chat.
 - [x] Stage 12 Mini Golf Courses offline increment and the original game’s power control.
 - [x] Stage 12 Speed Trials offline racing, five medal circuits and local personal-best ghosts.
 - [x] Stage 12 Rocket Arena training, two bot difficulties, local match settings and cosmetic choices.

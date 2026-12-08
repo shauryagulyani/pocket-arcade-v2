@@ -143,3 +143,7 @@ The SQL suite covered imports, uniqueness, guest edits, conflict detection, outs
 ## V8.1 Obstacle Royale 1v1
 
 Local SQL covered invited seats, readiness, bounds on control packets and result projection. Two Chromium contexts verified a direct invite, guest throttle, host jump timing and synchronization from the first race into the second course. Engine tests completed all three rounds and checked that each remote jump is consumed once. The casual host-simulated race awards no ranked scores or currency.
+
+## V8.1 live rematches
+
+The local database suite checked participant authorization, withdrawing a vote, fresh readiness, preserving the prior result and repeat requests. Two Chromium profiles voted and started a fresh private Street Hoops match from a finished lobby.

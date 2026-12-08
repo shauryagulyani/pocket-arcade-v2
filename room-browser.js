@@ -4,7 +4,9 @@ const arcadeRooms = (() => {
   const accessLabel = value => value === 'friends' ? 'Friends only' : 'Invite only';
 
   function render(el, initialRoom = null) {
-    let social = null, lastSocialRefresh = 0;
+    let social = null, lastSocialRefresh = 0, liveRematch = null;
+    const supportsRematch = room => room?.engine==='live' && ['rocket-arena','obstacle-royale','hoops'].includes(room.game);
+    const rematchCall = (action,id) => rpc('arcade_v81_live_rematch',{action,lobby_id:id});
     const suggested = initialRoom?.suggested;
     const privateOnly = new Set(['live:rocket-arena','live:obstacle-royale']);
     let active = true, room = suggested ? null : initialRoom, busy = false, refreshing = false, canPlay = false, interval, mutation = 0;
@@ -95,6 +97,11 @@ const arcadeRooms = (() => {
         <p>${escape(gameName(room))} · ${accessLabel(room.visibility)}</p>
         <ol class="room-seats">${room.players.map((player, seat) => `<li><strong>${escape(player?.name || 'Open seat')}${room.seat===seat?' · You':''}</strong>
           <small>${player ? seat===0?'Host':'Guest' : ''}${player && !room.started ? (player.ready?' · Ready':' · Not ready') : ''}</small></li>`).join('')}</ol>
+        ${liveRematch ? `<div class="v5-actions">
+          ${liveRematch.created?'<button class="btn big" data-rooms="rematch-open">Open rematch lobby</button>':
+            `<button class="btn" data-rooms="${liveRematch.you?'rematch-cancel':'rematch-ready'}">${liveRematch.you?'Withdraw rematch':'Request rematch'}</button>
+            <small>${liveRematch.opponent?'Your opponent wants a rematch.':liveRematch.you?'Waiting for your opponent.':''}</small>`}
+        </div>`:''}
         ${closed ? '<p>Room closed.</p>' : `
           ${room.visibility === 'friends' ? `<div class="v5-actions"><code class="mp-code">${escape(room.code)}</code><button class="btn" data-rooms="copy-room">Copy room code</button></div>` : ''}
           ${inviteForm}
@@ -129,6 +136,7 @@ const arcadeRooms = (() => {
 
     function install(next, autoOpen = false) {
       const wasWaiting = room?.phase === 'lobby';
+      if(room?.id!==next.id)liveRematch=null;
       room = next.id ? next : null;
       if (active) drawLobby();
       if (autoOpen && wasWaiting && ['playing','result'].includes(room?.phase)) enterMatch();
@@ -142,14 +150,17 @@ const arcadeRooms = (() => {
       try {
         const refreshSocial = !social || Date.now() - lastSocialRefresh >= 7500;
         if (lastRoom) {
-          if (lastRoom.phase === 'closed') return;
+          if (lastRoom.phase === 'closed' && !liveRematch) return;
           const needsFriends = refreshSocial && lastRoom.seat === 0 && lastRoom.phase === 'lobby' && !lastRoom.players[1];
-          const [next, connections] = await Promise.all([
+          const pollsRematch=supportsRematch(lastRoom)&&(lastRoom.phase==='result'||liveRematch);
+          const [next, connections, ballot] = await Promise.all([
             lobby('get', {engine:lastRoom.engine,lobby_id:lastRoom.id}),
-            needsFriends ? arcadeSocial.call('list') : null
+            needsFriends ? arcadeSocial.call('list') : null,
+            pollsRematch ? rematchCall('get',lastRoom.id).catch(()=>null) : null
           ]);
           if (active && !busy && mutation === lastMutation && room === lastRoom) {
             if (connections) { drawSocial(connections); lastSocialRefresh = Date.now(); }
+            liveRematch=ballot;
             install(next, true);
           }
         } else {
@@ -210,6 +221,11 @@ const arcadeRooms = (() => {
       if (action === 'join') return roomAction('join', {engine:button.dataset.engine,lobby_id:button.dataset.id});
       if (!room || busy) return;
       const args = {engine:room.engine,lobby_id:room.id};
+      if (action.startsWith('rematch-')) return run(async()=>{
+        const response=await rematchCall(action.slice(8),room.id);
+        if(response.room)install(response.room);
+        else {liveRematch=response;drawLobby();}
+      });
       if (action === 'ready') return roomAction('ready', {...args,ready:!room.players[room.seat].ready});
       if (action === 'start') return roomAction('start', args, true);
       if (action === 'leave' && (room.seat!==0 || confirm('Close this room for both players?'))) {
