@@ -28,7 +28,18 @@ const arcadeAccountWallet = (() => {
   }
 
   function call(action = 'get', fields = {}) {
-    const request = queue.then(async () => apply(await arcadeOnline.rankRpc('arcade_v8_wallet', {action,...fields})));
+    const request = queue.then(async () => {
+      const checkout = action === 'buy' && Number.isInteger(fields.expected_price);
+      if (checkout) {
+        try {
+          return apply(await arcadeOnline.rankRpc('arcade_v81_shop_buy', fields));
+        } catch (error) {
+          if (error.code !== 'PGRST202') throw error;
+          return apply(await arcadeOnline.rankRpc('arcade_v8_wallet', {action, item_id: fields.item_id}));
+        }
+      }
+      return apply(await arcadeOnline.rankRpc('arcade_v8_wallet', {action,...fields}));
+    });
     queue = request.catch(() => {});
     return request;
   }

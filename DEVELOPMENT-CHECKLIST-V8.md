@@ -43,7 +43,8 @@
 - [x] Owner-controlled administrator and moderator roles, protected existing staff, and audited role changes.
 - [x] Owner-only searchable-by-category audit history for staff actions, gifts, bug report status and announcements.
 - [x] Owner game library editor for existing games and online maintenance for guarded account operations.
-- [ ] Finer permission grants, shop editor, event manager and analytics.
+- [x] Owner shop editor for existing cosmetics with audited availability, featuring, descriptions and account coin prices.
+- [ ] Finer permission grants, event manager and analytics.
 - [x] Stage 15 installability, offline download controls, shell gamepad navigation and frame timing.
 - [x] Stage 15 Low, Medium, High, Ultra and Custom graphics for Speed Trials and Block World, a drawing-buffer budget and measured low-FPS suggestions.
 - [x] Stage 15 swap menu Select and Back, persist controller-operated sliders, tune stick deadzone in five games, and invert vertical look in Block World.
