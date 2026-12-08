@@ -3,6 +3,7 @@ function rocketArena(root,options) {
   const seat=online?.seat ?? 0;
   const rpc=(action,payload)=>arcadeOnline.rankRpc('arcade_live',{action,room_code:online.code,...(payload?{payload}:{})},controller.signal);
   const {field,create,step,readSnapshot,controls,idle}=rocketArenaCore;
+  const bindings=arcadeGameBindings.resolve('rocket-arena');
   const colors={mint:'#68f2bf',ice:'#7ebdff',orchid:'#dda4fe',sunset:'#ffb069'};
   const saved=store.d.saves.rocketArena ||= {color:'mint',decal:'stripe',boost:'mint',wins:0,best:0};
   const controller=new AbortController(), events={signal:controller.signal};
@@ -33,7 +34,7 @@ function rocketArena(root,options) {
       <button class="btn" data-rocket-hold="jump">Jump</button>
       <button class="btn" data-rocket-hold="boost">Boost</button>
     </div>
-    <details><summary>Controls</summary><p>Use W or ↑ to drive, S or ↓ to brake and reverse, and A/D or ←/→ to turn. Press Space to jump and Shift to boost. Press Esc to pause. On a standard gamepad use left stick to turn, right trigger to drive, left trigger to brake, A or Cross to jump, and X or Square to boost.</p></details>
+    <details><summary>Controls</summary><p>Default keyboard controls are W/A/S/D or the arrows, Space to jump, Shift to boost, and Esc to pause. On a standard gamepad use left stick to turn, right trigger to drive, left trigger to brake, A or Cross to jump, and X or Square to boost. Remap controls in Settings.</p></details>
   </section>`;
 
   const $=selector=>root.querySelector(selector);
@@ -221,19 +222,19 @@ function rocketArena(root,options) {
     const pad=Array.from(navigator.getGamepads?.()||[]).find(item=>item?.mapping==='standard');
     const button=index=>pad?.buttons[index]?.value||0;
     const edge=index=>button(index)>.55 && !previousPads[index];
-    if (edge(9)) action(screen==='paused'?'resume':'pause');
+    if (edge(bindings.pause.button)) action(screen==='paused'?'resume':'pause');
     if (edge(0) && screen==='setup') overlay.querySelector('form')?.requestSubmit();
     else if (edge(0) && state.phase==='final') action('restart');
     previousPads=Array.from(pad?.buttons||[],button=>button.value>.55);
     const touch=key=>Array.from(pointers.values()).includes(key);
-    const pressed=(...codes)=>codes.some(code=>keys.has(code));
-    const left=pressed('KeyA','ArrowLeft')||touch('left'), right=pressed('KeyD','ArrowRight')||touch('right');
+    const pressed=action=>bindings[action].codes.some(code=>keys.has(code));
+    const left=pressed('left')||touch('left'), right=pressed('right')||touch('right');
     const turn=arcadeControllerNav.axis(pad,0,.17);
-    const drive=pressed('KeyW','ArrowUp')||touch('drive')?1:button(7);
-    const brake=pressed('KeyS','ArrowDown')||touch('brake')?1:button(6);
+    const drive=pressed('drive')||touch('drive')?1:button(bindings.drive.button);
+    const brake=pressed('brake')||touch('brake')?1:button(bindings.brake.button);
     return {turn:left||right?Number(right)-Number(left):turn,drive:drive-brake,
-      jump:pressed('Space')||touch('jump')||button(0)>.55,
-      boost:pressed('ShiftLeft','ShiftRight')||touch('boost')||button(2)>.55};
+      jump:pressed('jump')||touch('jump')||button(bindings.jump.button)>.55,
+      boost:pressed('boost')||touch('boost')||button(bindings.boost.button)>.55};
   }
 
   async function exchange(player,now) {
@@ -287,12 +288,15 @@ function rocketArena(root,options) {
     frame=requestAnimationFrame(loop);
   }
 
-  const keyActions=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight']);
+  const keyActions=new Set(Object.entries(bindings).filter(([id])=>id!=='pause').flatMap(([,binding])=>binding.codes));
   document.addEventListener('keydown',event=>{
     if (event.ctrlKey||event.metaKey||event.altKey) return;
-    if (event.code==='Escape') { action(screen==='paused'?'resume':'pause'); return; }
+    if (!event.target.closest('input,textarea,select') && bindings.pause.codes.includes(event.code)) {
+      if(!event.repeat){event.preventDefault();action(screen==='paused'?'resume':'pause');}
+      return;
+    }
     if (event.target.closest('input,textarea,select') || !keyActions.has(event.code) || screen!=='match' || state.phase==='final') return;
-    if (event.code==='Space' && event.target.closest('button,summary')) return;
+    if (['Enter','Space'].includes(event.code) && event.target.closest('button,summary')) return;
     event.preventDefault(); keys.add(event.code);
   },events);
   document.addEventListener('keyup',event=>keys.delete(event.code),events);

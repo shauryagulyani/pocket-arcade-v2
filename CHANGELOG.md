@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Added per-game keyboard and gamepad button remapping for Rocket Arena and Obstacle Royale.
+
 - Added private Speed Trials ghost sharing and side-by-side race splits with accepted friends.
 
 - Added game mastery XP and private match statistics for verified Hoops Shootout and Moto Rush Challenge results.

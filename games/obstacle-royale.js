@@ -4,6 +4,8 @@ function obstacleRoyale(root,options) {
   let jumpId='0', wasJump=false, sentInputs=0;
   const inputSession=online?crypto.randomUUID():'';
   const rules=obstacleRoyaleCore;
+  const bindings=arcadeGameBindings.resolve('obstacle-royale');
+  const movement=new Set(Object.entries(bindings).filter(([id])=>id!=='pause').flatMap(([,binding])=>binding.codes));
   const saves=store.d.saves.obstacleRoyale ||= {best:{},colour:'#75e8d9',wins:0};
   const colours={'#75e8d9':'Mint','#ffc978':'Apricot','#baabff':'Lavender','#f8a5cd':'Berry'};
   const abort=new AbortController(), events={signal:abort.signal};
@@ -19,8 +21,8 @@ function obstacleRoyale(root,options) {
       <button class="btn" data-royale-hold="run">Run</button><button class="btn" data-royale-hold="jump">Jump</button>
     </div>
     <p aria-live="polite" data-royale-status></p>
-    <details><summary>Controls</summary><p>W or ↑ runs. S or ↓ slows. A/D or ←/→ moves sideways. Space jumps. Esc pauses.
-      On a standard controller, use the left stick or right trigger to run, the left stick to steer, A or Cross to jump, and Start to pause.</p></details>
+    <details><summary>Controls</summary><p>Default keyboard controls are W/A/S/D or the arrows, Space to jump, and Esc to pause.
+      On a standard controller, use the left stick or right trigger to run, the left stick to steer, A or Cross to jump, and Start to pause. Remap controls in Settings.</p></details>
   </section>`;
   const $=selector=>root.querySelector(selector);
   const canvas=$('canvas'), ctx=canvas.getContext('2d'), overlay=$('.royale-overlay');
@@ -156,16 +158,17 @@ function obstacleRoyale(root,options) {
   function padInput(){
     const pad=Array.from(navigator.getGamepads?.()||[]).find(item=>item?.mapping==='standard');
     const button=i=>pad?.buttons[i]?.value || 0;
-    if(button(9)>.55 && !padBefore[9])action(phase==='pause'?'resume':'pause');
+    if(button(bindings.pause.button)>.55 && !padBefore[bindings.pause.button])action(phase==='pause'?'resume':'pause');
     if(button(0)>.55 && !padBefore[0] && phase==='menu') overlay.querySelector('form')?.requestSubmit();
     else if(button(0)>.55 && !padBefore[0] && phase==='result') overlay.querySelector('button')?.click();
     padBefore=Array.from(pad?.buttons||[],b=>b.value>.55);
-    const use=(name,...codes)=>codes.some(code=>keys.has(code)) || [...held.values()].includes(name);
-    const left=use('left','KeyA','ArrowLeft'),right=use('right','KeyD','ArrowRight');
-    const drive=use('run','KeyW','ArrowUp')?1:Math.max(0,-arcadeControllerNav.axis(pad,1),button(7));
-    const brake=keys.has('KeyS') || keys.has('ArrowDown') || button(6)>.55;
+    const pressed=name=>bindings[name].codes.some(code=>keys.has(code));
+    const use=(name,touch=name)=>pressed(name) || [...held.values()].includes(touch);
+    const left=use('left'),right=use('right');
+    const drive=use('drive','run')?1:Math.max(0,-arcadeControllerNav.axis(pad,1),button(bindings.drive.button));
+    const brake=pressed('brake') || button(bindings.brake.button)>.55;
     return {drive:brake?0:drive,side:left||right?Number(right)-Number(left):arcadeControllerNav.axis(pad,0),
-      jump:jumpQueued || use('jump','Space') || button(0)>.55};
+      jump:jumpQueued || use('jump') || button(bindings.jump.button)>.55};
   }
   async function exchange(input,now) {
     if(pending || connection?.closed || now-sendTime<280)return;
@@ -270,10 +273,14 @@ function obstacleRoyale(root,options) {
   },events);
   root.addEventListener('click',event=>{const value=event.target.closest('[data-royale]')?.dataset.royale;if(value)action(value);},events);
   document.addEventListener('keydown',event=>{
-    if(event.code==='Escape'){action(phase==='pause'?'resume':'pause');return;}
-    if(phase!=='race' || event.target.closest('button,select,input') || !/^(Arrow(Up|Down|Left|Right)|Key[WASD]|Space)$/.test(event.code))return;
+    if(event.ctrlKey || event.altKey || event.metaKey || event.target.closest('select,input,textarea'))return;
+    if(bindings.pause.codes.includes(event.code)){
+      if(!event.repeat){event.preventDefault();action(phase==='pause'?'resume':'pause');}
+      return;
+    }
+    if(phase!=='race' || event.target.closest('button,summary') || !movement.has(event.code))return;
     event.preventDefault();keys.add(event.code);
-    if(event.code==='Space' && !event.repeat)jumpQueued=true;
+    if(bindings.jump.codes.includes(event.code) && !event.repeat)jumpQueued=true;
   },events);
   document.addEventListener('keyup',event=>keys.delete(event.code),events);
   root.addEventListener('pointerdown',event=>{

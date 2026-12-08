@@ -30,7 +30,7 @@ registerLazyGame({
 registerLazyGame({
   id:'rocket-arena',name:'Rocket Arena',icon:'⚽',desc:'Car football · training and bot matches',order:3.5,
   localOnly:true,fmt:value=>value+' goals'
-}, 'games/rocket-arena.js?v=3', ['games/rocket-arena-core.js?v=2']);
+}, 'games/rocket-arena.js?v=4', ['games/rocket-arena-core.js?v=2']);
 
 registerLazyGame({
   id:'block-world',name:'Block World',icon:'🧊',desc:'3D creative sandbox · saved worlds',order:6.5,localOnly:true,fmt:String
@@ -42,4 +42,4 @@ registerLazyGame({
 }, 'games/mtb-downhill.js?v=1', ['games/mtb-downhill-core.js?v=1','games/mtb-downhill-render.js?v=1']);
 
 registerLazyGame({id:'obstacle-royale',name:'Obstacle Royale',icon:'🏝️',desc:'Obstacle courses · solo and bot cups',order:6.2,
-  localOnly:true,fmt:value=>value.toFixed(1)+'s'}, 'games/obstacle-royale.js?v=2', ['games/obstacle-royale-core.js?v=2']);
+  localOnly:true,fmt:value=>value.toFixed(1)+'s'}, 'games/obstacle-royale.js?v=3', ['games/obstacle-royale-core.js?v=2']);

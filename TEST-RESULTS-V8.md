@@ -155,3 +155,7 @@ The database suite verified one credited result per opponent per game per UTC da
 ## V8.1 Speed Trials friend ghosts
 
 SQL verified accepted-friend access, re-sharing the same recording, version and trajectory validation, and revocation. Chromium completed and shared a real race, displayed the friend's checkpoint split during a new race, and removed access after revocation.
+
+## V8.1 per-game remapping
+
+Chromium verified conflict checks, persistence and per-game reset. A remapped keyboard key scored in Rocket Arena, a remapped simulated controller button used boost, and a remapped Obstacle Royale run key worked after an offline reload.

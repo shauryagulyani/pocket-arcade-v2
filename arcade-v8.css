@@ -337,3 +337,9 @@ body.season-banner-active .arcade-progress-banner {background:linear-gradient(12
   .street-touch {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
   .street-touch button {min-height:44px;touch-action:none;user-select:none}
 }
+
+[data-game-bindings] {margin:10px 0}
+[data-game-bindings] summary {cursor:pointer}
+.game-binding-row {display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 0}
+.game-binding-row strong {flex:0 0 132px}
+.game-binding-row button {min-width:126px}
