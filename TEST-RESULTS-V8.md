@@ -151,3 +151,7 @@ The local database suite checked participant authorization, withdrawing a vote, 
 ## V8.1 game mastery
 
 The database suite verified one credited result per opponent per game per UTC day, the three-opponent daily limit, private stats and separation from existing XP systems. Two browser profiles completed a normal one-round Shootout and saw their independently recorded mastery XP and draw in Achievements.
+
+## V8.1 Speed Trials friend ghosts
+
+SQL verified accepted-friend access, re-sharing the same recording, version and trajectory validation, and revocation. Chromium completed and shared a real race, displayed the friend's checkpoint split during a new race, and removed access after revocation.

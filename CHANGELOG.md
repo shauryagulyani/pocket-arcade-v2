@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Added private Speed Trials ghost sharing and side-by-side race splits with accepted friends.
+
 - Added game mastery XP and private match statistics for verified Hoops Shootout and Moto Rush Challenge results.
 
 - Added mutual rematch requests for Street Hoops, Rocket Arena and Obstacle Royale.

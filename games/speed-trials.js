@@ -14,7 +14,8 @@ function speedTrials(root) {
   let previousGhost, frames = [], sampleTime = 0, nextFrame = 0, lastFrame = 0, elapsed = 0, wide = false;
   let lastCheckpoint = 0, lastPenalty = 0, ghostEnabled = save.ghost!==false, padButtons = [];
   let isDirty = true, countdown = 0, failure = '';
-  let latest, playback;
+  let latest, playback, ghostList, sharedGhost, sharedId, ghostName='', ghostBusy=false;
+  const esc=arcadeOnline.escape;
   const dt = 1/120;
 
   root.innerHTML = `<section class="speed-trials">
@@ -46,6 +47,8 @@ function speedTrials(root) {
       <button class="btn" data-speed-hold="gas">Accelerate</button>
     </div>
     <p class="v5-status" role="status" data-speed-message></p>
+    <details data-friend-ghosts hidden><summary>Friends’ ghosts</summary>
+      <p data-ghost-status role="status"></p><div data-ghost-content></div></details>
     <details><summary>Driving controls</summary>
       <p>Use W or ↑ to accelerate, S or ↓ to brake, and A/D or ←/→ to steer.
         Press R to respawn and Esc to pause. Hold the touch controls on mobile.
@@ -59,8 +62,95 @@ function speedTrials(root) {
   const replayControls = query('.speed-replay'), timeline = query('[data-speed-timeline]');
   const replayToggle = query('[data-speed=replay-toggle]');
   const say = text=>{ liveMessage.textContent = text; };
+  const ghostPanel=query('[data-friend-ghosts]'), ghostContent=query('[data-ghost-content]');
+  const ghostStatus=query('[data-ghost-status]');
+  const ghostRpc=(action,id,fields={})=>arcadeOnline.rankRpc('arcade_v81_speed_ghosts',{action,track_id:id,...fields},abort.signal);
+
+  function drawGhosts() {
+    ghostPanel.hidden=phase!=='garage';
+    if(!ghostPanel.open || !track || phase!=='garage')return;
+    if(!arcadeOnline.hasSession()){
+      ghostContent.innerHTML='<button class="btn" data-ghost-action="connect">Connect an account</button>';
+      return;
+    }
+    const friend=ghostContent.querySelector('select')?.value;
+    ghostContent.innerHTML=`<button class="btn" data-ghost-action="refresh" ${ghostBusy?'disabled':''}>Refresh shared ghosts</button>
+      ${sharedGhost?`<p>Racing against ${esc(ghostName)}.</p><button class="btn" data-ghost-action="clear">Use my ghost</button>`:''}
+      ${ghostList?`
+        ${replayAt(recordFor(track),0)&&ghostList.friends.length?`<form data-ghost-send>
+          <label>Friend <select name="friend" required><option value="">Choose a friend</option>
+            ${ghostList.friends.map(player=>`<option value="${esc(player.id)}" ${player.id===friend?'selected':''}>${esc(player.name)}</option>`).join('')}
+          </select></label><button class="btn" ${ghostBusy?'disabled':''}>Share personal best</button>
+        </form>`:'<p>Save a personal best and add a friend to share it.</p>'}
+        ${ghostList.shares.length?`<ul class="online-golf-scores">${ghostList.shares.map(entry=>`<li>
+          <strong>${entry.sent?'Sent to':'Shared by'} ${esc(entry.username)}</strong><span>${timeText(entry.seconds)}</span>
+          ${!entry.sent?`<button class="btn" data-ghost-action="load" data-id="${esc(entry.id)}" ${ghostBusy?'disabled':''}>Select ghost</button>`:''}
+          <button class="btn" data-ghost-action="remove" data-id="${esc(entry.id)}" ${ghostBusy?'disabled':''}>${entry.sent?'Stop sharing':'Remove'}</button></li>`).join('')}</ul>`:
+        '<p>No shares for this circuit.</p>'}`:''}`;
+  }
+
+  async function useGhosts(action,reference) {
+    if(ghostBusy || !track || abort.signal.aborted)return;
+    const current=track.id;
+    ghostBusy=true;ghostStatus.textContent='Working…';drawGhosts();
+    try {
+      let notice='';
+      if(action==='share') {
+        const recording=recordFor(track);
+        if(!replayAt(recording,0))throw Error('Save a complete personal best first.');
+        await ghostRpc('share',current,{reference,recording});
+        notice='Personal best shared.';
+      }
+      if(action==='remove'){
+        await ghostRpc('remove',current,{reference});
+        if(reference===sharedId){sharedGhost=null;sharedId=null;ghostName='';}
+        notice='Share removed.';
+      }
+      if(action==='load'){
+        const recording=await ghostRpc('load',current,{reference});
+        if(recording.track!==current || !replayAt(recording,0))throw Error('This ghost uses another track version.');
+        if(track.id!==current || abort.signal.aborted)return;
+        sharedGhost=recording;sharedId=reference;
+        ghostName=ghostList.shares.find(entry=>entry.id===reference)?.username || 'friend';
+        ghostEnabled=true;save.ghost=true;store.save();
+        notice='Friend’s ghost selected.';
+      } else {
+        const next=await ghostRpc('list',current);
+        if(track.id!==current || abort.signal.aborted)return;
+        ghostList=next;
+        if(sharedId && !next.shares.some(entry=>entry.id===sharedId)){sharedGhost=null;sharedId=null;ghostName='';}
+      }
+      if(track.id===current)ghostStatus.textContent=notice;
+    } catch(error) {
+      if(track.id===current && !abort.signal.aborted)ghostStatus.textContent=error.message;
+    } finally {
+      ghostBusy=false;
+      if(!abort.signal.aborted){
+        if(track.id!==current && ghostPanel.open && phase==='garage')useGhosts('list');
+        else draw();
+      }
+    }
+  }
+
+  ghostPanel.addEventListener('toggle',()=>{
+    if(ghostPanel.open && phase==='garage' && arcadeOnline.hasSession())useGhosts('list');
+  },events);
+  ghostPanel.addEventListener('submit',event=>{
+    if(!event.target.matches('[data-ghost-send]'))return;
+    event.preventDefault();
+    useGhosts('share',new FormData(event.target).get('friend'));
+  },events);
+  ghostPanel.addEventListener('click',event=>{
+    const button=event.target.closest('[data-ghost-action]');
+    if(!button)return;
+    const action=button.dataset.ghostAction;
+    if(action==='connect'){show('online');return;}
+    if(action==='clear'){sharedGhost=null;sharedId=null;ghostName='';draw();return;}
+    useGhosts(action,button.dataset.id);
+  },events);
 
   function setupTrack(index,THREE) {
+    if(index!==trackIndex){ghostList=null;sharedGhost=null;sharedId=null;ghostName='';ghostStatus.textContent='';}
     trackIndex = index;
     graphics?.dispose();
     track = speedTrialsRender.trackGeometry(THREE,tracks[index]);
@@ -91,6 +181,7 @@ function speedTrials(root) {
     const active = phase==='race';
     overlay.hidden = active || phase==='replay';
     replayControls.hidden = !playback;
+    drawGhosts();
     query('[data-speed-rate-label]').textContent = playback ? 'Playback' : 'Speed';
     query('[data-speed=pause]').disabled = !active;
     query('[data-speed=respawn]').disabled = !active;
@@ -108,7 +199,7 @@ function speedTrials(root) {
         <div class="speed-medals">${thresholds}</div>
         <p>Personal best ${previousGhost?.time ? timeText(previousGhost.time) : '—'}</p>
         <label>Car colour <select data-speed-colour>${Object.keys(colours).map(id=>`<option value="${id}" ${id===save.color?'selected':''}>${id[0].toUpperCase()+id.slice(1)}</option>`).join('')}</select></label>
-        <label class="speed-ghost"><input type="checkbox" data-speed-ghost ${ghostEnabled?'checked':''}> Show personal best ghost</label>
+        <label class="speed-ghost"><input type="checkbox" data-speed-ghost ${ghostEnabled?'checked':''}> Show ${sharedGhost?esc(ghostName)+'’s':'personal best'} ghost</label>
         ${replayAt(previousGhost,0) ? '<button class="btn" data-speed="replay-best">Watch personal best</button>' : ''}
         <button class="btn big" data-speed="start">Start time trial</button></section>`;
     } else if (phase==='countdown') {
@@ -244,10 +335,10 @@ function speedTrials(root) {
       sampleTime=race.time;
     }
     if (race.checkpoint>lastCheckpoint) {
-      const split = previousGhost?.version===version && previousGhost.splits?.[race.checkpoint-1];
+      const split = (sharedGhost || previousGhost)?.splits?.[race.checkpoint-1];
       if (Number.isFinite(split)) {
         const delta = race.time-split;
-        say(`Gate ${race.checkpoint} · ${delta>0?'+':'−'}${Math.abs(delta).toFixed(2)}s vs your best`);
+        say(`Gate ${race.checkpoint} · ${delta>0?'+':'−'}${Math.abs(delta).toFixed(2)}s vs ${sharedGhost?ghostName:'your best'}`);
       } else say('Checkpoint clear.');
       lastCheckpoint=race.checkpoint;
       sfx.score();
@@ -288,7 +379,7 @@ function speedTrials(root) {
       drawHUD(state);
       isDirty = false;
     } else if (!playback && graphics && (phase==='race' || isDirty)) {
-      const position = ghostEnabled && phase==='race' ? ghostAt(previousGhost,race.time) : null;
+      const position = ghostEnabled && phase==='race' ? ghostAt(sharedGhost || previousGhost,race.time) : null;
       graphics.render(race,position,wide,isDirty);
       isDirty=false;
       drawHUD();
@@ -352,6 +443,7 @@ function speedTrials(root) {
       if (event.target.matches('[data-speed-track]')) {
         setupTrack(Number(event.target.value),THREE);
         draw();
+        if(ghostPanel.open && arcadeOnline.hasSession())useGhosts('list');
         query('[data-speed-track]')?.focus({preventScroll:true});
       }
       if (event.target.matches('[data-speed-colour]')) {

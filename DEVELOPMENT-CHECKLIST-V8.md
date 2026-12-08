@@ -48,7 +48,8 @@
 - [x] Stage 16 local golf editor, map imports and exports, drafts and shot replays.
 - [x] Stage 16 private Mini Golf Workshop shares to accepted friends, playable snapshots and revocation.
 - [x] Stage 16 Speed Trials replays for the latest race and saved personal bests, with scrubbing, speed selection and camera changes.
-- [ ] Stage 16 sharing for more games, map reporting and library discovery, other editors and replays, and friend ghost racing.
+- [x] V8.1 Speed Trials private friend ghosts with circuit and version validation, race splits and revocation.
+- [ ] Stage 16 additional editors, map reporting and discovery, broader replays, and leaderboards with verified runs.
 - [x] Stage 17 local regression and permissions testing, numbered migrations and draft screenshots.
 - [x] V8.1 initialise the isolated hosted staging schema and run SQL integration suites for saves, wallet, parties, Quick Play, reports, announcements and four-player golf.
 - [ ] Hosted email-code linking, recovery and end-to-end Auth. Physical-device compatibility and release approval.
