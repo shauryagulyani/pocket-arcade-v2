@@ -166,6 +166,7 @@ function show(view, room) {
       arcadeLibrary.mount(app);
       arcadeShopSettings.mount(app);
       arcadeEvents.mount(app);
+      arcadeOwnerAnalytics.mount(app);
       arcadeAnnouncements.ownerPanel(app);
       arcadeLegacyWallet.ownerPanel(app);
       arcadeClubs.reportPanel(app);

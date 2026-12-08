@@ -349,3 +349,9 @@ body.season-banner-active .arcade-progress-banner {background:linear-gradient(12
 .admin-audit-list p {margin:0;white-space:pre-wrap}
 
 .arcade-owner-players .arcade-event-editor[hidden] {display:none}
+
+.arcade-analytics-table {overflow-x:auto;max-width:100%}
+.arcade-analytics-table table {border-collapse:collapse;width:100%;text-align:left}
+.arcade-analytics-table caption {text-align:left;font-weight:bold;padding:8px}
+.arcade-analytics-table :is(th,td) {padding:8px;border-bottom:1px solid color-mix(in srgb,var(--text) 22%,transparent)}
+.arcade-analytics-table :is(time,td) {white-space:nowrap}

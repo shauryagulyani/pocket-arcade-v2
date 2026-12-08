@@ -45,7 +45,8 @@
 - [x] Owner game library editor for existing games and online maintenance for guarded account operations.
 - [x] Owner shop editor for existing cosmetics with audited availability, featuring, descriptions and account coin prices.
 - [x] Owner event drafts, scheduling and archiving with linked games on Play.
-- [ ] Finer permission grants and analytics.
+- [x] Owner-only analytics for account creation, wallet openings, verified matches, gifts, shop spending and open reports.
+- [ ] Finer permission grants and analytics for more game modes.
 - [x] Stage 15 installability, offline download controls, shell gamepad navigation and frame timing.
 - [x] Stage 15 Low, Medium, High, Ultra and Custom graphics for Speed Trials and Block World, a drawing-buffer budget and measured low-FPS suggestions.
 - [x] Stage 15 swap menu Select and Back, persist controller-operated sliders, tune stick deadzone in five games, and invert vertical look in Block World.
