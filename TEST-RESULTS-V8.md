@@ -159,3 +159,7 @@ SQL verified accepted-friend access, re-sharing the same recording, version and 
 ## V8.1 per-game remapping
 
 Chromium verified conflict checks, persistence and per-game reset. A remapped keyboard key scored in Rocket Arena, a remapped simulated controller button used boost, and a remapped Obstacle Royale run key worked after an offline reload.
+
+### Latest V8.1 regression and staging
+
+62 JavaScript tests and 29 local database suites passed. Chromium launched and exited all 30 games with network available and after an offline reload. The placement and controller suites for Build Battle passed. Hosted staging database checks passed for Rocket Arena, Block World, live rematches and friend ghosts. Obstacle Royale and mastery remain locally verified while their hosted migration confirmations are pending. Hosted Auth email and recovery checks still require staging network access.
