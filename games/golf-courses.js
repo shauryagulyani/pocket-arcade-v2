@@ -1,6 +1,7 @@
 function playGolfCourses(root, options) {
   const custom = options?.customGolf;
   const online = options?.onlineGolf;
+  const verified = online?.verified;
   let submitting = false;
   const saved = store.d.saves.golfCourses ||= {bests:{},color:'pearl'};
   const colors = {pearl:'#fcfaff',sunrise:'#ffb46c',mint:'#80f5c7',lilac:'#c2a5ff'};
@@ -14,6 +15,7 @@ function playGolfCourses(root, options) {
   let result = '', message = '', rolling = false, paused = false;
   let shotFrames = [], latestReplay = null, replay = null, samples = 0;
   let frame = 0, last = 0, accumulator = 0, viewport = {x:0,y:0,z:1};
+  let verifiedInputs = [], tick = 0;
 
 
   root.innerHTML = `<section class="golf-courses">
@@ -114,6 +116,8 @@ function playGolfCourses(root, options) {
     ball = {x:hole.tee[0],y:hole.tee[1],vx:0,vy:0};
     strokes = 0;
     time = 0;
+    verifiedInputs = [];
+    tick = 0;
     result = '';
     message = '';
     replay = null;
@@ -145,6 +149,7 @@ function playGolfCourses(root, options) {
     if (paused) overlayPanel.innerHTML = `<h3>Paused</h3><button class="btn big" data-golf="pause">Resume</button>
       ${online?'':`<button class="btn" data-golf="reset">Restart hole</button><button class="btn" data-golf="start" data-course="${round.id}">Restart course</button>`}`;
     if (result === 'online') overlayPanel.innerHTML = `<h3>${strokes>=12?'Stroke limit reached':`Holed in ${strokes}`}</h3>
+      ${message ? `<p role="status">${arcadeOnline.escape(message)}</p>` : ''}
       <button class="btn big" data-golf="submit-score" ${submitting?'disabled':''}>Post ${Math.min(12,strokes)} ${strokes===1?'stroke':'strokes'}</button>`;
     if (result === 'hole') overlayPanel.innerHTML = `<h3>Holed in ${strokes}</h3><p>${strokes < hole.par ? 'Under par' : strokes === hole.par ? 'Par' : 'Over par'}</p>
       <button class="btn big" data-golf="next">Next hole</button><button class="btn" data-golf="replay">Watch shot</button>`;
@@ -160,7 +165,18 @@ function playGolfCourses(root, options) {
   function shoot() {
     if (!course || rolling || paused || result || replay) return;
     shotStart = {x:ball.x,y:ball.y};
-    ball = golfPhysics.launch(ball.x,ball.y,angle,power);
+    if (verified) {
+      if (tick > 864000) {
+        message = 'This turn took too long. Return to the scorecard and start it again.';
+        update();
+        return;
+      }
+      const quantized = Math.round(Math.atan2(Math.sin(angle),Math.cos(angle))*1000000);
+      verifiedInputs.push([tick,quantized,power]);
+      ball = golfPhysics.launch(ball.x,ball.y,quantized/1000000,power);
+    } else {
+      ball = golfPhysics.launch(ball.x,ball.y,angle,power);
+    }
     shotFrames = [[ball.x,ball.y,time]];
     samples = 0;
     rolling = true;
@@ -365,11 +381,13 @@ function playGolfCourses(root, options) {
     if (!paused && !result && !replay) {
       accumulator += elapsed;
       while (accumulator >= fixedStep && !result) {
-        time += fixedStep;
+        if (verified) time = ++tick * fixedStep;
+        else time += fixedStep;
         if (rolling) {
           const outcome = golfPhysics.step(ball,hole,fixedStep,time);
           if (++samples%4===0 && shotFrames.length<1500) shotFrames.push([ball.x,ball.y,time]);
           if (outcome !== 'moving') finishShot(outcome);
+          else if (verified && tick - verifiedInputs.at(-1)[0] >= 3600) finishShot('stop');
         }
         accumulator -= fixedStep;
       }
@@ -403,7 +421,7 @@ function playGolfCourses(root, options) {
     if (action === 'submit-score' && online && !submitting) {
       submitting = true;
       update();
-      online.submit(Math.min(12,strokes)).then(()=>{
+      online.submit(Math.min(12,strokes),verifiedInputs).then(()=>{
         if(!abort.signal.aborted)online.back();
       }).catch(error=>{
         if(!abort.signal.aborted){submitting=false;message=error.message;update();}

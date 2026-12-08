@@ -50,3 +50,10 @@ for (const course of courses) {
     }
   });
 }
+
+test('verified online rounds use the same course geometry as the browser', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261208130838_v81_verified_golf.sql',import.meta.url),'utf8');
+  const databaseCourses = JSON.parse(migration.split('$courses$')[1]);
+  const browserCourses = courses.map(course => course.holes.map(({name,par,...geometry}) => geometry));
+  assert.deepEqual(databaseCourses,JSON.parse(JSON.stringify(browserCourses)));
+});

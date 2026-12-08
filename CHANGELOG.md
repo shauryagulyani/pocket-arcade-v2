@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Added server-verified shot records and stroke counts to new Mini Golf Online rounds.
+
 - Expanded private Block World co-op to four players, with access managed per friend.
 
 - Added an owner analytics dashboard for recent account, verified match and shop activity.

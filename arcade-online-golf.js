@@ -20,6 +20,7 @@ const arcadeOnlineGolf = (() => {
       const winner=room.players.filter(player=>total(player)===lowest).map(player=>escape(player.name)).join(', ');
       const joined=room.players.filter(player=>player.joined);
       return `<h3>${courses[room.course]} · ${room.holes} ${room.holes===1?'hole':'holes'}</h3>
+        <p>${room.verified ? 'Server-verified scorecard' : 'Classic scorecard'}</p>
         ${room.phase==='finished'?`<p><strong>${winner}</strong> · ${lowest} strokes</p>`:
           room.phase==='play'?`<p>Hole ${room.hole+1} · ${escape(active.name)}’s turn</p>`:''}
         <ul class="online-golf-scores">${room.players.map(player=>`<li><strong>${escape(player.name)}${player.mine?' (you)':''}</strong>
@@ -62,7 +63,7 @@ const arcadeOnlineGolf = (() => {
       event.preventDefault();
       const fields=new FormData(event.target);
       if(event.target.matches('[data-golf-create]'))run(async()=>{
-        room=await rpc('create',{course_index:Number(fields.get('course')),hole_count:Number(fields.get('holes'))});
+        room=await rpc('create-verified',{course_index:Number(fields.get('course')),hole_count:Number(fields.get('holes'))});
         roomId=room.id;
       });
       if(event.target.matches('[data-golf-invite]'))run(async()=>{
@@ -79,9 +80,11 @@ const arcadeOnlineGolf = (() => {
       if(action==='open'){run(async()=>{room=await rpc('get',{room_id:button.dataset.id});roomId=room.id;});return;}
       if(action==='play'){
         const current=room;
-        show('golf-courses',{onlineGolf:{course:current.course,hole:current.hole,
+        show('golf-courses',{onlineGolf:{course:current.course,hole:current.hole,verified:current.verified,
           back:()=>show('golf-online',current.id),
-          submit:strokes=>call('score',{room_id:current.id,turn_revision:current.revision,strokes})}});
+          submit:(strokes,shots)=>current.verified
+            ? rankRpc('arcade_v81_golf_score',{room_id:current.id,turn_revision:current.revision,shots})
+            : call('score',{room_id:current.id,turn_revision:current.revision,strokes})}});
         return;
       }
       if(action==='leave' && room.phase==='play' && !confirm('End this unfinished round for everyone?'))return;
