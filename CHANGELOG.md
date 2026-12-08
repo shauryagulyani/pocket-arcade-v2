@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Added Block World private co-op with friend-only world access, shared edits, and revocation. Offline worlds remain playable.
+
 - Added Rocket Arena private 1v1 matches with friend invitations, ready checks and live score synchronization.
 
 - Added Street Hoops private live 1v1, bot matches, free throws and a five-spot three-point contest with keyboard, touch and standard gamepad input.

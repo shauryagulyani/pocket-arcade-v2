@@ -8,6 +8,8 @@ function blockWorld(root) {
   let world, record, renderer, scene, camera, material, marker, three, resize;
   let pawn=[0,0,0], vertical=0, yaw=0, pitch=-.32, flight=false, hotbar=1;
   let frame=0,last=0,saveTimer=0,openSequence=0,look,activeChunk='',padBefore=[];
+  let shared=null, multiverse=null, sharing=false, refreshing=false, sharingDraft=null;
+  const cloud=(action,fields={})=>arcadeOnline.rankRpc('arcade_v81_block_world',{action,...fields},abort.signal);
   const chunks=new Map();
 
   root.innerHTML=`<section class="block-world">
@@ -22,6 +24,8 @@ function blockWorld(root) {
         </form><label>Import world <input type="file" accept=".json,application/json" data-world-import></label></section>
         <section class="v5-panel"><h3>Saved worlds</h3><div data-world-list></div></section>
       </div>
+      <details class="creative-sharing v5-panel" data-block-online><summary>Private co-op worlds</summary>
+        <p data-block-cloud-status role="status"></p><div data-block-cloud></div></details>
       <p class="v5-status" role="status" data-world-library-status></p>
     </div>
     <div class="world-play" data-world-play hidden>
@@ -55,6 +59,9 @@ function blockWorld(root) {
   const announce=text=>$('[data-world-status]').textContent=text;
   const libraryNotice=text=>$('[data-world-library-status]').textContent=text;
   const escape=arcadeOnline.escape;
+  const onlineList=$('[data-block-online]');
+  const cloudContent=$('[data-block-cloud]');
+  const cloudNotice=text=>$('[data-block-cloud-status]').textContent=text;
   const viewDistance=$('[data-world-distance]');
   viewDistance.value=[1,2,3].includes(storeWorld.renderDistance)?storeWorld.renderDistance:2;
 
@@ -62,13 +69,56 @@ function blockWorld(root) {
     $('[data-world-list]').innerHTML=storeWorld.worlds.length ? storeWorld.worlds.map(entry=>`<article class="world-row">
       <div><strong>${escape(entry.data.name)}</strong><small>${escape(biomes[entry.data.biome])} · ${entry.data.edits.length} edited blocks</small></div>
       <div class="v5-actions"><button class="btn" data-world-action="open" data-id="${escape(entry.id)}">Open</button>
+        <button class="btn" data-world-action="share" data-id="${escape(entry.id)}">Share</button>
         <button class="btn" data-world-action="delete" data-id="${escape(entry.id)}">Delete</button></div></article>`).join('')
       :'<p>No worlds saved yet.</p>';
   }
 
+  function drawCloud() {
+    if(!onlineList.open)return;
+    if(!arcadeOnline.hasSession()){
+      cloudContent.innerHTML='<button class="btn" data-world-action="connect">Connect an account</button>';
+      return;
+    }
+    cloudContent.innerHTML=`<button class="btn" data-world-action="refresh-cloud">Refresh worlds</button>
+      ${sharingDraft && multiverse?.friends.length?`<form data-block-share>
+        <p>Share an online copy of <strong>${escape(sharingDraft.data.name)}</strong> for both players to edit.</p>
+        <label>Friend <select name="friend" required><option value="">Choose a friend</option>${multiverse.friends.map(friend=>
+          `<option value="${escape(friend.ref)}">${escape(friend.name)}</option>`).join('')}</select></label>
+        <button class="btn">Create shared world</button></form>`:
+        sharingDraft && multiverse?'<p>Add a friend before sharing a world.</p>':''}
+      ${multiverse?.worlds.length?`<ul class="online-golf-scores">${multiverse.worlds.map(entry=>`<li>
+        <strong>${escape(entry.name)}</strong><small>${entry.mine?(entry.shared?'Shared with a friend':'Private online world'):'Shared by '+escape(entry.owner)}</small>
+        <button class="btn" data-world-action="open-cloud" data-id="${escape(entry.id)}">Open online world</button>
+        ${entry.mine && entry.shared?`<button class="btn" data-world-action="unshare" data-id="${escape(entry.id)}">Stop sharing</button>`:''}</li>`).join('')}</ul>`:
+        multiverse?'<p>No online worlds yet.</p>':''}`;
+  }
+
+  async function cloudAction(task) {
+    if(sharing || abort.signal.aborted)return;
+    sharing=true;cloudNotice('Working…');
+    try {cloudNotice(await task() || '');}
+    catch(error){if(!abort.signal.aborted)cloudNotice(error.message);}
+    finally {sharing=false;if(!abort.signal.aborted)drawCloud();}
+  }
+  async function fetchCloud(){multiverse=await cloud('list');}
+  onlineList.addEventListener('toggle',()=>{
+    drawCloud();
+    if(onlineList.open && !multiverse && arcadeOnline.hasSession())cloudAction(fetchCloud);
+  },events);
+  onlineList.addEventListener('submit',event=>{
+    if(!event.target.matches('[data-block-share]'))return;
+    event.preventDefault();
+    const draft=sharingDraft, friend=new FormData(event.target).get('friend');
+    cloudAction(async()=>{
+      await cloud('share',{source_id:draft.id,friend_ref:friend,layout:rules.clean(draft.data)});
+      sharingDraft=null;await fetchCloud();return 'Online world shared.';
+    });
+  },events);
+
   function save() {
     clearTimeout(saveTimer);
-    if (!world || !record) return;
+    if (!world || !record || shared) return;
     record.data=rules.snapshot(world);
     store.save();
   }
@@ -111,7 +161,7 @@ function blockWorld(root) {
     scene.fog.far=range*chunkSize+12;
   }
 
-  function rebuildAround(x,z) {
+  function rebuildAround(x,z, immediate=true) {
     const x0=Math.floor(x/chunkSize),z0=Math.floor(z/chunkSize);
     const neighbors=[[x0,z0]];
     if (x%chunkSize===0) neighbors.push([x0-1,z0]);
@@ -122,7 +172,7 @@ function blockWorld(root) {
       const key=a+':'+b, mesh=chunks.get(key);
       if (mesh) { scene.remove(mesh);mesh.geometry.dispose();chunks.delete(key); }
     }
-    refreshChunks(true);
+    if(immediate)refreshChunks(true);
   }
 
   function renderSize() {
@@ -150,14 +200,14 @@ function blockWorld(root) {
     resize.observe(viewport);
   }
 
-  async function open(entry) {
+  async function open(entry,cloudRoom=null) {
     const revision=++openSequence;
     libraryNotice('Opening world…');
     try {
       if (!three) three=await import(new URL('build-webgl/vendor/three/three.module.js',document.baseURI));
       if (abort.signal.aborted || revision!==openSequence) return;
       if (!renderer) setup();
-      world=rules.create(entry.data); record=entry;
+      world=rules.create(entry.data); record=entry;shared=cloudRoom;
       pawn=rules.spawn(world); yaw=.28; pitch=-.48; vertical=0; flight=false;
       clearChunks();
       const sky=biomesSky[world.info.biome];
@@ -166,7 +216,7 @@ function blockWorld(root) {
       $('[data-world-biome]').textContent=biomes[world.info.biome]+' · Seed '+world.info.seed;
       $('[data-world-action=flight]').textContent='Enable flight';
       library.hidden=true;play.hidden=false;
-      renderSize();refreshChunks(true);select(hotbar);announce('World saved on this device.');
+      renderSize();refreshChunks(true);select(hotbar);announce(shared?'Shared world. Edits sync automatically.':'World saved on this device.');
       canvas.focus({preventScroll:true});
       last=0;
       if (!frame && !document.hidden) frame=requestAnimationFrame(loop);
@@ -175,7 +225,7 @@ function blockWorld(root) {
 
   function closeWorld() {
     save();
-    world=record=null; ++openSequence;
+    world=record=shared=null; ++openSequence;
     clearTimeout(saveTimer);
     cancelAnimationFrame(frame);frame=0;
     if (scene) clearChunks();
@@ -183,6 +233,7 @@ function blockWorld(root) {
     keys.clear();holds.clear();look=null;
     play.hidden=true;library.hidden=false;libraryNotice('');
     list();
+    if(onlineList.open && arcadeOnline.hasSession())cloudAction(fetchCloud);
   }
 
   function select(type) {
@@ -197,12 +248,59 @@ function blockWorld(root) {
     return rules.trace(world,origin,direction);
   }
 
+  function loadShared(reply) {
+    if(reply.unchanged || reply.revision<shared.revision)return;
+    const next=new Map(rules.clean(reply.map).edits);
+    const addresses=new Set([...world.edits.keys(),...next.keys()]);
+    let changed=false;
+    for(const address of addresses) {
+      const block=next.get(address) ?? world.base[address];
+      if(world.cells[address]===block)continue;
+      world.cells[address]=block;
+      const x=address%width, z=Math.floor(address/width)%width;
+      rebuildAround(x,z,false);changed=true;
+    }
+    world.edits=next;shared.revision=reply.revision;
+    if(changed) {
+      if(rules.obstructed(world,pawn)){pawn=rules.spawn(world);vertical=0;}
+      refreshChunks(true);
+    }
+  }
+
+  async function editShared(cell,value) {
+    if(sharing)return;
+    const active=shared, voxel=rules.index(...cell);
+    sharing=true;
+    try {
+      const reply=await cloud('edit',{world_id:active.id,expected_revision:active.revision,
+        voxel,block:world.base[voxel]===value?null:value});
+      if(shared!==active || abort.signal.aborted)return;
+      loadShared(reply);
+      if(reply.conflict)announce('Your friend edited the world. Aim again and retry.');
+      else {announce(value?blocks[value].name+' placed.':'Block removed.');sfx.pop();}
+    } catch(error){if(shared===active && !abort.signal.aborted)announce(error.message);}
+    finally{sharing=false;}
+  }
+
+  const cloudPoll=setInterval(async()=>{
+    if(!shared || sharing || refreshing || document.hidden)return;
+    const active=shared;
+    refreshing=true;
+    try {
+      const reply=await cloud('get',{world_id:active.id,expected_revision:active.revision});
+      if(shared===active && !abort.signal.aborted)loadShared(reply);
+    } catch(error){
+      if(shared===active && !abort.signal.aborted)announce(error.message);
+    } finally{refreshing=false;}
+  },1400);
+
   function edit(placing) {
     if (!world) return;
     const target=aim();
     const cell=placing?target?.adjacent:target?.cell;
     if (!cell) { announce('Aim at a block within reach.');return; }
     if (placing && rules.overlap(pawn,...cell)) { announce('Move out of the way to place that block.');return; }
+    if(shared){editShared(cell,placing?hotbar:0);return;}
     try {
       if (!rules.set(world,...cell,placing?hotbar:0)) { announce('That block cannot be edited.');return; }
       rebuildAround(cell[0],cell[2]);clearTimeout(saveTimer);saveTimer=setTimeout(save,120);
@@ -278,7 +376,7 @@ function blockWorld(root) {
   function exportWorld() {
     save();
     const link=document.createElement('a');
-    link.href=URL.createObjectURL(new Blob([JSON.stringify(record.data)],{type:'application/json'}));
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(rules.snapshot(world))],{type:'application/json'}));
     link.download='pocket-arcade-block-world.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),500);
   }
 
@@ -317,6 +415,21 @@ function blockWorld(root) {
       else if (confirm('Delete this saved world from this device?')) {
         storeWorld.worlds.splice(storeWorld.worlds.indexOf(entry),1);store.save();list();libraryNotice('World deleted.');
       }
+    }
+    if(action==='share'){
+      sharingDraft=storeWorld.worlds.find(entry=>entry.id===button.dataset.id);
+      onlineList.open=true;drawCloud();
+      if(!multiverse && arcadeOnline.hasSession())cloudAction(fetchCloud);
+      onlineList.scrollIntoView({block:'nearest'});
+    }
+    if(action==='connect')show('online');
+    if(action==='refresh-cloud')cloudAction(fetchCloud);
+    if(action==='open-cloud')cloudAction(async()=>{
+      const reply=await cloud('get',{world_id:button.dataset.id});
+      if(!abort.signal.aborted)await open({id:reply.id,data:reply.map},{id:reply.id,revision:reply.revision});
+    });
+    if(action==='unshare' && confirm('Remove your friend’s access to this world?')){
+      cloudAction(async()=>{await cloud('unshare',{world_id:button.dataset.id});await fetchCloud();return 'Friend access removed.';});
     }
     if (!world) return;
     if (action==='library') closeWorld();
@@ -373,7 +486,7 @@ function blockWorld(root) {
   window.addEventListener('blur',()=>{ keys.clear();holds.clear(); },events);
   list();
   return ()=>{
-    abort.abort();closeWorld();resize?.disconnect();
+    abort.abort();clearInterval(cloudPoll);closeWorld();resize?.disconnect();
     marker?.geometry.dispose();marker?.material.dispose();material?.dispose();
     renderer?.dispose();renderer?.forceContextLoss();
   };

@@ -170,5 +170,5 @@ const blockWorldCore = (() => {
     return {positions,normals,colors};
   }
 
-  return {width,height,chunkSize,blocks,biomes,clean,create,get,set,snapshot,trace,overlap,obstructed,move,spawn,meshChunk};
+  return {width,height,chunkSize,blocks,biomes,index,clean,create,get,set,snapshot,trace,overlap,obstructed,move,spawn,meshChunk};
 })();

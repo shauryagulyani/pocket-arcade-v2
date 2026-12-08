@@ -135,3 +135,7 @@ Engine tests completed all ten free throws and fifteen three-point attempts, che
 ## V8.1 Rocket Arena 1v1
 
 Unit tests verified human opponent controls and rejected malformed snapshots. The SQL suite checked invite-only access, readiness, bounds on inputs and final result projection. Two Chromium profiles used the regular invitation flow and scored on opposite sides with keyboard and mobile touch. Both saw the same score. The mode uses the existing casual host simulation and awards no account or ranked rewards.
+
+## V8.1 Block World co-op
+
+The SQL suite covered imports, uniqueness, guest edits, conflict detection, outsider denial and revocation. Three Chromium contexts verified friend-only access, bidirectional placement and removal, export and revocation, with the original local save intact.
