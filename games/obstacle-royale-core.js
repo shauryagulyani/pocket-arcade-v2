@@ -73,5 +73,53 @@ const obstacleRoyaleCore = (() => {
     return [...entrants].sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity) || b.s-a.s || a.id-b.id);
   }
   function qualifiers(entrants,count) {return rank(entrants).filter(r=>r.finish!==null).slice(0,count);}
-  return {courses,bots,clamp,sweepAngle,platformX,floor,runners,step,botInput,rank,qualifiers,respawn};
+  function duel() {
+    const participants=[{id:0,name:'Mint',colour:'#75e8d9'},{id:1,name:'Berry',colour:'#f8a5cd'}];
+    return {runners:runners(participants),round:0,wins:[0,0],clock:-3,breakTime:0,done:false,jumpId:'0'};
+  }
+
+  function duelStep(match,local,remote,dt) {
+    if(match.done)return;
+    if(match.breakTime>0){
+      match.breakTime=Math.max(0,match.breakTime-dt);
+      if(match.breakTime===0) {
+        if(match.round===2){match.done=true;return;}
+        match.round++;
+        match.runners=duel().runners;
+        match.clock=-3;
+      }
+      return;
+    }
+    match.clock+=dt;
+    if(match.clock<0){match.jumpId=remote.jump_id;return;}
+    const course=courses[match.round];
+    const jump=remote.jump_id!==match.jumpId;
+    match.jumpId=remote.jump_id;
+    step(course,match.runners[0],local,match.clock,dt);
+    step(course,match.runners[1],{...remote,jump},match.clock,dt);
+    const [first,second]=rank(match.runners);
+    if(second.finish!==null || match.clock>=65 || first.finish!==null && match.clock>=first.finish+8){
+      if(first.finish!==null && first.finish!==second.finish)match.wins[first.id]++;
+      match.breakTime=3;
+    }
+  }
+
+  function remoteInput(raw) {
+    const value=(number,min,max)=>Number.isFinite(number)?clamp(number,min,max):0;
+    return {drive:value(raw?.drive,0,1),side:value(raw?.side,-1,1),jump_id:typeof raw?.jump_id==='string'?raw.jump_id:'0'};
+  }
+
+  function readDuel(packet) {
+    const m=packet?.state;
+    const runner=r=>Number.isInteger(r?.id) && ['x','s','h','vertical','momentum','checkpoint','penalty','falls','stun']
+      .every(key=>Number.isFinite(r[key]) && Math.abs(r[key])<=200) &&
+      (r.finish===null || Number.isFinite(r.finish) && r.finish>=0 && r.finish<=66);
+    if(packet?.game!=='obstacle-royale' || packet.version!==1 || !m || !Number.isInteger(m.round) || m.round<0 || m.round>2 ||
+      !Number.isFinite(m.clock) || m.clock< -3 || m.clock>66 || !Number.isFinite(m.breakTime) ||
+      typeof m.done!=='boolean' || !Array.isArray(m.wins) || m.wins.length!==2 || !m.wins.every(w=>Number.isInteger(w)&&w>=0&&w<=3) ||
+      !Array.isArray(m.runners) || m.runners.length!==2 || !m.runners.every((r,index)=>runner(r)&&r.id===index))return null;
+    return m;
+  }
+
+  return {courses,bots,clamp,sweepAngle,platformX,floor,runners,step,botInput,rank,qualifiers,respawn,duel,duelStep,remoteInput,readDuel};
 })();

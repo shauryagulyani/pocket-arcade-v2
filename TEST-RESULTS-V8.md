@@ -139,3 +139,7 @@ Unit tests verified human opponent controls and rejected malformed snapshots. Th
 ## V8.1 Block World co-op
 
 The SQL suite covered imports, uniqueness, guest edits, conflict detection, outsider denial and revocation. Three Chromium contexts verified friend-only access, bidirectional placement and removal, export and revocation, with the original local save intact.
+
+## V8.1 Obstacle Royale 1v1
+
+Local SQL covered invited seats, readiness, bounds on control packets and result projection. Two Chromium contexts verified a direct invite, guest throttle, host jump timing and synchronization from the first race into the second course. Engine tests completed all three rounds and checked that each remote jump is consumed once. The casual host-simulated race awards no ranked scores or currency.

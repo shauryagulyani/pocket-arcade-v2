@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Added Obstacle Royale private friend races with three-course series scoring.
+
 - Added Block World private co-op with friend-only world access, shared edits, and revocation. Offline worlds remain playable.
 
 - Added Rocket Arena private 1v1 matches with friend invitations, ready checks and live score synchronization.

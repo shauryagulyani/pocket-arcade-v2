@@ -50,3 +50,27 @@ test('the bot cup can qualify four runners, then two, then award one winner',()=
     names=qualified;
   }
 });
+
+test('an online duel advances all courses and consumes each remote jump once',()=>{
+  const duel=game.duel();
+  const local={drive:1,side:0,jump:false};
+  const guest={drive:1,side:0,jump_id:'none'};
+  for(let i=0;i<280;i++)game.duelStep(duel,local,guest,tick);
+  assert.ok(duel.clock>0);
+  guest.jump_id='first-jump';
+  game.duelStep(duel,local,guest,tick);
+  assert.equal(duel.jumpId,'first-jump');
+  assert.ok(duel.runners[1].h>0);
+  for(let i=0;i<310;i++)game.duelStep(duel,local,guest,tick);
+  for(let round=0;round<3;round++){
+    duel.clock=65;
+    duel.runners[0].finish=9;
+    duel.runners[1].finish=10;
+    game.duelStep(duel,local,guest,tick);
+    assert.equal(duel.wins[0],round+1);
+    for(let i=0;i<271;i++)game.duelStep(duel,local,guest,tick);
+  }
+  assert.equal(duel.done,true);
+  assert.equal(game.readDuel({game:'obstacle-royale',version:1,state:duel}),duel);
+  assert.equal(game.readDuel({game:'obstacle-royale',version:1,state:{...duel,round:5}}),null);
+});

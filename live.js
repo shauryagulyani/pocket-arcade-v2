@@ -187,14 +187,14 @@ if(nav && !nav.querySelector('[data-nav="live"]')){
 if(typeof registerGame==='function'){registerGame({id:'checkers',name:'Checkers',icon:'🔴',desc:'Classic draughts vs CPU',order:94,fmt:v=>v+' wins',fn:el=>mount(el,'checkers')});registerGame({id:'buildbattle',name:'Build Battle 3D',icon:'🧱',desc:'Build freely or paint-tag a CPU rival',order:95,fmt:v=>v+' wins',fn:mountWebGL});if(document.body.dataset.view==='menu'&&typeof show==='function')show('menu');}
 return {mount, mountMatch(el, room) {
  if(room.engine==='webgl') return mountWebGL(el,'online',room.code);
- if(room.game==='rocket-arena') {
+ if(['rocket-arena','obstacle-royale'].includes(room.game)) {
   let active=true, stop;
-  el.innerHTML='<p role="status">Loading Rocket Arena…</p>';
   const game=GAMES.find(entry=>entry.id===room.game);
+  el.innerHTML='<p role="status">Loading match…</p>';
   Promise.resolve(game.load ? game.load() : game).then(implementation=>{
-   if(active)stop=implementation.fn(el,{rocketRoom:room});
+   if(active)stop=implementation.fn(el,room.game==='rocket-arena'?{rocketRoom:room}:{obstacleRoom:room});
   }).catch(()=>{
-   if(active)el.innerHTML='<p role="status">Rocket Arena could not load. Return to the room and try again.</p>';
+   if(active)el.innerHTML='<p role="status">The game could not load. Return to the room and try again.</p>';
   });
   return ()=>{active=false;stop?.();};
  }

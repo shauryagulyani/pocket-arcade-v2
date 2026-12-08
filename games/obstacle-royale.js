@@ -1,4 +1,8 @@
-function obstacleRoyale(root) {
+function obstacleRoyale(root,options) {
+  const online=options?.obstacleRoom, seat=online?.seat ?? 0;
+  let match=online?obstacleRoyaleCore.duel():null, connection=null, sendTime=0, pending=false, peerAt=0;
+  let jumpId='0', wasJump=false, sentInputs=0;
+  const inputSession=online?crypto.randomUUID():'';
   const rules=obstacleRoyaleCore;
   const saves=store.d.saves.obstacleRoyale ||= {best:{},colour:'#75e8d9',wins:0};
   const colours={'#75e8d9':'Mint','#ffc978':'Apricot','#baabff':'Lavender','#f8a5cd':'Berry'};
@@ -21,8 +25,8 @@ function obstacleRoyale(root) {
   const $=selector=>root.querySelector(selector);
   const canvas=$('canvas'), ctx=canvas.getContext('2d'), overlay=$('.royale-overlay');
   const time=value=>Math.floor(value/60)+':'+(value%60).toFixed(1).padStart(4,'0');
-  const say=message=>{$('[data-royale-status]').textContent=message;};
-  const human=()=>entrants.find(person=>!person.bot);
+  const say=message=>{const status=$('[data-royale-status]');if(status.textContent!==message)status.textContent=message;};
+  const human=()=>online?entrants[seat]:entrants.find(person=>!person.bot);
 
   function project(x,s,h=0) { return [450+x*55,390-(s-camera)*25-h*35]; }
   function path(points,fill) {
@@ -76,7 +80,7 @@ function obstacleRoyale(root) {
       ctx.beginPath();ctx.roundRect(x-12,y-30,24,30,10);ctx.fillStyle=person.colour;ctx.fill();
       ctx.fillStyle='#23364b';ctx.fillRect(x-6,y-20,12,4);
       ctx.fillStyle='#ffffffc0';ctx.fillRect(x-8,y-26,9,2);
-      text(person.bot?person.name+' · BOT':'YOU',x,y-38,person.bot?'#fff':'#e6ff98',person.bot?12:16);
+      text(person===human()?'YOU':person.bot?person.name+' · BOT':'FRIEND',x,y-38,person===human()?'#e6ff98':'#fff',person===human()?16:12);
     }
   }
 
@@ -87,16 +91,16 @@ function obstacleRoyale(root) {
       <label>Mode <select name="mode"><option value="practice">Solo practice</option><option value="cup">Three-round cup vs bots</option></select></label>
       <label>Course <select name="course">${rules.courses.map((item,index)=>`<option value="${index}" ${item===course?'selected':''}>${item.name}</option>`).join('')}</select></label>
       <label>Runner colour <select name="colour">${Object.entries(colours).map(([value,label])=>`<option value="${value}" ${saves.colour===value?'selected':''}>${label}</option>`).join('')}</select></label>
-      <button class="btn big">Start race</button></form>`;
+      <button class="btn big">Start race</button> <button class="btn" type="button" data-royale="online">Private online race</button></form>`;
     hud();
   }
 
   function hud() {
-    $('[data-royale-course]').textContent=course.name+(series?' · Round '+(series.round+1)+'/3':'');
-    $('[data-royale-clock]').textContent=time(clock);
+    $('[data-royale-course]').textContent=course.name+(online?' · Round '+(match.round+1)+'/3 · '+match.wins.join('–'):series?' · Round '+(series.round+1)+'/3':'');
+    $('[data-royale-clock]').textContent=time(Math.max(0,clock));
     const runner=human();
     $('[data-royale-progress]').textContent=runner && phase!=='menu' ? `${Math.max(0,Math.floor(runner.s))} / ${course.length} m` : '';
-    $('[data-royale=pause]').disabled=phase!=='race';
+    $('[data-royale=pause]').disabled=!!online || phase!=='race';
     $('[data-royale=menu]').disabled=phase==='menu';
     $('.royale-touch').hidden=phase!=='race' || !human() || human().finish!==null;
   }
@@ -130,6 +134,11 @@ function obstacleRoyale(root) {
   }
 
   function action(name) {
+    if(name==='online'){show('multiplayer',{suggested:'live:obstacle-royale'});return;}
+    if(online) {
+      if(name==='menu')show('multiplayer',online);
+      return;
+    }
     if(name==='menu'){setup();say('');}
     if(name==='next' && phase==='result' && series?.advance.length>1){
       series.round++;course=rules.courses[(series.first+series.round)%3];launch(series.advance);
@@ -158,12 +167,74 @@ function obstacleRoyale(root) {
     return {drive:brake?0:drive,side:left||right?Number(right)-Number(left):arcadeControllerNav.axis(pad,0),
       jump:jumpQueued || use('jump','Space') || button(0)>.55};
   }
+  async function exchange(input,now) {
+    if(pending || connection?.closed || now-sendTime<280)return;
+    pending=true;sendTime=now;
+    const packet={game:'obstacle-royale',version:1,state:match,done:match.done};
+    try {
+      const response=await arcadeOnline.rankRpc('arcade_live',{
+        action:connection?'sync':'get',room_code:online.code,
+        ...(connection?{payload:seat===0?packet:{drive:input.drive,side:input.side,jump_id:jumpId}}:{})
+      },events.signal);
+      if(abort.signal.aborted)return;
+      if(!connection || seat===1){
+        const incoming=rules.readDuel(response.snapshot);
+        if(incoming)match=incoming;
+      }
+      connection=response;
+      peerAt=performance.now()-(Number(seat===0?response.guestAge:response.hostAge)||0)*1000;
+    } catch(error) {
+      if(!abort.signal.aborted && !/sync too fast/i.test(error.message))say(error.message);
+    } finally {pending=false;}
+  }
+  let onlineView='';
+  function onlineTick(input,now,delta) {
+    if(input.jump && !wasJump)jumpId=inputSession+'-'+(++sentInputs);
+    wasJump=input.jump;
+    if(seat===1)jumpQueued=false;
+    exchange(input,now);
+    const ready=connection?.joined && !connection.closed && now-peerAt<4000;
+    if(ready && seat===0 && !match.done){
+      lag+=delta;
+      const remote=rules.remoteInput(connection.input);
+      if(lag>=fixed)jumpQueued=false;
+      while(lag>=fixed){
+        rules.duelStep(match,input,remote,fixed);
+        lag-=fixed;
+      }
+    } else lag=0;
+    entrants=match.runners;
+    course=rules.courses[match.round];
+    clock=match.clock;
+    const locally=entrants[seat];
+    camera+=(locally.s-camera)*Math.min(1,delta*18);
+    phase=ready && !match.done && match.clock>=0 && !match.breakTime?'race':'waiting';
+    const next=connection?.closed?'closed':match.done?'done':!ready?'waiting':
+      match.breakTime>0?'round':match.clock<0?'start-'+Math.ceil(-match.clock):'race';
+    if(next!==onlineView){
+      onlineView=next;
+      overlay.hidden=next==='race';
+      if(next!=='race') {
+        const count=next.startsWith('start-')?next.split('-')[1]:'';
+        const winner=match.wins[seat]>match.wins[1-seat]?'You won the series':match.wins[seat]===match.wins[1-seat]?'Series tied':'Friend won the series';
+        const label=count || ({waiting:'Waiting for your friend',closed:'Room closed',round:'Round complete',done:winner})[next];
+        overlay.innerHTML=`<section class="royale-card"><h3>${label}</h3>
+          ${next==='round'||next==='done'?`<p>${match.wins[seat]} wins for you · ${match.wins[1-seat]} for your friend</p>`:''}
+          ${next==='closed'||next==='done'?'<button class="btn" data-royale="menu">Room lobby</button>':''}</section>`;
+      }
+      if(next==='race')canvas.focus({preventScroll:true});
+      say(next==='race'?'Private race against your friend.':'');
+    }
+    hud();paint();
+  }
+
   const fixed=1/90;
   function tick(now){
     frame=0;
     if(document.hidden)return;
     const delta=last?Math.min(.1,(now-last)/1000):0;last=now;
     const input=padInput();
+    if(online){onlineTick(input,now,delta);frame=requestAnimationFrame(tick);return;}
     if(phase==='race'){
       lag+=delta;
       if(lag>=fixed)jumpQueued=false;
@@ -217,7 +288,13 @@ function obstacleRoyale(root) {
     else if(!frame){last=0;frame=requestAnimationFrame(tick);}
   },events);
   window.addEventListener('blur',()=>{keys.clear();held.clear();jumpQueued=false;},events);
-  setup();frame=requestAnimationFrame(tick);
+  if(online){
+    phase='waiting';entrants=match.runners;
+    $('[data-royale=pause]').hidden=true;
+    $('[data-royale=menu]').textContent='Room lobby';
+    say('Connecting to your friend…');
+  }else setup();
+  frame=requestAnimationFrame(tick);
   return ()=>{abort.abort();cancelAnimationFrame(frame);};
 }
 registerGame({id:'obstacle-royale',name:'Obstacle Royale',icon:'🏝️',desc:'Obstacle courses · solo and bot cups',order:6.2,
