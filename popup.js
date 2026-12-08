@@ -162,6 +162,7 @@ function show(view, room) {
     cleanup = arcadeReports.render(app, owner, room);
     if (owner) {
       arcadeOwnerPlayers.mount(app);
+      arcadeOwnerAudit.mount(app);
       arcadeAnnouncements.ownerPanel(app);
       arcadeLegacyWallet.ownerPanel(app);
       arcadeClubs.reportPanel(app);

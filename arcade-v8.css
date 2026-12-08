@@ -343,3 +343,7 @@ body.season-banner-active .arcade-progress-banner {background:linear-gradient(12
 .game-binding-row {display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 0}
 .game-binding-row strong {flex:0 0 132px}
 .game-binding-row button {min-width:126px}
+
+.admin-audit-list {list-style:none;padding:0}
+.admin-audit-list li {display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.admin-audit-list p {margin:0;white-space:pre-wrap}
