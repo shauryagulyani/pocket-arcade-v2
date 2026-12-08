@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Added verified Mini Golf to weekly quests, including a two-day golf challenge.
+
 - Added Mini Golf Online mastery XP and lifetime statistics from verified rounds.
 
 - Added server-verified shot records and stroke counts to new Mini Golf Online rounds.

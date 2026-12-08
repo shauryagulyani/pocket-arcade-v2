@@ -37,8 +37,9 @@ const arcadeSeason = (() => {
   const {escape,rankRpc:rpc} = arcadeOnline;
   const questNames = {
     'first-match':'Complete an online match',
-    'two-modes':'Finish a match in both Hoops Shootout and Moto Rush',
-    'two-rivals':'Complete matches against two different players'
+    'two-modes':'Finish a verified match in two different games',
+    'two-rivals':'Face two different players in Hoops Shootout or Moto Rush',
+    'golf-days':'Finish verified Mini Golf rounds on two days'
   };
 
   function render(root) {
@@ -59,7 +60,7 @@ const arcadeSeason = (() => {
       if (!weekly) return busy ? '<p>Loading weekly quests…</p>' :
         '<button class="btn" data-season="quests-refresh">Refresh quests</button>';
       return `<section class="season-quests">
-        <p>Completed online Hoops Shootout and Moto Rush matches count. Quests earn account XP. You can still claim last week’s rewards.</p>
+        <p>Verified Hoops Shootout, Moto Rush and Mini Golf results earn account XP through quests. Days use UTC. You can still claim last week’s rewards.</p>
         <label>Quest week <select data-season-week ${busy?'disabled':''}>
           <option value="${escape(weekly.current)}" ${weekly.week===weekly.current?'selected':''}>This week</option>
           <option value="${escape(weekly.previous)}" ${weekly.week===weekly.previous?'selected':''}>Last week</option>
