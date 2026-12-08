@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Expanded private Block World co-op to four players, with access managed per friend.
+
 - Added an owner analytics dashboard for recent account, verified match and shop activity.
 
 - Added an event manager for drafts, scheduled game events and archives.

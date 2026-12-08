@@ -74,6 +74,30 @@ function blockWorld(root) {
       :'<p>No worlds saved yet.</p>';
   }
 
+  function friendPicker(friends) {
+    return `<label>Friend <select name="friend" required><option value="">Choose a friend</option>${friends.map(friend =>
+      `<option value="${escape(friend.ref)}">${escape(friend.name)}</option>`).join('')}</select></label>`;
+  }
+
+  function onlineWorld(entry) {
+    const editors=entry.editors || [];
+    const available=multiverse.friends.filter(friend=>!editors.some(editor=>editor.ref===friend.ref));
+    const label=entry.mine ? editors.length ? `Invited friends: ${editors.length}/3`
+      : entry.shared ? 'Shared with a friend' : 'Private online world' : 'Shared by '+escape(entry.owner);
+    return `<li>
+      <strong>${escape(entry.name)}</strong><small>${label}</small>
+      <button class="btn" data-world-action="open-cloud" data-id="${escape(entry.id)}">Open online world</button>
+      ${entry.mine && Array.isArray(entry.editors) && editors.length<3 && available.length ?
+        `<form data-block-invite data-world="${escape(entry.id)}">${friendPicker(available)}
+          <button class="btn">Invite editor</button></form>` : ''}
+      ${editors.length ? `<ul aria-label="Invited editors">${editors.map(editor=>`<li>${escape(editor.name)}
+        <button class="btn" data-world-action="unshare" data-id="${escape(entry.id)}" data-friend="${escape(editor.ref)}"
+          aria-label="Remove ${escape(editor.name)}">Remove</button></li>`).join('')}</ul>` : ''}
+      ${entry.mine && entry.shared && !Array.isArray(entry.editors) ?
+        `<button class="btn" data-world-action="unshare" data-id="${escape(entry.id)}">Stop sharing</button>` : ''}
+    </li>`;
+  }
+
   function drawCloud() {
     if(!onlineList.open)return;
     if(!arcadeOnline.hasSession()){
@@ -82,15 +106,11 @@ function blockWorld(root) {
     }
     cloudContent.innerHTML=`<button class="btn" data-world-action="refresh-cloud">Refresh worlds</button>
       ${sharingDraft && multiverse?.friends.length?`<form data-block-share>
-        <p>Share an online copy of <strong>${escape(sharingDraft.data.name)}</strong> for both players to edit.</p>
-        <label>Friend <select name="friend" required><option value="">Choose a friend</option>${multiverse.friends.map(friend=>
-          `<option value="${escape(friend.ref)}">${escape(friend.name)}</option>`).join('')}</select></label>
-        <button class="btn">Create shared world</button></form>`:
+        <p>Invite a friend to edit an online copy of <strong>${escape(sharingDraft.data.name)}</strong>.</p>
+        ${friendPicker(multiverse.friends)}
+        <button class="btn">Share online world</button></form>`:
         sharingDraft && multiverse?'<p>Add a friend before sharing a world.</p>':''}
-      ${multiverse?.worlds.length?`<ul class="online-golf-scores">${multiverse.worlds.map(entry=>`<li>
-        <strong>${escape(entry.name)}</strong><small>${entry.mine?(entry.shared?'Shared with a friend':'Private online world'):'Shared by '+escape(entry.owner)}</small>
-        <button class="btn" data-world-action="open-cloud" data-id="${escape(entry.id)}">Open online world</button>
-        ${entry.mine && entry.shared?`<button class="btn" data-world-action="unshare" data-id="${escape(entry.id)}">Stop sharing</button>`:''}</li>`).join('')}</ul>`:
+      ${multiverse?.worlds.length?`<ul class="online-golf-scores">${multiverse.worlds.map(onlineWorld).join('')}</ul>`:
         multiverse?'<p>No online worlds yet.</p>':''}`;
   }
 
@@ -107,9 +127,18 @@ function blockWorld(root) {
     if(onlineList.open && !multiverse && arcadeOnline.hasSession())cloudAction(fetchCloud);
   },events);
   onlineList.addEventListener('submit',event=>{
-    if(!event.target.matches('[data-block-share]'))return;
+    const form=event.target;
+    if(!form.matches('[data-block-share],[data-block-invite]'))return;
     event.preventDefault();
-    const draft=sharingDraft, friend=new FormData(event.target).get('friend');
+    const friend=new FormData(form).get('friend');
+    if(form.dataset.world){
+      cloudAction(async()=>{
+        await cloud('invite',{world_id:form.dataset.world,friend_ref:friend});
+        await fetchCloud();return 'Friend invited.';
+      });
+      return;
+    }
+    const draft=sharingDraft;
     cloudAction(async()=>{
       await cloud('share',{source_id:draft.id,friend_ref:friend,layout:rules.clean(draft.data)});
       sharingDraft=null;await fetchCloud();return 'Online world shared.';
@@ -429,7 +458,10 @@ function blockWorld(root) {
       if(!abort.signal.aborted)await open({id:reply.id,data:reply.map},{id:reply.id,revision:reply.revision});
     });
     if(action==='unshare' && confirm('Remove your friend’s access to this world?')){
-      cloudAction(async()=>{await cloud('unshare',{world_id:button.dataset.id});await fetchCloud();return 'Friend access removed.';});
+      cloudAction(async()=>{
+        await cloud('unshare',{world_id:button.dataset.id,...(button.dataset.friend?{friend_ref:button.dataset.friend}:{})});
+        await fetchCloud();return 'Friend access removed.';
+      });
     }
     if (!world) return;
     if (action==='library') closeWorld();

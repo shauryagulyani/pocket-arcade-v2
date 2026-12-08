@@ -30,7 +30,8 @@
 - [x] V8.1 Rocket Arena casual private 1v1, invitations, readiness, reconnect and shared live scores.
 - [x] V8.1 Block World private shared worlds with one friend, synchronized edits, conflict handling and revocable access.
 - [x] V8.1 Obstacle Royale private head-to-head races through all three courses, with live inputs, checkpoints and series scoring.
-- [ ] V8.1 multiplayer elimination cups, Speed Trials online rankings, Rocket Arena 2v2 and matchmaking, and Block World player presence and larger groups.
+- [x] V8.1 Block World co-op for the owner and three invited friends, with per-friend revocation.
+- [ ] V8.1 multiplayer elimination cups, Speed Trials online rankings, Rocket Arena 2v2 and matchmaking, and Block World player presence.
 - [ ] Mini Golf Online server-verified shots, matchmaking, custom courses, rematches and live spectators.
 - [x] Stage 13 initial Arcade Origins reward track.
 - [x] Stage 13 expansion to 50 free Arcade Origins levels, including account-synced banners, frames, titles, badges and themes.

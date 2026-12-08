@@ -34,7 +34,7 @@ registerLazyGame({
 
 registerLazyGame({
   id:'block-world',name:'Block World',icon:'🧊',desc:'3D creative sandbox · saved worlds',order:6.5,localOnly:true,fmt:String
-}, 'games/block-world.js?v=4', ['games/block-world-core.js?v=2']);
+}, 'games/block-world.js?v=5', ['games/block-world-core.js?v=2']);
 
 registerLazyGame({
   id:'mtb-downhill',name:'MTB Downhill',icon:'🚵',desc:'3D downhill riding · four trails',order:4.5,localOnly:true,
