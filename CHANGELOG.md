@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Added Rocket Arena private 1v1 matches with friend invitations, ready checks and live score synchronization.
+
 - Added Street Hoops private live 1v1, bot matches, free throws and a five-spot three-point contest with keyboard, touch and standard gamepad input.
 
 - Added an owner player directory with moderation and gift controls, reasoned account coin removal and per-player audit history.

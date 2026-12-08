@@ -1,24 +1,30 @@
-function rocketArena(root) {
-  const {field,create,step}=rocketArenaCore;
+function rocketArena(root,options) {
+  const online=options?.rocketRoom;
+  const seat=online?.seat ?? 0;
+  const rpc=(action,payload)=>arcadeOnline.rankRpc('arcade_live',{action,room_code:online.code,...(payload?{payload}:{})},controller.signal);
+  const {field,create,step,readSnapshot,controls,idle}=rocketArenaCore;
   const colors={mint:'#68f2bf',ice:'#7ebdff',orchid:'#dda4fe',sunset:'#ffb069'};
   const saved=store.d.saves.rocketArena ||= {color:'mint',decal:'stripe',boost:'mint',wins:0,best:0};
   const controller=new AbortController(), events={signal:controller.signal};
   const keys=new Set(), pointers=new Map();
   let state=create(), settings, screen='setup', frame=0, previous=0, lag=0, previousPhase='', previousPads=[];
-  let needsPaint=true;
+  let needsPaint=true, network=null, sending=false, opened=false, remote=idle, lastPeer=0, lastSync=0;
+  let from=null, arrived=0;
+  const statusText=message=>{ if($('[data-rocket-network]').textContent!==message)$('[data-rocket-network]').textContent=message; };
   const fixed=1/120, size=15, middleX=500, middleY=305;
   const formatClock = seconds => Math.floor(Math.ceil(seconds)/60)+':'+String(Math.ceil(seconds)%60).padStart(2,'0');
 
   root.innerHTML=`<section class="rocket-arena">
-    <div class="rocket-hud"><div class="rocket-team"><small>YOU</small><strong data-rocket-home>0</strong></div>
+    <div class="rocket-hud"><div class="rocket-team"><small data-rocket-side="0">YOU</small><strong data-rocket-home>0</strong></div>
       <div class="rocket-time"><small data-rocket-opponent>LOCAL MATCH</small><strong data-rocket-clock>2:00</strong></div>
-      <div class="rocket-team"><small>BOT</small><strong data-rocket-away>0</strong></div></div>
+      <div class="rocket-team"><small data-rocket-side="1">BOT</small><strong data-rocket-away>0</strong></div></div>
     <div class="rocket-board"><canvas width="1000" height="610" tabindex="0" aria-label="Top-down car football arena"></canvas>
       <div class="rocket-overlay" data-rocket-overlay></div></div>
     <div class="rocket-commands">
       <label>Boost <progress max="100" value="100" data-rocket-boost></progress></label>
-      <button class="btn" data-rocket-action="pause">Pause</button><button class="btn" data-rocket-action="setup">Match setup</button>
+      ${online?'<button class="btn" data-rocket-action="leave">Leave room</button>':'<button class="btn" data-rocket-action="pause">Pause</button><button class="btn" data-rocket-action="setup">Match setup</button>'}
     </div>
+    <p class="v5-status" role="status" data-rocket-network></p>
     <div class="rocket-touch" aria-label="Touch controls">
       <button class="btn" data-rocket-hold="left" aria-label="Turn left">←</button>
       <button class="btn" data-rocket-hold="right" aria-label="Turn right">→</button>
@@ -83,16 +89,25 @@ function rocketArena(root) {
     }
   }
 
-  function paint() {
+  function paint(now=performance.now()) {
+    let view=state;
+    if(online && seat===1 && from && state.phase==='play' && from.phase==='play') {
+      const blend=Math.min(1,(now-arrived)/250);
+      const animate=(old,next)=>({...next,
+        x:old.x+(next.x-old.x)*blend,y:old.y+(next.y-old.y)*blend,z:old.z+(next.z-old.z)*blend,
+        angle:old.angle===undefined?undefined:old.angle+Math.atan2(Math.sin(next.angle-old.angle),Math.cos(next.angle-old.angle))*blend
+      });
+      view={...state,ball:animate(from.ball,state.ball),cars:state.cars.map((car,i)=>animate(from.cars[i],car))};
+    }
     ctx.drawImage(stage,0,0);
-    const shadows=state.cars.map(car=>[x(car.x)+4,y(car.y)+4,19,11]);
-    shadows.push([x(state.ball.x)+4,y(state.ball.y)+6,11,7]);
+    const shadows=view.cars.map(car=>[x(car.x)+4,y(car.y)+4,19,11]);
+    shadows.push([x(view.ball.x)+4,y(view.ball.y)+6,11,7]);
     ctx.fillStyle='#06111b80';
     for (const [cx,cy,w,h] of shadows) {
       ctx.beginPath(); ctx.ellipse(cx,cy,w,h,0,0,Math.PI*2); ctx.fill();
     }
-    for (const [index,car] of state.cars.entries()) {
-      const primary=index===0?(colors[saved.color]||colors.mint):'#ffa66e';
+    for (const [index,car] of view.cars.entries()) {
+      const primary=index===seat?(colors[saved.color]||colors.mint):index===0?'#68f2bf':'#ffa66e';
       ctx.save();
       ctx.translate(x(car.x),y(car.y)-car.z*6);
       ctx.rotate(car.angle);
@@ -113,7 +128,7 @@ function rocketArena(root) {
       } else { ctx.fillStyle='#ffffff85';ctx.fillRect(-3,-1,19,2); }
       ctx.restore();
     }
-    const ball=state.ball, bx=x(ball.x), by=y(ball.y)-(ball.z-.65)*7.8, r=9+(ball.z-.65)*.85;
+    const ball=view.ball, bx=x(ball.x), by=y(ball.y)-(ball.z-.65)*7.8, r=9+(ball.z-.65)*.85;
     const glow=ctx.createRadialGradient(bx-3,by-4,1,bx,by,r);
     glow.addColorStop(0,'#fffce0');glow.addColorStop(.70,'#ffda7c');glow.addColorStop(1,'#b96e24');
     ctx.fillStyle=glow;ctx.beginPath();ctx.arc(bx,by,r,0,Math.PI*2);ctx.fill();
@@ -135,14 +150,16 @@ function rocketArena(root) {
         <label>Car colour <select name="color">${colorOptions(saved.color)}</select></label>
         <label>Boost colour <select name="boost">${colorOptions(saved.boost)}</select></label>
         <label>Decal <select name="decal"><option value="stripe">Stripe</option><option value="number" ${saved.decal==='number'?'selected':''}>Number 7</option></select></label>
-      </div></details><button class="btn big">Start match</button><p>Personal best: ${saved.best||0} goals · ${saved.wins||0} bot match wins</p></form>`;
+      </div></details><button class="btn big">Start match</button> <button type="button" class="btn" data-rocket-action="online">Private online 1v1</button><p>Personal best: ${saved.best||0} goals · ${saved.wins||0} bot match wins</p></form>`;
   }
 
   function drawOverlay() {
     const playing=screen==='match' && state.phase==='play';
     overlay.hidden=playing;
     $('.rocket-touch').classList.toggle('rocket-controls-visible',playing);
-    $('[data-rocket-action=pause]').disabled=screen!=='match' || state.phase==='final';
+    const pause=$('[data-rocket-action=pause]');
+    if (pause) pause.disabled=screen!=='match' || state.phase==='final';
+    if (screen==='connecting') { overlay.innerHTML='<p class="rocket-splash">Waiting for both players</p>';return; }
     if (screen==='setup') { drawSetup(); return; }
     if (screen==='paused') {
       overlay.innerHTML='<section class="rocket-card"><h3>Paused</h3><button class="btn" data-rocket-action="resume">Resume match</button> <button class="btn" data-rocket-action="restart">Restart match</button></section>';
@@ -152,8 +169,10 @@ function rocketArena(root) {
     } else if (state.phase==='kickoff') {
       overlay.innerHTML=`<p class="rocket-splash">${state.overtime?'OT · ':''}${Math.max(1,Math.ceil(state.delay))}</p>`;
     } else if (state.phase==='final') {
-      overlay.innerHTML=`<section class="rocket-card"><h3>${state.scores[0]>state.scores[1]?'You win!':'Bot wins'}</h3>
-        <p class="rocket-final-score">${state.scores.join(' – ')}</p><button class="btn big" data-rocket-action="restart">Play again</button></section>`;
+      const won=state.scores[seat]>state.scores[1-seat];
+      overlay.innerHTML=`<section class="rocket-card"><h3>${won?'You win!':online?'Opponent wins':'Bot wins'}</h3>
+        <p class="rocket-final-score">${state.scores.join(' – ')}</p>
+        ${online?'<button class="btn big" data-rocket-action="lobby">Return to lobby</button>':'<button class="btn big" data-rocket-action="restart">Play again</button>'}</section>`;
       overlay.querySelector('button').focus({preventScroll:true});
     }
   }
@@ -162,9 +181,9 @@ function rocketArena(root) {
     const training=state.opponent==='practice';
     $('[data-rocket-home]').textContent=state.scores[0];
     $('[data-rocket-away]').textContent=state.scores[1];
-    $('[data-rocket-opponent]').textContent=training?'TRAINING':state.opponent==='club'?'CLUB BOT':'ROOKIE BOT';
+    $('[data-rocket-opponent]').textContent=online?'PRIVATE 1V1':training?'TRAINING':state.opponent==='club'?'CLUB BOT':'ROOKIE BOT';
     $('[data-rocket-clock]').textContent=training?'FREE PLAY':state.overtime?'OVERTIME':formatClock(state.remaining);
-    $('[data-rocket-boost]').value=state.cars[0].boost;
+    $('[data-rocket-boost]').value=state.cars[seat]?.boost || 0;
   }
 
   function resetInput() { keys.clear(); pointers.clear(); }
@@ -176,7 +195,18 @@ function rocketArena(root) {
     drawOverlay(); hud();
     canvas.focus({preventScroll:true});
   }
-  function action(name) {
+  async function action(name) {
+    if(name==='online'){show('multiplayer',{suggested:'live:rocket-arena'});return;}
+    if(name==='lobby'){show('multiplayer',online);return;}
+    if(name==='leave'){
+      if(sending || !confirm('Close this live match?'))return;
+      sending=true;
+      try { await rpc('leave'); if(!controller.signal.aborted)show('multiplayer'); }
+      catch(error){if(!controller.signal.aborted)statusText(error.message);}
+      finally { sending=false; }
+      return;
+    }
+    if(online)return;
     if (name==='setup') { screen='setup'; resetInput(); drawOverlay(); needsPaint=true; }
     if (name==='pause' && screen==='match' && state.phase!=='final') {
       screen='paused'; resetInput(); drawOverlay();
@@ -206,25 +236,54 @@ function rocketArena(root) {
       boost:pressed('ShiftLeft','ShiftRight')||touch('boost')||button(2)>.55};
   }
 
+  async function exchange(player,now) {
+    if(sending || network?.closed || now-lastSync<250) return;
+    lastSync=now;sending=true;
+    const snapshot={game:'rocket-arena',version:1,state,done:state.phase==='final'};
+    try {
+      const reply=await (opened?rpc('sync',seat===0?snapshot:controls(player)):rpc('get'));
+      if(controller.signal.aborted)return;
+      const recovered=readSnapshot(reply.snapshot);
+      if(recovered && (!opened || seat===1 && JSON.stringify(reply.snapshot)!==JSON.stringify(network?.snapshot))) {
+        from=state;state=recovered;arrived=performance.now();
+      }
+      network=reply;opened=true;
+      lastPeer=performance.now()-(Number(seat===0?reply.guestAge:reply.hostAge) || 0)*1000;
+      if(seat===0)remote=controls(reply.input);
+      for(const index of [0,1]) $("[data-rocket-side='"+index+"']").textContent=(reply.players?.[index] || ('Player '+(index+1)))+
+        (index===seat?' (you)':'');
+      statusText(reply.closed?'Room closed. Return to the room browser.':'');
+    } catch(error) {
+      if(!controller.signal.aborted && !/sync too fast/i.test(error.message))statusText(error.message);
+    } finally {sending=false;}
+  }
+
   function loop(now) {
     const delta=previous?Math.min(.1,(now-previous)/1000):0;
     previous=now;
     const player=input();
-    if (screen==='match' && state.phase!=='final') {
-      lag+=delta;
-      while (lag>=fixed) { step(state,player,fixed); lag-=fixed; }
+    if(online) {
+      exchange(player,now);
+      const next=state.phase==='final'?'match':opened&&network?.joined&&!network.closed&&now-lastPeer<3600?'match':'connecting';
+      if(next!==screen){screen=next;previousPhase='';lag=0;drawOverlay();needsPaint=true;}
+    }
+    if(screen==='match') {
+      if(state.phase!=='final' && (!online || seat===0)) {
+        lag+=delta;
+        while(lag>=fixed){step(state,player,fixed,remote);lag-=fixed;}
+      }
       const phase=state.phase==='kickoff'?state.phase+Math.ceil(state.delay):state.phase;
-      if (phase!==previousPhase) {
-        if (state.phase==='goal') sfx.match();
-        if (state.phase==='final') {
+      if(phase!==previousPhase) {
+        if(state.phase==='goal')sfx.match();
+        if(state.phase==='final' && !online) {
           saved.best=Math.max(saved.best||0,state.scores[0]);
-          if (state.scores[0]>state.scores[1]) { saved.wins=(saved.wins||0)+1; sfx.win(); }
+          if(state.scores[0]>state.scores[1]){saved.wins=(saved.wins||0)+1;sfx.win();}
           store.save();
         }
-        previousPhase=phase; drawOverlay();
+        previousPhase=phase;drawOverlay();
       }
-      hud(); paint();
-    } else if (needsPaint) { paint(); needsPaint=false; }
+      hud();paint(now);
+    } else if(needsPaint){paint(now);needsPaint=false;}
     frame=requestAnimationFrame(loop);
   }
 
@@ -263,6 +322,9 @@ function rocketArena(root) {
     saved.color=fields.get('color');saved.decal=fields.get('decal');saved.boost=fields.get('boost');
     store.save();start();
   },events);
+  if(online){
+    state=create({opponent:'human'});screen='connecting';canvas.focus({preventScroll:true});
+  }
   scenery();drawOverlay();hud();paint();
   frame=requestAnimationFrame(loop);
   return ()=>{controller.abort();cancelAnimationFrame(frame);};

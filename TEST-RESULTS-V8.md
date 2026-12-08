@@ -131,3 +131,7 @@ The hosted staging SQL suite verified owner authorization, staff wallet protecti
 ## V8.1 Street Hoops
 
 Engine tests completed all ten free throws and fifteen three-point attempts, checked that retries do not count twice, and exercised movement and shot scoring in the existing live engine. In Chromium, two independent accounts joined a private match through a direct invitation and saw the same three-point score. The browser also verified free-throw scoring, three-point contest setup and the offline bot label.
+
+## V8.1 Rocket Arena 1v1
+
+Unit tests verified human opponent controls and rejected malformed snapshots. The SQL suite checked invite-only access, readiness, bounds on inputs and final result projection. Two Chromium profiles used the regular invitation flow and scored on opposite sides with keyboard and mobile touch. Both saw the same score. The mode uses the existing casual host simulation and awards no account or ranked rewards.

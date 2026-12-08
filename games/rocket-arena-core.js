@@ -130,7 +130,7 @@ const rocketArenaCore = (() => {
     };
   }
 
-  function step(state,input,dt) {
+  function step(state,input,dt,opponentInput=idle) {
     if (state.phase==='final') return;
     if (state.phase==='kickoff' || state.phase==='goal') {
       state.delay-=dt;
@@ -140,7 +140,7 @@ const rocketArenaCore = (() => {
       else kickoff(state);
       return;
     }
-    const bot=ai(state);
+    const bot=state.opponent==='human'?opponentInput:ai(state);
     state.elapsed+=dt;
     state.kickoffAge+=dt;
     actor(state.cars[0],input,dt);
@@ -165,5 +165,24 @@ const rocketArenaCore = (() => {
       }
     }
   }
-  return {field,radius,create,step,idle};
+  function controls(input) {
+    const axis=value=>Number.isFinite(value)?clamp(value,-1,1):0;
+    return {turn:axis(input?.turn),drive:axis(input?.drive),jump:input?.jump===true,boost:input?.boost===true};
+  }
+
+  function readSnapshot(payload) {
+    const state=payload?.state;
+    if(payload?.game!=='rocket-arena' || payload.version!==1 || state?.opponent!=='human' ||
+      !['kickoff','play','goal','final'].includes(state.phase) ||
+      state.seconds!==120 || state.limit!==3 || !Number.isFinite(state.remaining) ||
+      !Number.isFinite(state.elapsed) || !Number.isFinite(state.delay) || !Number.isFinite(state.kickoffAge) ||
+      !Array.isArray(state.scores) || state.scores.length!==2 || state.scores.some(s=>!Number.isInteger(s)||s<0||s>3) ||
+      !Array.isArray(state.cars) || state.cars.length!==2) return null;
+    const parameters=['x','y','z','vx','vy','vz'];
+    const valid=(object,keys)=>keys.every(key=>Number.isFinite(object?.[key]) && Math.abs(object[key])<=200);
+    if((!valid(state.ball,parameters) || !Number.isFinite(state.ball.rotation)) || state.cars.some(car=>!valid(car,[...parameters,'angle','boost'])))return null;
+    return state;
+  }
+
+  return {field,radius,create,step,idle,controls,readSnapshot};
 })();

@@ -9,7 +9,7 @@ const arcadeRooms = (() => {
     let active = true, room = suggested ? null : initialRoom, busy = false, refreshing = false, canPlay = false, interval, mutation = 0;
     const versions = {
       turn:arcadeMultiplayer.games,
-      live:{...ArcadeLiveEngine.names,build:'Build Battle (classic)'},
+      live:{...ArcadeLiveEngine.names,build:'Build Battle (classic)','rocket-arena':'Rocket Arena · 1v1'},
       webgl:{buildbattle:'Build Battle 3D'}
     };
     const gameName = entry => versions[entry.engine]?.[entry.game] || entry.game;
@@ -32,7 +32,7 @@ const arcadeRooms = (() => {
           <section class="v5-panel"><h3>Create a room</h3>
             <form data-room-form="create">
               <label>Game<select name="game">${options}</select></label>
-              <label>Room access<select name="visibility"><option value="friends">Friends only</option><option value="invite" ${suggested?'selected':''}>Invite only</option></select></label>
+              <label>Room access<select name="visibility" ${suggested==='live:rocket-arena'?'disabled':''}><option value="friends">Friends only</option><option value="invite" ${suggested?'selected':''}>Invite only</option></select></label>
               <fieldset data-shootout-options hidden>
                 <legend>Hoops Shootout rules</legend>
                 <label>Rounds <select name="rounds">${[1,2,3,4,5].map(n=>`<option ${n===5?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -224,6 +224,11 @@ const arcadeRooms = (() => {
       if (event.target.form?.dataset.roomForm === 'privacy') event.target.form.dataset.changed = 'true';
       if (controlIsGamePicker(event.target)) {
         browser.querySelector('[data-shootout-options]').hidden = event.target.value!=='turn:shootout';
+        const rocket=event.target.value==='live:rocket-arena';
+        const access=event.target.form.elements.visibility;
+        if(rocket)access.value='invite';
+        access.disabled=rocket;
+        access.dispatchEvent(new Event('change',{bubbles:true}));
       }
       if (event.target.name !== 'visibility') return;
       browser.querySelector('[data-access-help]').textContent = event.target.value === 'friends'
@@ -241,6 +246,9 @@ const arcadeRooms = (() => {
       if (action === 'create') {
         const [engine, game_id] = data.get('game').split(':');
         const visibility = data.get('visibility');
+        if (engine==='live' && game_id==='rocket-arena') {
+          return run(async()=>install(await rpc('arcade_v81_rocket_room')));
+        }
         const rounds = Number(data.get('rounds')), timing = data.get('timing');
         const custom = engine==='turn' && game_id==='shootout' && (rounds!==5 || timing!=='standard');
         return run(async () => install(custom

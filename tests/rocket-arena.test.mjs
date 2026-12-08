@@ -63,3 +63,24 @@ test('a tied clock starts overtime, which ends on the next goal',()=>{
   assert.equal(match.scores[0],1);
   assert.equal(match.phase,'final');
 });
+
+test('private human opponent responds only to the remote controls',()=>{
+  const match=rules.create({opponent:'human'});
+  advance(match,rules.idle,4);
+  assert.equal(match.cars[1].x,12);
+  for(let i=0;i<120;i++)rules.step(match,rules.idle,tick,drive);
+  assert.ok(match.cars[1].x<7);
+  assert.equal(match.cars[0].x,-12);
+  assert.equal(rules.controls({turn:10,drive:-10,jump:true,boost:'yes'}).turn,1);
+  assert.equal(rules.controls({turn:10,drive:-10,jump:true,boost:'yes'}).boost,false);
+});
+
+test('network snapshots require the correct protocol and two finite car poses',()=>{
+  const state=rules.create({opponent:'human'});
+  const packet={game:'rocket-arena',version:1,state};
+  assert.equal(rules.readSnapshot(packet),state);
+  assert.equal(rules.readSnapshot({...packet,version:2}),null);
+  assert.equal(rules.readSnapshot({...packet,state:{...state,cars:[]}}),null);
+  state.cars[1].x=Infinity;
+  assert.equal(rules.readSnapshot(packet),null);
+});
