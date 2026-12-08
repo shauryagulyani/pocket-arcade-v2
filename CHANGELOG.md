@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Added Speed Trials keyboard and controller remapping with Trigger and Shoulder racing presets.
+
 - Added verified Mini Golf to weekly quests, including a two-day golf challenge.
 
 - Added Mini Golf Online mastery XP and lifetime statistics from verified rounds.

@@ -6,6 +6,10 @@ function speedTrials(root) {
   const abort = new AbortController();
   const events = {signal:abort.signal};
   const keys = new Set(), held = new Map();
+  const controls = arcadeGameBindings.resolve('speed-trials');
+  const matchesKey = (action,code) => controls[action].codes.includes(code);
+  const cameraBumper = controls.camera.button===4 && !Object.values(controls).some(action=>action.button===5);
+  const controlHelp = Object.values(controls).map(action=>`${action.name} ${action.codes.map(arcadeGameBindings.keyLabel).join(' / ')} or ${arcadeGameBindings.buttonLabel(action.button)}`);
   let renderer, resize, graphics, track, race = create(), trackIndex = 0, phase = 'garage';
   const recordFor = track => {
     const record = save.tracks[track.id];
@@ -50,10 +54,8 @@ function speedTrials(root) {
     <details data-friend-ghosts hidden><summary>Friends’ ghosts</summary>
       <p data-ghost-status role="status"></p><div data-ghost-content></div></details>
     <details><summary>Driving controls</summary>
-      <p>Use W or ↑ to accelerate, S or ↓ to brake, and A/D or ←/→ to steer.
-        Press R to respawn and Esc to pause. Hold the touch controls on mobile.
-        On a standard gamepad, steer with the left stick, accelerate with the right trigger,
-        brake with the left trigger, pause with Start and respawn with Y or Triangle.</p>
+      <p>Use the left stick to steer on a gamepad, or hold the touch controls on mobile. Change keys and gamepad buttons in Settings.</p>
+      <ul>${controlHelp.map(text=>`<li>${text}</li>`).join('')}</ul>
     </details>
   </section>`;
   const query = selector => root.querySelector(selector);
@@ -308,27 +310,28 @@ function speedTrials(root) {
   function padInput() {
     const pad = Array.from(navigator.getGamepads?.() || []).find(item=>item?.mapping==='standard');
     const value = index => pad?.buttons[index]?.value || 0;
-    const edge = index => value(index)>.55 && !padButtons[index];
-    if (edge(9)) press(playback?'replay-toggle':phase==='paused'?'resume':'pause');
-    if (edge(3)) press('respawn');
-    if (edge(0) && ['garage','result','paused'].includes(phase)) press(phase==='paused'?'resume':'start');
-    if (edge(4) || edge(5)) press('camera');
-    if (phase==='garage' && track && (edge(14)||edge(15))) {
-      const next = (trackIndex+(edge(14)?-1:1)+tracks.length)%tracks.length;
+    const edge = action => value(controls[action].button)>.55 && !padButtons[controls[action].button];
+    if (edge('pause')) press(playback?'replay-toggle':phase==='paused'?'resume':'pause');
+    if (edge('respawn')) press('respawn');
+    if (edge('start') && ['garage','result','paused'].includes(phase)) press(phase==='paused'?'resume':'start');
+    if (edge('camera') || (cameraBumper && value(5)>.55 && !padButtons[5])) press('camera');
+    if (phase==='garage' && track && (edge('left')||edge('right'))) {
+      const next = (trackIndex+(edge('left')?-1:1)+tracks.length)%tracks.length;
       const select = query('[data-speed-track]');
       if (select) { select.value=next; select.dispatchEvent(new Event('change',{bubbles:true})); }
     }
     padButtons = Array.from(pad?.buttons || [],button=>button.value>.55);
-    return {x:arcadeControllerNav.axis(pad,0,.17),throttle:value(7),brake:value(6)};
+    const direction = Number(value(controls.right.button)>.55)-Number(value(controls.left.button)>.55);
+    return {x:direction || arcadeControllerNav.axis(pad,0,.17),throttle:value(controls.drive.button),brake:value(controls.brake.button)};
   }
 
   function drive(pad) {
     const hold = name => [...held.values()].includes(name);
-    const pressed = (...codes) => codes.some(code=>keys.has(code));
-    const left = pressed('KeyA','ArrowLeft') || hold('left');
-    const right = pressed('KeyD','ArrowRight') || hold('right');
-    const throttle = pressed('KeyW','ArrowUp') || hold('gas') ? 1 : pad.throttle;
-    const brake = pressed('KeyS','ArrowDown') || hold('brake') ? 1 : pad.brake;
+    const pressed = action => controls[action].codes.some(code=>keys.has(code));
+    const left = pressed('left') || hold('left');
+    const right = pressed('right') || hold('right');
+    const throttle = pressed('drive') || hold('gas') ? 1 : pad.throttle;
+    const brake = pressed('brake') || hold('brake') ? 1 : pad.brake;
     step(race,{steer:left||right?Number(right)-Number(left):pad.x,throttle,brake},track,dt);
     if (race.time-sampleTime>=.07 && frames.length<3000) {
       frames.push([Math.round(race.time*1000)/1000,Math.round(race.distance*100)/100,Math.round(race.offset*100)/100]);
@@ -387,16 +390,21 @@ function speedTrials(root) {
     nextFrame=requestAnimationFrame(tick);
   }
 
-  const driveKeys = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight']);
+  const driveKeys = new Set(['drive','brake','left','right'].flatMap(action=>controls[action].codes));
   document.addEventListener('keydown',event=>{
     if (!graphics || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.code==='Escape') { press(playback?'replay-exit':phase==='paused'?'resume':'pause'); return; }
-    if (event.target.closest('input,select,textarea')) return;
+    if (event.target.closest('input,select,textarea') && event.code!=='Escape') return;
+    if (matchesKey('pause',event.code) && !event.repeat) {
+      if (!['race','paused'].includes(phase) && !playback) return;
+      event.preventDefault();press(playback?'replay-exit':phase==='paused'?'resume':'pause');return;
+    }
     if (['race','countdown'].includes(phase) && driveKeys.has(event.code)) {
       event.preventDefault(); keys.add(event.code);
     }
-    if (event.code==='KeyR' && !event.repeat) press('respawn');
-    if ((event.code==='Space'||event.code==='Enter') && ['garage','result'].includes(phase) && !event.repeat && !event.target.closest('button,summary')) {
+    if (event.repeat) return;
+    if (matchesKey('respawn',event.code) && phase==='race') {event.preventDefault();press('respawn');}
+    if (matchesKey('camera',event.code)) {event.preventDefault();press('camera');}
+    if (matchesKey('start',event.code) && ['garage','result'].includes(phase) && !event.target.closest('button,summary')) {
       event.preventDefault(); press('start');
     }
   },events);

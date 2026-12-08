@@ -55,6 +55,7 @@
 - [x] Stage 15 Low, Medium, High, Ultra and Custom graphics for Speed Trials and Block World, a drawing-buffer budget and measured low-FPS suggestions.
 - [x] Stage 15 swap menu Select and Back, persist controller-operated sliders, tune stick deadzone in five games, and invert vertical look in Block World.
 - [x] V8.1 Per-action keyboard and gamepad button remapping for Rocket Arena and Obstacle Royale, with conflict checks and per-game reset.
+- [x] V8.1 Speed Trials per-action keyboard and gamepad remapping, plus Trigger and Shoulder racing presets.
 - [ ] Stage 15 remapping and presets across the remaining games, graphics coverage across more games, and performance tuning.
 - [x] Stage 16 local golf editor, map imports and exports, drafts and shot replays.
 - [x] Stage 16 private Mini Golf Workshop shares to accepted friends, playable snapshots and revocation.

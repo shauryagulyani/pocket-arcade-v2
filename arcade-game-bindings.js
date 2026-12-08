@@ -9,6 +9,15 @@ const arcadeGameBindings = (() => {
       drive:['Run',['KeyW','ArrowUp'],7],brake:['Brake',['KeyS','ArrowDown'],6],
       left:['Move left',['KeyA','ArrowLeft']],right:['Move right',['KeyD','ArrowRight']],
       jump:['Jump',['Space'],0],pause:['Pause',['Escape'],9]
+    }},
+    'speed-trials': {name:'Speed Trials',actions:{
+      drive:['Accelerate',['KeyW','ArrowUp'],7],brake:['Brake / reverse',['KeyS','ArrowDown'],6],
+      left:['Steer left',['KeyA','ArrowLeft'],14],right:['Steer right',['KeyD','ArrowRight'],15],
+      respawn:['Respawn',['KeyR'],3],pause:['Pause / resume',['Escape'],9],camera:['Change camera',['KeyC'],4],
+      start:['Start race',['Space','Enter'],0]
+    },presets:{
+      'Trigger racing':{drive:7,brake:6,left:14,right:15,respawn:3,pause:9,camera:4,start:0},
+      'Shoulder racing':{drive:5,brake:4,left:14,right:15,respawn:3,pause:9,camera:2,start:0}
     }}
   };
   const buttons=['A / Cross','B / Circle','X / Square','Y / Triangle','Left bumper','Right bumper',
@@ -33,13 +42,18 @@ const arcadeGameBindings = (() => {
     root.innerHTML=`<details><summary>Remap game controls</summary>
       <p>Analog steering and touch controls stay available. Build Battle has its own control settings.</p>
       <label>Game <select data-binding-game>${Object.entries(games).map(([id,game])=>`<option value="${id}">${game.name}</option>`).join('')}</select></label>
+      <div data-binding-presets></div>
       <div data-binding-actions></div><p data-binding-status role="status"></p>
       <button type="button" class="btn" data-binding-reset>Restore this game’s defaults</button></details>`;
     const rows=root.querySelector('[data-binding-actions]'), status=root.querySelector('[data-binding-status]');
     const details=root.querySelector('details');
+    const presets=root.querySelector('[data-binding-presets]');
     function say(message){status.textContent=message;}
     function draw() {
       const currentControls=resolve(current);
+      const available=games[current].presets;
+      presets.innerHTML=available ? `<label>Controller preset <select data-binding-preset>
+        <option value="">Choose a preset</option>${Object.keys(available).map(name=>`<option>${name}</option>`).join('')}</select></label>` : '';
       rows.innerHTML=Object.entries(currentControls).map(([id,action])=>`<div class="game-binding-row">
         <strong>${action.name}</strong><button class="btn" type="button" data-binding-key="${id}"
           aria-label="Change ${action.name} key" aria-pressed="${capture===id}">${capture===id?'Press a key':action.codes.map(label).join(' / ')}</button>
@@ -47,12 +61,12 @@ const arcadeGameBindings = (() => {
           ${buttons.map((name,i)=>`<option value="${i}" ${i===action.button?'selected':''}>${name}</option>`).join('')}</select></label>`:''}
       </div>`).join('');
     }
-    function save(id,key,value) {
+    function save(id,key,value,persist=true) {
       const saved=store.d.settings.gameBindings ||= {};
       const choices=saved[current] ||= {};
       const action=choices[id] ||= {};
       action[key]=value;
-      store.save();
+      if(persist)store.save();
     }
     root.addEventListener('click',event=>{
       const key=event.target.closest('[data-binding-key]')?.dataset.bindingKey;
@@ -69,6 +83,11 @@ const arcadeGameBindings = (() => {
     root.addEventListener('change',event=>{
       if(event.target.matches('[data-binding-game]')){
         current=event.target.value;capture=null;draw();say('');
+      }
+      if(event.target.matches('[data-binding-preset]') && event.target.value){
+        const preset=event.target.value;
+        for(const [id,button] of Object.entries(games[current].presets[preset]))save(id,'button',button,false);
+        store.save();draw();presets.querySelector('select').focus();say(preset+' controller preset applied.');
       }
       const id=event.target.dataset.bindingPad;
       if(!id)return;
@@ -91,5 +110,5 @@ const arcadeGameBindings = (() => {
     details.addEventListener('toggle',()=>{if(!details.open){capture=null;draw();}});
     draw();
   }
-  return {resolve,settings};
+  return {resolve,settings,keyLabel:label,buttonLabel:index=>buttons[index]};
 })();
