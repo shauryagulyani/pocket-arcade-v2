@@ -2,14 +2,14 @@ const arcadeHome = (() => {
   const genres = {
     Arcade: ['obstacle-royale', 'snake', 'dino', 'flappy', 'brickbreaker', 'cubejump', 'tetris'],
     Racing: ['speed-trials', 'mtb-downhill', 'moto', 'driftmasters', 'mtbrider', 'parkingmaster'],
-    Sports: ['rocket-arena', 'hoops', 'minigolf', 'golf-courses', 'pong'],
+    Sports: ['street-hoops','rocket-arena', 'hoops', 'minigolf', 'golf-courses', 'pong'],
     Puzzle: ['chess', 'checkers', 'g2048', 'memory', 'higherlower', 'maze', 'geoguess'],
     Building: ['block-world','buildbattle'],
-    Multiplayer: ['buildbattle', 'chess', 'checkers', 'hoops', 'pong', 'snake', 'minigolf', 'moto', 'dino', 'brickbreaker', 'cubejump'],
+    Multiplayer: ['street-hoops','buildbattle', 'chess', 'checkers', 'hoops', 'pong', 'snake', 'minigolf', 'moto', 'dino', 'brickbreaker', 'cubejump'],
     Adventure: ['pirate-practice', 'pirate', 'pirateCollection', 'raredive']
   };
   const artwork = new Set(['obstacle-royale', 'mtb-downhill', 'block-world', 'rocket-arena', 'speed-trials', 'buildbattle', 'moto', 'hoops', 'parkingmaster', 'minigolf', 'golf-courses', 'driftmasters', 'dino', 'brickbreaker']);
-  const releases = ['obstacle-royale', 'mtb-downhill', 'block-world', 'rocket-arena', 'speed-trials', 'golf-courses', 'buildbattle', 'parkingmaster', 'pirate-practice', 'checkers'];
+  const releases = ['street-hoops','obstacle-royale', 'mtb-downhill', 'block-world', 'rocket-arena', 'speed-trials', 'golf-courses', 'buildbattle', 'parkingmaster', 'pirate-practice', 'checkers'];
   const stories = {
     buildbattle: 'Design a practice arena, edit your structures and master the build. Jump into a private match when you’re ready.',
     parkingmaster: 'Take on 12 precision driving challenges and earn stars for clean parking.',

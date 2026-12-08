@@ -25,7 +25,8 @@
 - [x] Stage 12 MTB Downhill offline 3D riding, four trails, bike handling, style scoring, cosmetics and local ghosts. The original MTB Rider remains available.
 - [x] V8.1 Obstacle Royale solo practice and three-round bot cups across three courses, with checkpoints, moving platforms and a spectator view after elimination.
 - [x] V8.1 private Mini Golf Online for two to four friends, with one- and six-hole rounds, ready checks, turn enforcement and shared scorecards.
-- [ ] V8.1 Obstacle Royale multiplayer, Street Hoops, Speed Trials online rankings, Rocket Arena multiplayer and Block World co-op.
+- [x] V8.1 Street Hoops half-court 1v1 through private live rooms, bot play, free throws and a five-spot three-point contest.
+- [ ] V8.1 Obstacle Royale multiplayer, Speed Trials online rankings, Rocket Arena multiplayer and Block World co-op.
 - [ ] Mini Golf Online server-verified shots, matchmaking, custom courses, rematches and live spectators.
 - [x] Stage 13 initial Arcade Origins reward track.
 - [x] Stage 13 expansion to 50 free Arcade Origins levels, including account-synced banners, frames, titles, badges and themes.

@@ -127,3 +127,7 @@ The hosted SQL suite and isolated SQL bridge checked a four-seat cap, outsider d
 ## V8.1 owner player directory
 
 The hosted staging SQL suite verified owner authorization, staff wallet protection, unchanged administrator powers, safe retries and prevention of negative balances. In two Chromium profiles against the isolated SQL bridge, the owner searched by username prefix, gifted 100 coins, removed 25 with an audit reason and granted a Pirate Token. The recipient's account wallet showed 75 coins after reload.
+
+## V8.1 Street Hoops
+
+Engine tests completed all ten free throws and fifteen three-point attempts, checked that retries do not count twice, and exercised movement and shot scoring in the existing live engine. In Chromium, two independent accounts joined a private match through a direct invitation and saw the same three-point score. The browser also verified free-throw scoring, three-point contest setup and the offline bot label.

@@ -1,7 +1,7 @@
 /* Original lightweight arcade modes, no external assets or dependencies. */
 (()=>{
 const W=720,H=440, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y), C=['#53dbff','#ff9d55'];
-const names={hoops:'Hoops Pro · 1v1',pong:'Pong Live',drift:'Drift Duel',mtb:'MTB Race',golf:'Mini Golf Live',tetris:'Tetris Battle',checkers:'Checkers',build:'Build Battle'};
+const names={hoops:'Street Hoops · 1v1',pong:'Pong Live',drift:'Drift Duel',mtb:'MTB Race',golf:'Mini Golf Live',tetris:'Tetris Battle',checkers:'Checkers',build:'Build Battle'};
 const hints={hoops:'WASD move · Space hold/release shoot · J jump/block · E steal · Q crossover · F dunk · Shift sprint',pong:'W/S or ↑/↓ move paddle',drift:'W accelerate · A/D steer · S brake · Shift drift',mtb:'W pedal · A/D balance · Space jump · Shift trick',golf:'Click the course to aim and set power',tetris:'A/D move · W rotate · S soft drop · Space hard drop',checkers:'Click a piece then a highlighted destination. Captures required.',build:'WASD move · mouse aim · Space or click paint tag · 1 wall · 2 floor · 3 ramp · 4 paint / 5 bubble · Q pickaxe · E place'};
 const point=(x,y)=>({x,y,vx:0,vy:0,score:0});
 function board(){return Array.from({length:64},(_,i)=>((i%8+(i>>3))%2===0?0:i<24?-1:i>=40?1:0));}
@@ -33,11 +33,59 @@ if(s.ball?.kind==='shot'){let z=s.ball;z.t+=dt;let t=clamp(z.t/z.dur,0,1);z.x=z.
 else if(s.ball?.kind==='loose'){let z=s.ball;z.t+=dt;z.x=clamp(z.x+z.vx*dt,32,688);z.y=clamp(z.y+z.vy*dt,92,412);z.z+=z.vz*dt;z.vz-=380*dt;if(z.z<0){z.z=0;z.vz=Math.abs(z.vz)>55?-z.vz*.32:0;}z.vx*=Math.pow(.22,dt);z.vy*=Math.pow(.22,dt);if(z.t>.16){let eligible=s.p.map((p,i)=>({i,d:dist(p,z),ok:z.z<=p.z+34&&z.z>=p.z-12})).filter(o=>o.ok&&o.d<34).sort((a,b)=>a.d-b.d);if(eligible.length)hGain(s,eligible[0].i,z.by,'REBOUND');else if(z.t>5)hCheck(s,1-z.by,'LOOSE BALL · CHECK');}}
 else {s.clock-=dt;if(s.clock<=0)hCheck(s,1-s.owner,'SHOT CLOCK VIOLATION');}
 if(s.time>=300&&!s.done){win(s,s.p[0].score===s.p[1].score?-1:s.p[0].score>s.p[1].score?0:1);}}
+const drillSpots = {
+  free:[[360,192]],
+  three:[[120,111],[173,238],[360,325],[547,238],[600,111]]
+};
+function drillPlace(s) {
+  const spots=drillSpots[s.drill.mode], [x,y]=spots[s.drill.attempts%spots.length];
+  s.p[0]=hp(x,y);
+  s.p[1]=hp(x<360?660:60,395);
+  s.owner=0;s.ball=null;s.clock=LIMIT;s.cleared=true;s.delay=0;
+}
+function startDrill(s,mode) {
+  s.drill={mode,attempts:0,makes:0,limit:mode==='free'?10:15,settle:0};
+  drillPlace(s);
+  hNote(s,'RELEASE IN GREEN');
+}
+function drillStep(s,input,dt) {
+  if(s.done) return;
+  s.time+=dt;
+  s.noteTime=Math.max(0,s.noteTime-dt);
+  const d=s.drill;
+  if(d.settle>0) {
+    d.settle=Math.max(0,d.settle-dt);
+    if(d.settle===0) {
+      if(d.attempts===d.limit)win(s,0);
+      else drillPlace(s);
+    }
+    return;
+  }
+  const shot=s.ball;
+  if(shot) {
+    shot.t+=dt;
+    const t=Math.min(1,shot.t/shot.dur);
+    shot.x=shot.sx+(shot.ex-shot.sx)*t;
+    shot.y=shot.sy+(shot.ey-shot.sy)*t;
+    shot.z=shot.sz*(1-t)+23*t+Math.sin(Math.PI*t)*105;
+    if(t===1) {
+      d.attempts++;
+      if(shot.made){d.makes++;s.p[0].score=d.makes;}
+      hNote(s,shot.made?'BUCKET':'MISSED',shot.made?'#72f6a9':'#ffd478');
+      d.settle=.52;
+    }
+    return;
+  }
+  if(!input?.seq || input.seq===s.last[0])return;
+  s.last[0]=input.seq;
+  const release=input.acts?.find(a=>a.type==='hoops-shot' && Number.isFinite(a.held));
+  if(release)hLaunch(s,0,clamp(release.held,.05,1.5));
+}
 function hDraw(c,s,seat,localHeld=0){const w=720,h=440;const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);},circle=(x,y,r,fill,stroke,width=1)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}},line=(x,y,X,Y,col,width=1)=>{c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=col;c.lineWidth=width;c.stroke();},txt=(v,x,y,size=14,col='#e9f2fc',align='center')=>{c.fillStyle=col;c.font=`700 ${size}px system-ui`;c.textAlign=align;c.fillText(v,x,y);};
 box(0,0,w,h,'#0c111a');box(24,55,672,365,'#172535');for(let j=0;j<14;j++)box(25+j*48,56,24,363,'#ffffff04');c.strokeStyle='#657c91';c.lineWidth=1.5;c.strokeRect(24,55,672,365);c.strokeRect(285,55,150,137);circle(360,192,58,null,'#657c91');c.beginPath();c.arc(HR.x,HR.y,ARC,0,Math.PI);c.strokeStyle=s.cleared?'#7e92a7':'#ffcb6e';c.lineWidth=s.cleared?1.7:3;c.stroke();line(135,55,135,74,'#7e92a7',2);line(585,55,585,74,'#7e92a7',2);c.strokeRect(327,57,66,12);circle(HR.x,HR.y,13,null,'#ffb86d',3);for(let k=-2;k<=2;k++)line(360+k*4,79,360+k*2,88,'#b5c8d5',.8);txt('POCKET ARCADE',360,405,23,'#ffffff12');
-for(let i=0;i<2;i++){let p=s.p[i],col=C[i],x=p.x,y=p.y-p.z*.65,step=Math.sin(s.time*14)*Math.min(7,Math.hypot(p.vx,p.vy)*.045);circle(p.x,p.y+10,16,'#080b1166',s.owner===i?col:'#31445a',s.owner===i?2:1);if(i===seat)circle(p.x,p.y+10,22,null,'#e7f2ff88');c.save();c.translate(x,y);line(-7,7,-10+step,18,col,5);line(7,7,10-step,18,col,5);c.shadowColor=col;c.shadowBlur=8;box(-10,-12,20,25,'#202f40');c.strokeStyle=col;c.lineWidth=2;c.strokeRect(-10,-12,20,25);c.shadowBlur=0;let hands=p.z>10?-31:p.pose>0?-25:2;line(-10,-8,-19,hands,col,4);line(10,-8,19,hands,col,4);circle(0,-20,8,'#26384b',col,2);txt(i+1,0,6,13,col);c.restore();txt(i===seat?'YOU':'OPP',p.x,p.y+34,10,col);box(p.x-20,p.y+39,40,3,'#0d1420');box(p.x-20,p.y+39,40*p.stamina/100,3,p.stamina<25?'#ff7979':col);if(s.owner===i&&!s.ball){let bx=x+(p.faceX||1)*17,by=y+(p.faceY||0)*12+Math.sin(s.time*18)*5;circle(bx,by,6,'#f9b05b','#ffe0ac');line(bx-5,by,bx+5,by,'#995b2a',1);}}
+for(let i=0;i<(s.drill?1:2);i++){let p=s.p[i],col=C[i],x=p.x,y=p.y-p.z*.65,step=Math.sin(s.time*14)*Math.min(7,Math.hypot(p.vx,p.vy)*.045);circle(p.x,p.y+10,16,'#080b1166',s.owner===i?col:'#31445a',s.owner===i?2:1);if(i===seat)circle(p.x,p.y+10,22,null,'#e7f2ff88');c.save();c.translate(x,y);line(-7,7,-10+step,18,col,5);line(7,7,10-step,18,col,5);c.shadowColor=col;c.shadowBlur=8;box(-10,-12,20,25,'#202f40');c.strokeStyle=col;c.lineWidth=2;c.strokeRect(-10,-12,20,25);c.shadowBlur=0;let hands=p.z>10?-31:p.pose>0?-25:2;line(-10,-8,-19,hands,col,4);line(10,-8,19,hands,col,4);circle(0,-20,8,'#26384b',col,2);txt(i+1,0,6,13,col);c.restore();txt(i===seat?'YOU':'OPP',p.x,p.y+34,10,col);box(p.x-20,p.y+39,40,3,'#0d1420');box(p.x-20,p.y+39,40*p.stamina/100,3,p.stamina<25?'#ff7979':col);if(s.owner===i&&!s.ball){let bx=x+(p.faceX||1)*17,by=y+(p.faceY||0)*12+Math.sin(s.time*18)*5;circle(bx,by,6,'#f9b05b','#ffe0ac');line(bx-5,by,bx+5,by,'#995b2a',1);}}
 if(s.ball){let b=s.ball;circle(b.x,b.y+8,7,'#0006');circle(b.x,b.y-b.z*.65,7,b.green?'#76ffb1':'#ffbd6d','#fff0d5');line(b.x-5,b.y-b.z*.65,b.x+5,b.y-b.z*.65,'#92582b');}
-box(24,8,185,37,'#1c3045');box(511,8,185,37,'#33293a');txt('P1  '+s.p[0].score,115,33,23,C[0]);txt(s.p[1].score+'  P2',604,33,23,C[1]);txt('SHOT CLOCK '+Math.ceil(s.clock),360,28,18,s.clock<=3?'#ff8484':'#f0f5ff');txt('FIRST TO 11',360,44,10,'#93a6b9');if(!s.cleared&&s.owner>=0)txt('CLEAR THE THREE-POINT ARC',360,115,15,'#ffd478');if(s.noteTime>0)txt(s.note,360,377,17,s.noteColor);if(localHeld>0&&!s.done){let q=hQuality(s,seat),p=s.p[seat],x=clamp(p.x-55,30,580),y=clamp(p.y-p.z*.65-49,88,347);box(x,y,110,9,'#080f1c');box(x+(q.target-q.zone)/1.2*110,y,q.zone*2/1.2*110,9,'#62e6a0');box(x+clamp(localHeld/1.2,0,1)*110-2,y-3,4,15,'#fff');txt(q.contest>.3?'CONTESTED':'RELEASE IN GREEN',x+55,y-7,10,q.contest>.3?'#ff9b91':'#cde4f5');}if(s.done){box(0,0,720,440,'#0a111cde');txt(s.winner<0?'DRAW':s.winner===seat?'YOU WIN':'OPPONENT WINS',360,192,42,s.winner===seat?'#78f4b3':'#edf4ff');txt(`${s.p[0].score} – ${s.p[1].score}`,360,242,30);txt('Return to the lobby for a rematch',360,278,15);}}
+if(s.drill){const {mode,attempts,makes,limit}=s.drill;txt(mode==='free'?'FREE THROWS':'THREE-POINT CONTEST',360,22,17);txt(makes+' made · '+attempts+'/'+limit+' shots',360,44,14);}else{box(24,8,185,37,'#1c3045');box(511,8,185,37,'#33293a');txt('P1  '+s.p[0].score,115,33,23,C[0]);txt(s.p[1].score+'  P2',604,33,23,C[1]);txt('SHOT CLOCK '+Math.ceil(s.clock),360,28,18,s.clock<=3?'#ff8484':'#f0f5ff');txt('FIRST TO 11',360,44,10,'#93a6b9');}if(!s.cleared&&s.owner>=0)txt('CLEAR THE THREE-POINT ARC',360,115,15,'#ffd478');if(s.noteTime>0)txt(s.note,360,377,17,s.noteColor);if(localHeld>0&&!s.done){let q=hQuality(s,seat),p=s.p[seat],x=clamp(p.x-55,30,580),y=clamp(p.y-p.z*.65-49,88,347);box(x,y,110,9,'#080f1c');box(x+(q.target-q.zone)/1.2*110,y,q.zone*2/1.2*110,9,'#62e6a0');box(x+clamp(localHeld/1.2,0,1)*110-2,y-3,4,15,'#fff');txt(q.contest>.3?'CONTESTED':'RELEASE IN GREEN',x+55,y-7,10,q.contest>.3?'#ff9b91':'#cde4f5');}if(s.done&&s.drill){box(0,0,720,440,'#0a111cde');txt('DRILL COMPLETE',360,192,40,'#78f4b3');txt(s.drill.makes+' / '+s.drill.limit+' made',360,242,30);}else if(s.done){box(0,0,720,440,'#0a111cde');txt(s.winner<0?'DRAW':s.winner===seat?'YOU WIN':'OPPONENT WINS',360,192,42,s.winner===seat?'#78f4b3':'#edf4ff');txt(`${s.p[0].score} – ${s.p[1].score}`,360,242,30);txt('Return to the lobby for a rematch',360,278,15);}}
 function hBot(s,clock){let p=s.p[1],q=s.p[0],u={keys:'',acts:[]};let tx,ty;let act=(a)=>u.acts.push(a);if(s.ball?.kind==='loose'){tx=s.ball.x;ty=s.ball.y;if(s.ball.z>12&&dist(p,s.ball)<46&&p.jumpCd<=0)act({type:'key',key:'j'});}else if(s.owner===1){if(!s.cleared){tx=360;ty=340;}else{tx=360+(q.x<360?60:-60);ty=128;let d=hd(p);if(!s.ball&&s.delay<=0&&p.pose<=0&&p.stun<=0&&d<85&&p.stamina>=18)act({type:'key',key:'f'});else if(!s.ball&&s.delay<=0&&(s.clock<1.5||(d<255&&dist(p,q)>80&&clock%1.8<.05)))act({type:'hoops-shot',held:.72+Math.sin(clock*7)*.11});else if(dist(p,q)<47&&p.crossCd<=0)act({type:'key',key:'q'});}}else{let d=hd(q)||1;tx=q.x+(HR.x-q.x)/d*37;ty=q.y+(HR.y-q.y)/d*37;if(s.ball?.kind==='shot'&&s.ball.i===0&&dist(p,s.ball)<48&&p.jumpCd<=0)act({type:'key',key:'j'});else if(!s.ball&&dist(p,q)<46&&p.stealCd<=0&&clock%1.3<.05)act({type:'key',key:'e'});}u.keys=[tx>p.x+9?'d':tx<p.x-9?'a':'',ty>p.y+9?'s':ty<p.y-9?'w':''].filter(Boolean).join(',');return u;}
 
 function init(g){let s={g,time:0,done:false,winner:-1,p:[point(145,220),point(575,220)],last:[null,null],note:'',rng:1234567};if(g==='pong'){s.p[0].x=24;s.p[1].x=696;s.ball={x:360,y:220,vx:270,vy:130};}if(g==='hoops')return hInit(s);if(g==='drift'||g==='mtb'){s.p.forEach((p,i)=>Object.assign(p,{x:i?460:260,d:0,speed:0,air:0,combo:0}));}if(g==='golf'){s.p=[point(90,220),point(90,245)];s.turn=0;s.hole=0;s.holes=[[625,225],[620,80],[620,350]];s.strokes=[0,0];s.finished=[false,false];}if(g==='tetris')s.tet=[tet(),tet()];if(g==='checkers'){s.b=board();s.turn=0;s.sel=-1;s.forced=-1;s.quiet=0;}if(g==='build'){s.p.forEach(p=>{p.mat=60;p.kind=1;p.tool=4;p.cool=0;});s.tiles=[];s.orbs=[];s.nodes=[{x:360,y:80,n:5},{x:360,y:360,n:5},{x:90,y:80,n:5},{x:630,y:360,n:5}];}return s;}
@@ -48,7 +96,7 @@ function spawn(t){t.p=piece(++t.n);if(!fits(t,t.p))t.dead=true;}
 function lock(s,i){let t=s.tet[i];for(const [x,y] of t.p.shape)t.grid[t.p.y+y][t.p.x+x]=t.p.type+1;let n=t.grid.filter(r=>r.every(Boolean)).length;t.grid=t.grid.filter(r=>!r.every(Boolean));while(t.grid.length<18)t.grid.unshift(Array(10).fill(0));t.score+=n*n*100;if(n>1){let other=s.tet[1-i];for(let j=0;j<n-1;j++){if(other.grid[0].some(Boolean))other.dead=true;other.grid.shift();let row=Array(10).fill(8);row[Math.floor(rng(s)*10)]=0;other.grid.push(row);}if(!fits(other,other.p))other.dead=true;}spawn(t);}
 function down(s,i){let t=s.tet[i],p={...t.p,y:t.p.y+1};if(fits(t,p))t.p=p;else lock(s,i);}
 const keys=u=>typeof u?.keys==='string'?u.keys.split(','):[];
-function step(s,inputs,dt){if(s.g==='hoops')return hStep(s,inputs,dt);if(s.done)return;s.time+=dt;let g=s.g;for(let i=0;i<2;i++){let p=s.p[i],u=inputs[i]||{},k=keys(u),has=x=>k.includes(x),fresh=typeof u.seq==='string'&&u.seq!==s.last[i],acts=fresh&&Array.isArray(u.acts)?u.acts.slice(0,12).filter(a=>a&&typeof a==='object'):[],click=acts.find(a=>a.type==='click');if(fresh)s.last[i]=u.seq;
+function step(s,inputs,dt){if(s.g==='hoops')return s.drill?drillStep(s,inputs[0],dt):hStep(s,inputs,dt);if(s.done)return;s.time+=dt;let g=s.g;for(let i=0;i<2;i++){let p=s.p[i],u=inputs[i]||{},k=keys(u),has=x=>k.includes(x),fresh=typeof u.seq==='string'&&u.seq!==s.last[i],acts=fresh&&Array.isArray(u.acts)?u.acts.slice(0,12).filter(a=>a&&typeof a==='object'):[],click=acts.find(a=>a.type==='click');if(fresh)s.last[i]=u.seq;
  let dx=(has('d')||has('arrowright')?1:0)-(has('a')||has('arrowleft')?1:0),dy=(has('s')||has('arrowdown')?1:0)-(has('w')||has('arrowup')?1:0);
  if(g==='checkers'){for(const a of acts)if(a.type==='click'&&a.x>=140&&a.x<580&&a.y>=0&&a.y<440)checkClick(s,i,Math.floor(a.y/55)*8+Math.floor((a.x-140)/55));continue;}
  if(g==='pong'){p.y=clamp(p.y+dy*330*dt,42,H-42);continue;}
@@ -77,5 +125,5 @@ function draw(c,s,seat,localHeld=0){if(s.g==='hoops'&&s.version===4)return hDraw
  else if(g==='build'){for(let x=0;x<W;x+=40)line(x,0,x,H,'#ffffff0c');for(let y=0;y<H;y+=40)line(0,y,W,y,'#ffffff0c');for(let n of s.nodes){circle(n.x,n.y,24,n.n?'#327b65':'#2a3545');if(n.n){circle(n.x,n.y,15,'#67c397');text(n.n,n.x,n.y+4,12,'#163b2e');}}for(let o of s.tiles){let color=C[o.owner];rect(o.x-19,o.y-19,38,38,o.kind===1?color+'90':color+'30');c.strokeStyle=color;c.lineWidth=2;c.strokeRect(o.x-19,o.y-19,38,38);if(o.kind===3)for(let k=-12;k<=12;k+=8)line(o.x-16,o.y+k,o.x+16,o.y+k,color);if(o.kind===1)text('▮'.repeat(o.hp),o.x,o.y+4,10,'white');}s.orbs.forEach(o=>circle(o.x,o.y,o.bubble?10:5,C[o.owner]));s.p.forEach(player);text('MATERIAL '+s.p[seat].mat+'  ·  '+['','WALL','FLOOR','RAMP'][s.p[seat].kind]+' · '+(s.p[seat].tool===5?'BUBBLE BLASTER':'PAINT BLASTER'),360,25,14);text('Paint tags · first to 10',360,424,14);}
  if(s.done){rect(0,0,W,H,'#09121cdb');text(s.winner<0?'DRAW':`PLAYER ${s.winner+1} WINS`,360,205,34);text('Return to lobby to start another match',360,245,15);}}
 function score(s){if(s.g==='golf')return s.strokes;if(s.g==='tetris')return s.tet.map(t=>t.score);if(s.g==='checkers')return [s.b.filter(x=>x>0).length,s.b.filter(x=>x<0).length];if(s.g==='mtb')return s.p.map(p=>Math.round(p.d+p.score));if(s.g==='drift')return s.p.map(p=>Math.round(p.score+p.d*.15));return s.p.map(p=>Math.floor(p.score));}
-window.ArcadeLiveEngine={W,H,names,hints,init,step,draw,score,checkMoves,hBot};
+window.ArcadeLiveEngine={W,H,names,hints,init,step,draw,score,checkMoves,hBot,startDrill};
 })();

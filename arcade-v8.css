@@ -327,3 +327,10 @@ body.season-banner-active .arcade-progress-banner {background:linear-gradient(12
 :is(.arcade-online-golf,.arcade-owner-players) form label {display:grid;gap:4px}
 .online-golf-scores {display:grid;gap:8px;padding:0;list-style:none}
 .online-golf-scores li {display:flex;flex-wrap:wrap;gap:8px 15px;align-items:center;padding:9px;background:var(--panel2);border-radius:6px}
+
+.street-hoops {max-width:800px;margin:auto}
+.street-touch {display:none}
+@media (pointer:coarse) {
+  .street-touch {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+  .street-touch button {min-height:44px;touch-action:none;user-select:none}
+}

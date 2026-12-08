@@ -5,7 +5,8 @@ const arcadeRooms = (() => {
 
   function render(el, initialRoom = null) {
     let social = null, lastSocialRefresh = 0;
-    let active = true, room = initialRoom, busy = false, refreshing = false, canPlay = false, interval, mutation = 0;
+    const suggested = initialRoom?.suggested;
+    let active = true, room = suggested ? null : initialRoom, busy = false, refreshing = false, canPlay = false, interval, mutation = 0;
     const versions = {
       turn:arcadeMultiplayer.games,
       live:{...ArcadeLiveEngine.names,build:'Build Battle (classic)'},
@@ -14,7 +15,7 @@ const arcadeRooms = (() => {
     const gameName = entry => versions[entry.engine]?.[entry.game] || entry.game;
     const options = Object.entries({turn:'Turn-based and challenges',live:'Live Arena',webgl:'WebGL'}).map(([engine, label]) =>
       `<optgroup label="${label}">${Object.entries(versions[engine]).map(([id,name]) =>
-        `<option value="${engine}:${id}">${escape(name)}</option>`).join('')}</optgroup>`).join('');
+        `<option value="${engine}:${id}" ${suggested===engine+':'+id?'selected':''}>${escape(name)}</option>`).join('')}</optgroup>`).join('');
 
     el.innerHTML = `<section class="room-browser">
       <div class="v5-sectionhero"><h2>Friends &amp; rooms</h2><p>Connect with friends or set up a private match.</p><button class="btn" data-rooms="profile">Account &amp; gifts</button> <button class="btn" data-rooms="practice">Live Arena practice</button> <button class="btn" data-rooms="golf">Mini Golf Online</button></div>
@@ -31,7 +32,7 @@ const arcadeRooms = (() => {
           <section class="v5-panel"><h3>Create a room</h3>
             <form data-room-form="create">
               <label>Game<select name="game">${options}</select></label>
-              <label>Room access<select name="visibility"><option value="friends">Friends only</option><option value="invite">Invite only</option></select></label>
+              <label>Room access<select name="visibility"><option value="friends">Friends only</option><option value="invite" ${suggested?'selected':''}>Invite only</option></select></label>
               <fieldset data-shootout-options hidden>
                 <legend>Hoops Shootout rules</legend>
                 <label>Rounds <select name="rounds">${[1,2,3,4,5].map(n=>`<option ${n===5?'selected':''}>${n}</option>`).join('')}</select></label>
