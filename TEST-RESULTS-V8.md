@@ -147,3 +147,7 @@ Local SQL covered invited seats, readiness, bounds on control packets and result
 ## V8.1 live rematches
 
 The local database suite checked participant authorization, withdrawing a vote, fresh readiness, preserving the prior result and repeat requests. Two Chromium profiles voted and started a fresh private Street Hoops match from a finished lobby.
+
+## V8.1 game mastery
+
+The database suite verified one credited result per opponent per game per UTC day, the three-opponent daily limit, private stats and separation from existing XP systems. Two browser profiles completed a normal one-round Shootout and saw their independently recorded mastery XP and draw in Achievements.

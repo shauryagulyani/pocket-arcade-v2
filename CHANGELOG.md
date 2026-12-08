@@ -2,6 +2,8 @@
 
 ## V8.1 — Multiplayer & Creative Update
 
+- Added game mastery XP and private match statistics for verified Hoops Shootout and Moto Rush Challenge results.
+
 - Added mutual rematch requests for Street Hoops, Rocket Arena and Obstacle Royale.
 
 - Added Obstacle Royale private friend races with three-course series scoring.
