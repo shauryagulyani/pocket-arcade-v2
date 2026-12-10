@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = 'pocket-arcade-offline:' + scope + ':';
-const cacheName = prefix + '8.2.0-dev.2';
+const cacheName = prefix + '8.2.0-dev.3';
 const shell = new URL('index.html', scope).href;
 const files = [
   'arcade-auth.js',
@@ -112,7 +112,8 @@ const files = [
   'games/block-world-core.js',
   'games/block-world.js',
   'games/mtb-downhill.js',
-  'games/mtb-downhill-core.js',
+  'games/mtb-competition.js',
+  'supabase/functions/verify-mtb/simulator.js',
   'games/mtb-downhill-render.js',
   'assets/mtb-downhill.webp',
   'games/rocket-arena-core.js',
@@ -143,6 +144,7 @@ const coreFiles = files.filter(path=>{
   if (path.startsWith('games/')) return essentialGames.has(path);
   if (path.startsWith('assets/')) return essentialAssets.has(path);
   if (path.startsWith('build-webgl/')) return path==='build-webgl/practice.css';
+  if (path.startsWith('supabase/functions/')) return false;
   return !path.startsWith('challenge');
 });
 const cacheFiles = async paths => {

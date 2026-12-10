@@ -23,9 +23,9 @@ const arcadePerformance = (() => {
     return {canvas,antialias,powerPreference:preset==='low'?'low-power':'high-performance'};
   }
 
-  function sizeRenderer(renderer, width, height, scaleLimit=1.5) {
+  function sizeRenderer(renderer, width, height, scaleLimit=1.5, requestedScale=graphics().scale) {
     const pixels = width*height;
-    const ratio = Math.min((window.devicePixelRatio || 1),1.5)*Math.min(graphics().scale,scaleLimit);
+    const ratio = Math.min((window.devicePixelRatio || 1),1.5)*Math.min(requestedScale,scaleLimit);
     const budgetedRatio = Math.min(ratio,Math.sqrt(5000000/Math.max(1,pixels)));
     if (renderer.getPixelRatio()!==budgetedRatio) renderer.setPixelRatio(budgetedRatio);
     renderer.setSize(width,height,false);
