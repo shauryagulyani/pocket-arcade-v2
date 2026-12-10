@@ -35,7 +35,7 @@ const arcadeOnline = (() => {
   });
   function requestError(path,status,body){
     const code=body.error_code||body.code;
-    if(code==='PGRST202' && /^\/rest\/v1\/rpc\/arcade_v8[1]?_/.test(path))
+    if(code==='PGRST202' && /^\/rest\/v1\/rpc\/arcade_v8[12]?_/.test(path))
       return 'This feature needs the corresponding V8 Supabase migration.';
     if(code==='PGRST202' && path.startsWith('/rest/v1/rpc/arcade_v7_'))
       return 'This feature needs the Stage 9 Supabase migration.';
@@ -66,6 +66,7 @@ const arcadeOnline = (() => {
     if (!r.ok) {
       const error = Error(requestError(path,r.status,d||{}));
       error.code = d?.error_code || d?.code;
+      error.status = r.status;
       throw error;
     }
     return d;
@@ -166,12 +167,26 @@ const arcadeOnline = (() => {
       : rpc('arcade_admin_by_name', {player_name:player, command, reason, days});
   }
 
-  function giftPlayer(player, kind, amount, item) {
-    if (isPlayerCode(player)) {
-      if (kind === 'pirate_token') return moderatePlayer(player, 'give');
-      return rpc('arcade_send_gift', {recipient:player, gift_kind:kind, gift_amount:amount, gift_item:item});
+  async function giftPlayer(player, kind, amount, item) {
+    const pendingKey=storageKey+':gift:'+activeAccount;
+    const signature=JSON.stringify([player.trim().toLowerCase(),kind,amount,item]);
+    let saved;
+    try { saved=JSON.parse(sessionStorage.getItem(pendingKey)); }
+    catch (_) { saved=null; }
+    const id=saved?.signature===signature ? saved.id : crypto.randomUUID();
+    sessionStorage.setItem(pendingKey,JSON.stringify({signature,id}));
+    const clear=()=>{
+      if (JSON.parse(sessionStorage.getItem(pendingKey))?.id===id) sessionStorage.removeItem(pendingKey);
+    };
+    try {
+      const result=await rpc('arcade_v82_gift',{player,gift_request:id,gift_kind:kind,gift_amount:amount,gift_item:item});
+      if(!result?.id && typeof result?.pirate_token!=='boolean') throw Error('Gift response could not be verified. Retry the same gift.');
+      clear();
+      return result;
+    } catch(error) {
+      if(error.status>=400 && error.status<500) clear();
+      throw error;
     }
-    return rpc('arcade_gift_by_name', {player_name:player, gift_kind:kind, gift_amount:amount, gift_item:item});
   }
 
   function applyGifts(gifts) {

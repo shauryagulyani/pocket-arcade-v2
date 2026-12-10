@@ -31,6 +31,7 @@ begin
   insert into auth.users(id) values (host_id),(guest_id),(stranger_id);
   insert into public.arcade_profiles(id,admin,owner,pirate_token) values
     (host_id,true,true,true),(guest_id,false,false,false),(stranger_id,false,false,false);
+  insert into public.arcade_gifts(recipient_id,sender_id,kind,item) values(host_id,host_id,'item','champion');
   select p.code into host_code from public.arcade_profiles p where id=host_id;
   insert into public.arcade_ranks(player_id,game,period_start,score) values
     (host_id,'minigolf',week,8),(guest_id,'minigolf',week,7),
