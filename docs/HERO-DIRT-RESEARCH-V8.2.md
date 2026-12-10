@@ -2,6 +2,8 @@
 
 The Gamelarp page supplied in the brief was inaccessible from this environment. The direct HTTPS request was denied by the environment’s network policy. A public GitHub repository search for Hero Dirt and Gamelarp returned no results. I could not verify developer documentation, gameplay footage, or a playable build. The mechanics below describe Pocket Arcade’s implementation and the questions that a future reference study should answer. [Hero Dirt reference supplied in the brief](https://gamelarp.com/games/hero-dirt/)
 
+The continuation also checked YouTube, Vimeo, itch.io, the Steam storefront, Reddit, DuckDuckGo, Bing and Google. The environment denied those requests. GitHub repository, issue, commit and exact-URL code searches produced no attributable Hero Dirt material. The similarly named public GitHub result was a Connecticut trail-conditions project. No developer posts, footage or screenshots could be verified from these sources. The updated simulator, model, terrain and sound remain independent work. [Riding and competition continuation](V8.2-RIDING-AND-COMPETITION.md)
+
 | Research topic | Independent implementation in Pocket Arcade | Observation still needed |
 | --- | --- | --- |
 | Handling and physics | Advance a lightweight downhill simulation at 120 Hz. Apply the grade to forward acceleration, ease the steering response, and vary braking and lateral grip by surface. Launches and hops separate the bike from the surface. | How readily the reference bike changes line, how it handles low and high speeds, and whether brakes act independently. |
