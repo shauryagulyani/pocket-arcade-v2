@@ -11,7 +11,7 @@ export function createCamera() {
   const side = new THREE.Vector3();
   const forward = new THREE.Vector3();
   const damp = THREE.MathUtils.damp;
-  let height, stance = 0, sprint = 0, distance;
+  let height, stance = 0, sprint = 0, distance, shoulderSide = 1;
 
   function update(player, look, dt, physics, prefs = {}) {
     const { steadyCamera = false, cameraFov = 58, cameraDistance = 5.17, cameraSmoothing = true } = prefs;
@@ -25,12 +25,22 @@ export function createCamera() {
     side.set(Math.cos(look.yaw), 0, Math.sin(look.yaw));
     const length = cameraDistance + .94 * sprint - .55 * stance;
     const shoulder = 1.13 - .21 * stance;
-    offset.copy(forward).multiplyScalar(-length * Math.cos(look.pitch)).addScaledVector(side, shoulder);
-    offset.y = length * Math.sin(look.pitch);
-    const reach = offset.length();
-    offset.divideScalar(reach);
-
-    const clearance = physics.cameraClearance(focus, offset, reach);
+    const aim = leaning => {
+      offset.copy(forward).multiplyScalar(-length * Math.cos(look.pitch)).addScaledVector(side, shoulder*leaning);
+      offset.y = length * Math.sin(look.pitch);
+      const reach=offset.length();
+      offset.divideScalar(reach);
+      return reach;
+    };
+    const preferredReach=aim(1);
+    const preferred=physics.cameraClearance(focus,offset,preferredReach);
+    const other=preferred<preferredReach*.83 ? physics.cameraClearance(focus,offset,aim(-1)) : null;
+    const desired=other!==null && other>preferred+.6?-1:1;
+    shoulderSide=cameraSmoothing?damp(shoulderSide,desired,10,dt):desired;
+    if(Math.abs(shoulderSide-desired)<.001) shoulderSide=desired;
+    const reach=aim(shoulderSide);
+    const clearance=shoulderSide===1 ? preferred : shoulderSide===-1 && other!==null
+      ? other : physics.cameraClearance(focus,offset,reach);
     distance = !cameraSmoothing || distance === undefined ? clearance : Math.min(clearance, damp(distance, reach, 8, dt));
     camera.position.copy(focus).addScaledVector(offset, distance);
     viewTarget.copy(camera.position).addScaledVector(forward, 8);
@@ -47,6 +57,7 @@ export function createCamera() {
   function reset() {
     height = distance = undefined;
     sprint = stance = 0;
+    shoulderSide = 1;
   }
 
   return { camera, update, reset };

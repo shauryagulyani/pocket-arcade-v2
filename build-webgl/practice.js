@@ -1,5 +1,5 @@
-import { createArena } from './arena.js?v=8.3';
-import { DEFAULT_PITCH, limitPitch } from './camera.js?v=8.3';
+import { createArena } from './arena.js?v=8.4';
+import { DEFAULT_PITCH, limitPitch } from './camera.js?v=8.4';
 import { createPhysics } from './physics.js?v=8.3';
 import { createBuilding, MATERIALS, PIECES, pieceSlot, placementTarget } from './building.js?v=8.3';
 import { createBuildAudio } from './build-audio.js';

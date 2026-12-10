@@ -14,8 +14,10 @@
   {"id":"chess","name":"Chess","icon":"♟️","desc":"CPU or 2 players","label":"Wins","order":20, fmt: v=>String(v)},
   {"id":"pirate-practice","name":"Pirate Token Practice","icon":"🏴‍☠️","desc":"Treasure chest simulator","label":"Collected","title":"Pirate Token Practice","order":18, fmt: v=>`${v}/22 treasures`},
   {"id":"maze","name":"Maze Escape","icon":"🌀","desc":"Procedural maze · timed","order":29, fmt: v=>v+' sec'},
-  {"id":"parkingmaster","name":"Parking Master","icon":"🅿️","desc":"12 parking challenges","order":24, fmt: v=>v+' stars'}
 ].forEach(game => registerLazyGame(game, `games/${game.id}.js?v=${['mtbrider','pirate-practice','driftmasters'].includes(game.id)?'8.2':'7.0'}`));
+
+registerLazyGame({id:'parkingmaster',name:'Parking Master',icon:'🅿️',desc:'12 parking challenges',order:24,fmt:value=>value+' stars'},
+  'games/parkingmaster.js?v=8.2-handling',['games/parking-physics.js?v=1']);
 
 registerLazyGame({
   id:'golf-courses', name:'Mini Golf Courses', icon:'⛳', desc:'18 holes · 3 courses', order:3, localOnly:true,
@@ -30,7 +32,7 @@ registerLazyGame({
 registerLazyGame({
   id:'rocket-arena',name:'Rocket Arena',icon:'⚽',desc:'Car football · training and bot matches',order:3.5,
   localOnly:true,fmt:value=>value+' goals'
-}, 'games/rocket-arena.js?v=4', ['games/rocket-arena-core.js?v=2']);
+}, 'games/rocket-arena.js?v=4', ['games/rocket-arena-core.js?v=3']);
 
 registerLazyGame({
   id:'block-world',name:'Block World',icon:'🧊',desc:'3D creative sandbox · saved worlds',order:6.5,localOnly:true,fmt:String

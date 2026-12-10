@@ -51,6 +51,20 @@ test('shots outside the mouth or above the bar rebound',()=>{
   }
 });
 
+test('side contact takes the car orientation into account and an over-bar edge rebounds',()=>{
+  const match=rules.create({opponent:'practice'});
+  match.phase='play';
+  Object.assign(match.cars[0],{x:0,y:0,angle:Math.PI/2});
+  Object.assign(match.ball,{x:1.61,y:0,vx:-5});
+  rules.step(match,rules.idle,tick);
+  assert.ok(match.ball.vx<0);
+  Object.assign(match.cars[0],{x:-12,y:0});
+  Object.assign(match.ball,{x:26.22,y:0,z:rules.field.goalHeight-rules.radius+.12,vx:16,vy:0,vz:0});
+  rules.step(match,rules.idle,tick);
+  assert.ok(match.ball.vx<0);
+  assert.equal(match.scores[0],0);
+});
+
 test('a tied clock starts overtime, which ends on the next goal',()=>{
   const match=rules.create({opponent:'rookie',seconds:60,limit:3});
   match.phase='play';match.remaining=.02;

@@ -16,7 +16,17 @@ function hNote(s,n,c='#e7eefc'){s.note=n;s.noteColor=c;s.noteTime=1.5;}
 function hCheck(s,i,n='CHECK BALL'){s.owner=i;s.ball=null;s.clock=LIMIT;s.cleared=true;s.delay=.65;s.p.forEach((p,j)=>{Object.assign(p,{x:360+(j===i?0:0),y:j===i?343:290,vx:0,vy:0,z:0,vz:0,cross:0,stun:0,pose:0});p.stamina=Math.min(100,p.stamina+18);});hNote(s,n);}
 function hInit(s){s.version=4;s.p=[hp(360,343),hp(360,290)];s.owner=0;s.ball=null;s.clock=LIMIT;s.cleared=true;s.delay=.65;s.noteTime=1.5;s.note='CHECK BALL';s.noteColor='#e7eefc';return s;}
 function hJump(p){if(p.z<.1&&p.jumpCd<=0&&p.stamina>=8){p.vz=220;p.jumpCd=.7;p.stamina-=8;return true;}return false;}
-function hQuality(s,i){let p=s.p[i],q=s.p[1-i],d=hd(p),contest=clamp((82-dist(p,q))/70,0,1);if(q.z>12)contest=clamp(contest+.23,0,1);if(q.stun>0)contest*=.35;let zone=clamp(.105-d*.00013-contest*.045-(1-p.stamina/100)*.035,.025,.095);return {zone,contest,d,target:TARGET};}
+function hQuality(s,i) {
+  const shooter=s.p[i], defender=s.p[1-i], d=hd(shooter);
+  const distance=dist(shooter,defender);
+  const towardRim=(defender.x-shooter.x)*(HR.x-shooter.x)+(defender.y-shooter.y)*(HR.y-shooter.y);
+  const position=towardRim>=0?1:.38;
+  const close=clamp((82-distance)/70,0,1);
+  const jump=defender.z>12?clamp((74-distance)/50,0,1)*.27:0;
+  const contest=clamp((close*position+jump)*(defender.stun>0?.35:1),0,1);
+  const zone=clamp(.105-d*.00013-contest*.045-(1-shooter.stamina/100)*.035,.025,.095);
+  return {zone,contest,d,target:TARGET};
+}
 function hLaunch(s,i,held,dunk=false){let p=s.p[i],q=s.p[1-i];if(s.owner!==i||s.ball||s.delay>0||p.stun>0)return;if(!s.cleared){hNote(s,'CLEAR THE ARC FIRST','#ffd478');return;}let k=hQuality(s,i);if(dunk&&(k.d>87||p.stamina<18)){hNote(s,'GET CLOSER TO DUNK','#ffd478');return;}if(dunk){p.stamina-=18;if(p.z<12){p.vz=250;p.jumpCd=.9;}p.pose=.48;}else{if(p.z<.1&&p.jumpCd<=0)hJump(p);p.pose=.42;p.stamina=Math.max(0,p.stamina-5);}
 let err=Math.abs(held-TARGET),green=!dunk&&err<=k.zone, chance=dunk?clamp(.97-k.contest*.54,.25,.97):clamp(.80-err*1.65-k.contest*.43-Math.max(0,k.d-160)*.0013,.03,.8);let made=green||rng(s)<chance;let dur=dunk?.42:clamp(.46+k.d*.0015,.56,1.1);let missAngle=rng(s)*Math.PI*2,missR=45+rng(s)*56;
 s.ball={kind:'shot',i,x:p.x,y:p.y,z:Math.max(28,p.z+25),sx:p.x,sy:p.y,sz:Math.max(28,p.z+25),ex:made?HR.x:clamp(HR.x+Math.cos(missAngle)*missR,34,686),ey:made?HR.y:clamp(HR.y+Math.abs(Math.sin(missAngle))*missR+35,90,410),t:0,dur,made,green,dunk,points:k.d>=ARC?3:2};

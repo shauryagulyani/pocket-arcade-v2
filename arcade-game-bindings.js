@@ -1,5 +1,10 @@
 const arcadeGameBindings = (() => {
   const games = {
+    parkingmaster:{name:'Parking Master',actions:{
+      forward:['Accelerate',['KeyW','ArrowUp'],7],reverse:['Reverse',['KeyS','ArrowDown'],6],
+      left:['Steer left',['KeyA','ArrowLeft'],14],right:['Steer right',['KeyD','ArrowRight'],15],
+      brake:['Brake',['Space'],0],continue:['Next level / retry',['Space','Enter'],0]
+    }},
     'mtb-downhill': {name:'MTB Rider 3D',actions:{
       drive:['Pedal',['KeyW','ArrowUp'],7],brake:['Brake',['KeyS','ArrowDown'],6],
       left:['Steer left',['KeyA','ArrowLeft'],14],right:['Steer right',['KeyD','ArrowRight'],15],
