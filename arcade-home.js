@@ -16,6 +16,7 @@ const arcadeHome = (() => {
     'pirate-practice': 'Explore the treasure collection and try your luck with virtual chests.'
   };
   const versions = [
+    ['V8.2 · Pinewood Valley', 'Ride a new 3D trail in time trials, stunt runs and free ride. Choose a bike, adjust riding controls and race your best time.'],
     ['V7.0 · Stage 9', 'A new game library, username friend requests, direct invitations, XP and daily rewards, cosmetic previews, save backups and offline play.'],
     ['Stage 8.3', 'Account usernames, updated rankings, private multiplayer rooms and expanded Build Battle controls.'],
     ['Stage 8.2', 'Improved ramp placement, stacking and collision in Build Battle.']

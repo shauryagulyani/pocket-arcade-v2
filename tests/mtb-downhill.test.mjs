@@ -58,3 +58,55 @@ test('ghost samples interpolate, hold across a respawn and expire at the finish'
   assert.equal(core.ghostAt(ghost,2).s,4);
   assert.equal(core.ghostAt(ghost,4),null);
 });
+
+test('Pinewood Valley can reach each checkpoint and finish with a stunt record',()=>{
+  const track=core.pinewood;
+  const run=core.create();
+  const gates=new Set();
+  for(let i=0;i<120*90 && !run.done;i++) {
+    const steer=Math.max(-1,Math.min(1,-run.offset*.85));
+    const hop=track.rocks.some(([s,x])=>s>run.s+2.1 && s<run.s+4.35 && Math.abs(run.offset-x)<1.05);
+    core.step(run,{...idle,drive:1,steer,hop,trick:run.hop>0},track,core.bikes.downhill,dt);
+    gates.add(run.checkpoint);
+  }
+  assert.equal(run.done,true);
+  assert.deepEqual([...gates],[0,1,2,3,4]);
+  assert.equal(run.penalty,0);
+  assert.ok(run.time<track.gold,run.time+' seconds');
+  assert.ok(run.tricks>300);
+});
+
+test('Pinewood traction, banks, rock contacts and tilted landing use the track geometry',()=>{
+  const track=core.pinewood;
+  assert.equal(core.sector(track,240).surface,'Loose gravel');
+  assert.ok(core.sector(track,240).grip<core.sector(track,10).grip);
+  assert.notEqual(core.height(track,83,3),core.height(track,83,-3));
+  const [s,offset]=track.rocks[0];
+  const low={...core.create(),s:s-.6,offset,speed:12};
+  const high={...low,hop:1.2};
+  core.step(low,idle,track,core.bikes.trail,dt);
+  core.step(high,idle,track,core.bikes.trail,dt);
+  assert.equal(low.collisions,1);
+  assert.equal(high.collisions,0);
+  const jump={...core.create(),speed:10,hop:.15,vy:5.9};
+  core.step(jump,{...idle,steer:.9,trick:true},track,core.bikes.trail,dt);
+  while(jump.hop>0) core.step(jump,idle,track,core.bikes.trail,dt);
+  assert.equal(jump.lastTrick,'360');
+  assert.equal(jump.landed,1);
+});
+
+test('rewind restores a bounded history and interpolation snaps at checkpoint recovery',()=>{
+  const history=core.rewindBuffer(), run=core.create();
+  for(let i=0;i<161;i++) history.save({...run,s:i,time:i/30,tricks:i});
+  for(let i=160;i>40;i--) {
+    assert.equal(history.back(run),true);
+    assert.equal(run.s,i);
+    assert.equal(run.tricks,i);
+  }
+  assert.equal(history.back(run),false);
+  const previous={...run,s:10};
+  const next={...run,s:12};
+  assert.equal(core.interpolate(previous,next,.5,{}).s,11);
+  next.penalty++;
+  assert.equal(core.interpolate(previous,next,.5,{}).s,12);
+});

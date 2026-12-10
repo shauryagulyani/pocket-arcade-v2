@@ -1,5 +1,6 @@
 const arcadePerformance = (() => {
   const presets = {
+    auto:{label:'Auto',scale:1,antialias:true},
     low:{label:'Low',scale:.67,antialias:false},
     medium:{label:'Medium',scale:1,antialias:true},
     high:{label:'High',scale:1.25,antialias:true},
@@ -11,7 +12,7 @@ const arcadePerformance = (() => {
 
   function graphics() {
     const settings = store.d.settings;
-    const preset = Object.hasOwn(presets,settings.graphicsPreset) ? settings.graphicsPreset : 'medium';
+    const preset = Object.hasOwn(presets,settings.graphicsPreset) ? settings.graphicsPreset : 'auto';
     if (preset !== 'custom') return {...presets[preset],preset};
     const scale = Number.isFinite(settings.graphicsScale) ? Math.max(.5,Math.min(1.5,settings.graphicsScale)) : 1;
     return {preset,label:presets.custom.label,scale,antialias:settings.graphicsAntialias!==false};
@@ -22,9 +23,9 @@ const arcadePerformance = (() => {
     return {canvas,antialias,powerPreference:preset==='low'?'low-power':'high-performance'};
   }
 
-  function sizeRenderer(renderer, width, height) {
+  function sizeRenderer(renderer, width, height, scaleLimit=1.5) {
     const pixels = width*height;
-    const ratio = Math.min((window.devicePixelRatio || 1),1.5)*graphics().scale;
+    const ratio = Math.min((window.devicePixelRatio || 1),1.5)*Math.min(graphics().scale,scaleLimit);
     const budgetedRatio = Math.min(ratio,Math.sqrt(5000000/Math.max(1,pixels)));
     if (renderer.getPixelRatio()!==budgetedRatio) renderer.setPixelRatio(budgetedRatio);
     renderer.setSize(width,height,false);
@@ -35,7 +36,7 @@ const arcadePerformance = (() => {
     root.innerHTML = `<label class="line">3D graphics <select data-graphics-preset>
       ${Object.entries(presets).map(([id,preset])=>`<option value="${id}" ${id===current.preset?'selected':''}>${preset.label}</option>`).join('')}
     </select></label>
-    <p class="hint">Applies to Speed Trials, Block World and MTB Downhill. Medium uses the default resolution and anti-aliasing.</p>
+    <p class="hint">Applies to Speed Trials, Block World and MTB Rider 3D. Auto lowers resolution during sustained slow frames in MTB Rider 3D.</p>
     <fieldset data-graphics-custom ${current.preset==='custom'?'':'hidden'}><legend>Custom graphics</legend>
       <label>Render resolution <input data-graphics-scale type="range" min="50" max="150" step="5" value="100" aria-describedby="graphics-scale-output"> <output id="graphics-scale-output"></output></label>
       <label class="line"><input data-graphics-antialias type="checkbox"> Smooth edges</label>

@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = 'pocket-arcade-offline:' + scope + ':';
-const cacheName = prefix + '8.1.0-dev.22';
+const cacheName = prefix + '8.2.0-dev.1';
 const shell = new URL('index.html', scope).href;
 const files = [
   'arcade-auth.js',
@@ -135,13 +135,32 @@ const files = [
   'room-browser.js',
 ];
 const release = new Set(files.map(path => new URL(path,scope).href));
-
-const download = async () => {
+const essentialGames = new Set(['games/registry.js','games/catalogue.js','games/item-shop.js']);
+const essentialAssets = new Set(['assets/icon-192.png','assets/icon-512.png','assets/icon-maskable.png',
+  'assets/apple-touch-icon.png','assets/favicon.svg']);
+const coreFiles = files.filter(path=>{
+  if (path.startsWith('games/')) return essentialGames.has(path);
+  if (path.startsWith('assets/')) return essentialAssets.has(path);
+  if (path.startsWith('build-webgl/')) return path==='build-webgl/practice.css';
+  return !path.startsWith('challenge');
+});
+const cacheFiles = async paths => {
   const cache = await caches.open(cacheName);
-  await cache.addAll([...release].map(url => new Request(url, {cache:'reload'})));
+  await cache.addAll(paths.map(path=>new Request(new URL(path,scope),{cache:'reload'})));
 };
 
-self.addEventListener('install', event => event.waitUntil(download()));
+self.addEventListener('install', event => event.waitUntil((async () => {
+  // Keep the downloaded library when upgrading an existing offline installation.
+  const versions = (await caches.keys()).filter(name=>name.startsWith(prefix) && name!==cacheName);
+  for (const name of versions) {
+    const previous = await caches.open(name);
+    if (await previous.match(new URL('build-webgl/vendor/three/three.module.js',scope))) {
+      await cacheFiles(files);
+      return;
+    }
+  }
+  await cacheFiles(coreFiles);
+})()));
 
 self.addEventListener('message', event => {
   const action = event.data?.action;
@@ -153,8 +172,12 @@ self.addEventListener('message', event => {
   if (!port || !['status','remove','download'].includes(action)) return;
   event.waitUntil((async () => {
     try {
-      if (action==='download') await download();
-      if (action==='remove') await caches.delete(cacheName);
+      if (action==='download') await cacheFiles(files);
+      if (action==='remove') {
+        const cache = await caches.open(cacheName);
+        const keep = new Set(coreFiles.map(path=>new URL(path,scope).href));
+        await Promise.all((await cache.keys()).filter(request=>!keep.has(request.url)).map(request=>cache.delete(request)));
+      }
       const cache = await caches.has(cacheName) ? await caches.open(cacheName) : null;
       port.postMessage({ok:true,downloaded:!!cache && (await cache.keys()).length === release.size});
     } catch {

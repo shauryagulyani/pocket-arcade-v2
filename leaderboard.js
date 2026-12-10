@@ -1,6 +1,6 @@
 /* Pocket Arcade: local records and opt-in casual online rankings. */
 const arcadeRanks = (()=>{
- const lowerGames=new Set(['memory','minigolf','maze','golf-courses']);
+ const lowerGames=new Set(['memory','minigolf','maze','golf-courses','mtb-downhill']);
  const cumulative=new Set(['chess','hoops','pong','pirate','checkers','buildbattle']);
  const week=(date=new Date())=>{const d=new Date(date);d.setUTCHours(0,0,0,0);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10);};
  const valid=v=>Number.isSafeInteger(v)&&v>=0&&v<=1000000000;
@@ -68,7 +68,6 @@ const arcadeRanks = (()=>{
    try {
     if (publish) {
      if (value === undefined) throw Error('Play the game first.');
-     await arcadeOnline.syncTitle().catch(() => {});
      await arcadeOnline.rankRpc('arcade_rank_publish',{game_id:id,period,week_start:week(),value});
     }
     const result = await arcadeOnline.rankRpc('arcade_v7_rank_list',{game_id:id,period,friends_only:friendsOnly});

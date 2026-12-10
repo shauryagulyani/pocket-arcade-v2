@@ -1,5 +1,17 @@
 const arcadeGameBindings = (() => {
   const games = {
+    'mtb-downhill': {name:'MTB Rider 3D',actions:{
+      drive:['Pedal',['KeyW','ArrowUp'],7],brake:['Brake',['KeyS','ArrowDown'],6],
+      left:['Steer left',['KeyA','ArrowLeft'],14],right:['Steer right',['KeyD','ArrowRight'],15],
+      hop:['Hop',['Space'],0],trick:['Trick',['KeyX'],2],respawn:['Recover checkpoint',['KeyR'],3],
+      rewind:['Hold to rewind',['KeyZ'],5],camera:['Change camera',['KeyC'],4],
+      pause:['Pause / resume',['Escape'],9],start:['Start / retry',['Space','Enter'],0]
+    }},
+    'driftmasters': {name:'Drift Masters',actions:{
+      drive:['Accelerate',['KeyW','ArrowUp'],7],brake:['Brake',['KeyS','ArrowDown'],6],
+      left:['Steer left',['KeyA','ArrowLeft'],14],right:['Steer right',['KeyD','ArrowRight'],15],
+      handbrake:['Handbrake',['Space'],0],retry:['Retry',['Space','Enter'],0]
+    }},
     'rocket-arena': {name:'Rocket Arena',actions:{
       drive:['Accelerate',['KeyW','ArrowUp'],7], brake:['Brake / reverse',['KeyS','ArrowDown'],6],
       left:['Steer left',['KeyA','ArrowLeft']],right:['Steer right',['KeyD','ArrowRight']],
