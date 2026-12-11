@@ -44,7 +44,7 @@ const mtbDownhillRender = (() => {
     }
     sun.position.set(-22,32,9);
     scene.add(hemi,sun,sun.target);
-    const headlight=night?new THREE.SpotLight(0xf1dec1,145,24,Math.PI/6,.65,1.5):null;
+    const headlight=night && !lowDetail?new THREE.SpotLight(0xf1dec1,145,24,Math.PI/6,.65,1.5):null;
     if(headlight) scene.add(headlight,headlight.target);
     const material=colour=>new THREE.MeshLambertMaterial({color:colour});
     const stone=material(desert?0xa35b3e:track.area==='Snow'?0x8ca3b1:0x677777);
@@ -65,6 +65,7 @@ const mtbDownhillRender = (() => {
     groundTexture.generateMipmaps=true;
     groundTexture.anisotropy=distances.texture;
     groundTexture.needsUpdate=true;
+    const trailColour=new THREE.Color();
     const trackSurface=new THREE.MeshLambertMaterial({vertexColors:true,map:groundTexture});
     const geometries=new Set(), materials=new Set(), ranges=[];
     const w=track.width/2;
@@ -96,9 +97,11 @@ const mtbDownhillRender = (() => {
           const rough=finish==='land';
           xyz.push(origin+offset,terrainHeight(s,offset),-s);
           uv.push(offset*.26,s*.27);
-          const colour=new THREE.Color(rough ? index%2?p.rough:p.land : finish==='edge'?p.edge:segment?.tint ?? p.trail);
-          colour.multiplyScalar(1+.07*Math.sin(s*.8+index)+.04*Math.sin(s*.216-index*2));
-          rgb.push(colour.r,colour.g,colour.b);
+          trailColour.setHex(rough ? index%2?p.rough:p.land : finish==='edge'?p.edge:segment?.tint ?? p.trail);
+          const typicalLine=Math.sin(s*.052)*.50;
+          const wear=rough?0:.12*Math.exp(-Math.abs(offset-typicalLine)*.85);
+          trailColour.multiplyScalar(1+.10*Math.sin(s*.31+index)+.035*Math.sin(s*.216-index*2)+wear);
+          rgb.push(trailColour.r,trailColour.g,trailColour.b);
         }
         if(previous) {
           // Stitch the narrower interior rows to the complete shared borders.
@@ -129,9 +132,10 @@ const mtbDownhillRender = (() => {
 
     const columns=[[-58,'land'],[-25,'land'],[-13,'land'],[-w-.55,'edge'],[-w,'edge'],[-w+.28,'trail'],
       [-w*.38,'trail'],[0,'trail'],[w*.38,'trail'],[w-.28,'trail'],[w,'edge'],[w+.55,'edge'],[13,'land'],[25,'land'],[58,'land']];
+    const lowColumns=[0,2,3,5,6,7,8,9,11,12,14];
     for(let start=-14;start<track.length+65;start+=36) {
       const end=Math.min(start+36,track.length+65);
-      const near=ribbon(columns,start,end,lowDetail?1.5:.85);
+      const near=ribbon(columns,start,end,lowDetail?1.5:.85,lowDetail?lowColumns:null);
       // Both levels share the same cross-section at the seam.
       const far=ribbon(columns,start,end,4.5,[0,2,3,5,7,9,11,12,14]);
       ranges.push({start,end,near:[near],far:[far]});
@@ -142,7 +146,11 @@ const mtbDownhillRender = (() => {
       piece(rock,stone,centre(track,s)+x,height(track,s,x)+.29,-s).rotation.set(.3,s,.2);
 
     const bush=track.area==='Bush';
-    const prop=desert||bush?new THREE.DodecahedronGeometry(1,0):new THREE.ConeGeometry(1,1,6);
+    const evergreen=[[.24,-.50],[.88,-.46],[.99,-.34],[.62,-.31],[.78,-.14],[.48,-.12],
+      [.61,.05],[.33,.08],[.41,.24],[0,.52]];
+    const prop=desert||bush?new THREE.DodecahedronGeometry(1,0):
+      lowDetail?new THREE.LatheGeometry(evergreen.map(([radius,y])=>new THREE.Vector2(radius,y)),5):
+        new THREE.ConeGeometry(1,1,6);
     const farProp=desert||bush?prop:new THREE.ConeGeometry(1,1,4);
     const spacing=distances.foliage, repeats=Math.floor(track.length/spacing);
     const layers=modern&&!desert&&!bush&&!lowDetail?3:1;
@@ -281,20 +289,24 @@ const mtbDownhillRender = (() => {
     }
 
     // Combine geometry within each moving group. Animation and palette changes stay independent.
-    function batch(group, excluded=[]) {
+    const paintedRigs=[];
+    const painted=new THREE.MeshLambertMaterial({vertexColors:true});
+    function batch(group, excluded=[], mergeColours=false) {
       const byMaterial=new Map();
       for(const node of group.children) {
         if(!node.isMesh || excluded.includes(node)) continue;
-        if(!byMaterial.has(node.material)) byMaterial.set(node.material,[]);
-        byMaterial.get(node.material).push(node);
+        const colour=mergeColours?painted:node.material;
+        if(!byMaterial.has(colour)) byMaterial.set(colour,[]);
+        byMaterial.get(colour).push(node);
       }
       const point=new THREE.Vector3(), normal=new THREE.Vector3(), normalMatrix=new THREE.Matrix3();
       for(const [mat,nodes] of byMaterial) {
         if(nodes.length<2) continue;
-        const positions=[],normals=[],indices=[];
+        const positions=[],normals=[],indices=[],parts=[];
         for(const node of nodes) {
           const base=positions.length/3;
           const source=node.geometry, vertices=source.getAttribute('position'), directions=source.getAttribute('normal');
+          if(mergeColours) parts.push({start:base,count:vertices.count,colour:node.material.color});
           node.updateMatrix();
           normalMatrix.getNormalMatrix(node.matrix);
           for(let i=0;i<vertices.count;i++) {
@@ -311,11 +323,25 @@ const mtbDownhillRender = (() => {
         geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
         geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
         geometry.setIndex(indices);
+        if(mergeColours) {
+          const attribute=new THREE.BufferAttribute(new Float32Array(positions.length),3);
+          geometry.setAttribute('color',attribute);
+          paintedRigs.push({attribute,parts});
+        }
         piece(geometry,mat,0,0,0,group);
       }
     }
 
+    function paintRigs() {
+      for(const {attribute,parts} of paintedRigs) {
+        for(const {start,count,colour} of parts) {
+          for(let i=start;i<start+count;i++) attribute.setXYZ(i,colour.r,colour.g,colour.b);
+        }
+        attribute.needsUpdate=true;
+      }
+    }
     const axle=new THREE.Vector3(1,0,0);
+    const up=new THREE.Vector3(0,1,0);
     const cylinder=new THREE.CylinderGeometry(.065,.065,1,7);
     const tire=new THREE.TorusGeometry(.367,.057,6,lowDetail?14:22);
     const rim=new THREE.TorusGeometry(.318,.021,5,lowDetail?14:22);
@@ -324,10 +350,46 @@ const mtbDownhillRender = (() => {
     const hub=new THREE.CylinderGeometry(.044,.044,.15,8);
     const lug=new THREE.BoxGeometry(.11,.026,.044);
     const helmet=new THREE.SphereGeometry(.21,12,8);
+    const chainwheel=new THREE.TorusGeometry(.112,.011,4,lowDetail?11:18);
+    const sprocket=new THREE.TorusGeometry(.075,.009,4,lowDetail?9:14);
+    const saddle=new THREE.SphereGeometry(1,10,5);
+    const limbGeometry=lowDetail?new THREE.CylinderGeometry(.068,.083,.448,6):
+      new THREE.CapsuleGeometry(.074,.3,2,7);
+    const limbMaterial=new THREE.MeshLambertMaterial();
+    const transformLimb=new THREE.Object3D();
+    const direction=new THREE.Vector3(), bendAxis=new THREE.Vector3();
+    const hip=new THREE.Vector3(), shoulder=new THREE.Vector3(), pedal=new THREE.Vector3(), hand=new THREE.Vector3();
+    const joint=new THREE.Vector3();
+    const pedalReach=.158;
+    function link(mesh,index,a,b,thickness) {
+      direction.subVectors(b,a);
+      const length=Math.max(.001,direction.length());
+      transformLimb.position.copy(a).addScaledVector(direction,.5);
+      transformLimb.quaternion.setFromUnitVectors(up,direction.multiplyScalar(1/length));
+      transformLimb.scale.set(thickness,length/.448,thickness);
+      transformLimb.updateMatrix();
+      mesh.setMatrixAt(index,transformLimb.matrix);
+    }
+    function articulate(mesh,index,a,b,upper,lower,side,knee) {
+      direction.subVectors(b,a);
+      const length=Math.max(.001,direction.length());
+      const distance=Math.min(length,upper+lower-.001);
+      direction.multiplyScalar(1/length);
+      const reach=THREE.MathUtils.clamp((upper*upper-lower*lower+distance*distance)/(2*distance),0,upper);
+      bendAxis.set(side*.31,knee?.22:-.5,knee?-1:.67);
+      bendAxis.addScaledVector(direction,-bendAxis.dot(direction)).normalize();
+      joint.copy(a).addScaledVector(direction,reach).addScaledVector(bendAxis,Math.sqrt(Math.max(0,upper*upper-reach*reach)));
+      link(mesh,index,a,joint,knee?1.14:1.02);
+      link(mesh,index+1,joint,b,knee?.95:.82);
+    }
+
     function bike(isGhost) {
       const rig=new THREE.Group(), rider=new THREE.Group(), frame=material(appearance.colour), jersey=material(appearance.jersey);
       const forkFinish=material(appearance.fork ?? 0xb4bac3);
       const grip=material(appearance.grips), alloy=material(appearance.wheels), steel=material(0xc6c7ba);
+      const rubber=material(appearance.tyre ?? 0x1e242b), pedalFinish=material(appearance.pedals ?? 0x343942);
+      const tyres=[],footrests=[],limbs=isGhost?null:new THREE.InstancedMesh(limbGeometry,limbMaterial,8);
+      if(limbs) { limbs.name='Rider limbs';limbs.frustumCulled=false;limbs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
       const ghostMat=new THREE.MeshBasicMaterial({color:0x73ffe1,transparent:true,opacity:.46,depthWrite:false,side:THREE.DoubleSide});
       rig.add(rider);scene.add(rig);
       function line(from,to,mat,width=1,parent=rider) {
@@ -347,7 +409,9 @@ const mtbDownhillRender = (() => {
       const wheels=[[-.21,-.73,forkTravel],[.54,-.07,swingarm]].map(([z,y,parent])=>{
         const spin=new THREE.Group();
         parent.add(spin);spin.position.set(0,y,z);
-        piece(tire,isGhost?ghostMat:dark,0,0,0,spin).rotateY(Math.PI/2);
+        const tyre=piece(tire,isGhost?ghostMat:rubber,0,0,0,spin);
+        tyres.push(tyre);
+        tyre.rotateY(Math.PI/2);
         piece(rim,isGhost?ghostMat:alloy,0,0,0,spin).rotateY(Math.PI/2);
         if(!isGhost) {
           const spokes=lowDetail?4:7;
@@ -357,21 +421,31 @@ const mtbDownhillRender = (() => {
           piece(hub,dark,0,0,0,spin).rotateZ(Math.PI/2);
           if(!lowDetail) for(let i=0;i<18;i++) {
             const angle=i*Math.PI/9;
-            const tread=piece(lug,dark,0,Math.cos(angle)*.417,Math.sin(angle)*.417,spin);
+            const tread=piece(lug,rubber,0,Math.cos(angle)*.417,Math.sin(angle)*.417,spin);
             tread.rotation.x=angle;
           }
         }
-        batch(spin);
+        batch(spin,tyres,!isGhost);
         return spin;
       });
       const seat=[0,1.06,.36], crank=[0,.49,.135], fork=[0,1.13,-.51];
       const crown=[0,.95,-.43], support=[0,.68,.27];
-      line(seat,fork,frame,.82);line(crown,crank,frame,1.28);line(crank,support,frame,.9);line(support,seat,steel,.59);
+      line(seat,fork,frame,.79);line(crown,crank,frame,1.35);line(crank,support,frame,1);line(support,seat,steel,.69);
+      line([0,.80,-.35],[0,.92,-.22],frame,1.1);
+      if(!isGhost) {
+        piece(chainwheel,steel,.116,0,0,cranks).rotateY(Math.PI/2);
+        piece(chainwheel,frame,.127,0,0,cranks).rotateY(Math.PI/2).scale.setScalar(.82);
+        for(const x of lowDetail?[.086]:[.056,.074,.092]) piece(sprocket,steel,x,-.07,.54,swingarm).rotateY(Math.PI/2);
+        line([.095,.095,-.04],[.092,.006,.54],steel,.14,swingarm);
+        line([.095,-.095,-.04],[.092,-.145,.54],steel,.14,swingarm);
+      }
       for(const side of [-1,1]) {
         line([side*.071,0,0],[side*.071,-.07,.54],frame,.47,swingarm);
         line([side*.071,-.07,.54],[side*.065,.24,.10],frame,.40,swingarm);
-        line([side*.12,0,0],[side*.12,side*.18,0],steel,.40,cranks);
-        piece(arch,dark,side*.155,side*.18,0,cranks).scale.set(.112,.025,.10);
+        line([side*.112,0,0],[side*.145,side*pedalReach,0],steel,.40,cranks);
+        const platform=piece(arch,pedalFinish,side*.158,side*pedalReach,0,cranks);
+        footrests.push(platform);
+        platform.scale.set(.108,.026,.107);
         line([side*.084,.4,.72],[side*.035,.98,.36],frame,.40,stays);
       }
       line([0,.84,.25],[0,.59,.10],steel,.53,rearShock);
@@ -391,11 +465,12 @@ const mtbDownhillRender = (() => {
           piece(helmet,dark,side*.29,.15,.027,cockpit).scale.set(.24,.21,.31);
         }
       }
-      piece(arch,dark,0,1.095,.35,rider).scale.set(.15,.057,.292);
+      piece(saddle,dark,0,1.093,.35,rider).scale.set(.106,.035,.158);
       const hips=[0,1.31,.36], shoulders=[0,1.72,-.17];
       const body=new THREE.Group(); rider.add(body);
+      if(limbs) rider.add(limbs);
       line(hips,shoulders,jersey,3,body);
-      for(const sign of [-1,1]) {
+      for(const sign of isGhost?[-1,1]:[]) {
         const knee=[sign*.18,.98,-.15];
         line(hips,knee,dark,1.4,body);line(knee,[sign*.17,.59,.24],dark,1.3,body);
         const elbow=[sign*.26,1.44,-.31];
@@ -413,26 +488,34 @@ const mtbDownhillRender = (() => {
         decals.diamond.scale.set(.13,.13,.05);
         decals.diamond.rotation.set(-.7,0,Math.PI/4);
       }
-      for(const group of [rider,forkRoot,forkTravel,cockpit,cranks,swingarm,rearShock,stays,body]) batch(group,Object.values(decals));
+      const excluded=[...Object.values(decals),...footrests,limbs];
+      for(const group of [rider,forkRoot,forkTravel,cockpit,cranks,swingarm,rearShock,stays,body]) batch(group,excluded,!isGhost);
       if(!isGhost && cast) rider.traverse(node=>{ if(node.isMesh) node.castShadow=true; });
-      return {rig,rider,body,frame,grip,forkFinish,alloy,jersey,decals,forkRoot,forkTravel,cockpit,swingarm,cranks,rearShock,stays,wheels};
+      return {rig,rider,body,frame,grip,forkFinish,alloy,jersey,pedalFinish,rubber,tyres,footrests,limbs,decals,forkRoot,forkTravel,cockpit,swingarm,cranks,rearShock,stays,wheels};
     }
 
     const player=bike(false), ghost=bike(true);
     const opponents=[];
+    let opponentWheels;
+    const wheelPose=new THREE.Object3D(), worldWheel=new THREE.Matrix4();
     const opponentColours=[0xffb66f,0x70d6ff,0xd7a8ff,0xf6e080,0x83e6a8,0xff93ac,0xbdcfff];
     function opponent(index) {
       const rig=new THREE.Group();
       const mat=material(opponentColours[index]);
-      const wheels=new THREE.MeshStandardMaterial({color:0x2a2f39,roughness:.85});
-      const rear=piece(tire,wheels,0,.42,.62,rig);
-      const front=piece(tire,wheels,0,.42,-.62,rig);
-      rear.rotateY(Math.PI/2);front.rotateY(Math.PI/2);
+      if(!opponentWheels) {
+        opponentWheels=new THREE.InstancedMesh(tire,material(0x2a2f39),14);
+        opponentWheels.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        opponentWheels.frustumCulled=false;
+        scene.add(opponentWheels);
+      }
       piece(cylinder,mat,0,.60,0,rig).rotateX(Math.PI/2).scale.set(1.35,1.26,1.35);
       piece(cylinder,mat,0,.78,-.47,rig).rotateX(-.28).scale.set(.95,.80,.95);
       piece(cylinder,mat,0,.91,.35,rig).rotateX(.24).scale.set(1.15,.81,1.15);
       piece(arch,mat,0,1.32,.01,rig).rotateX(-.42).scale.set(.28,.66,.24);
       piece(helmet,mat,0,1.72,-.19,rig).scale.set(.9,1,1.04);
+      const legs=piece(arch,dark,0,.94,.18,rig);
+      legs.scale.set(.20,.51,.26);
+      rig.userData.legs=legs;
       batch(rig);
       scene.add(rig);
       return rig;
@@ -446,6 +529,18 @@ const mtbDownhillRender = (() => {
       player.forkFinish.color.setHex(value.fork ?? 0xb4bac3);
       player.alloy.color.setHex(value.wheels);
       player.jersey.color.setHex(value.jersey);
+      player.rubber.color.setHex(value.tyre ?? 0x1e242b);
+      player.pedalFinish.color.setHex(value.pedals ?? 0x343942);
+      for(const tyre of player.tyres) tyre.scale.z=value.wideTyre?1.33:1;
+      for(const pedal of player.footrests) pedal.scale.set(value.clipless?.075:.108,.026,value.clipless?.078:.107);
+      for(const side of [0,1]) {
+        player.limbs.setColorAt(side*4,new THREE.Color(0x29313b));
+        player.limbs.setColorAt(side*4+1,new THREE.Color(0x2d343e));
+        player.limbs.setColorAt(side*4+2,player.jersey.color);
+        player.limbs.setColorAt(side*4+3,player.grip.color);
+      }
+      player.limbs.instanceColor.needsUpdate=true;
+      paintRigs();
       const hardtail=value.bike==='hardtail' || value.bike==='sprint';
       player.rearShock.visible=!hardtail;
       player.stays.visible=hardtail;
@@ -461,14 +556,18 @@ const mtbDownhillRender = (() => {
     shadow.scale.set(.8,1.65,1);
     const target=new THREE.Vector3(), gaze=new THREE.Vector3(), smoothGaze=new THREE.Vector3();
     const snow=track.weather==='snow';
-    const weather=distances.effects && (snow || track.weather==='dust' || track.weather==='mist');
-    const flecks=weather?new Float32Array(snow?216:72):null;
+    const weather=distances.effects && modern;
+    const dry=track.weather==='dust' || track.area==='Park';
+    const calm=!snow && !dry && !night;
+    const seedCount=snow?72:calm?32:42;
+    const flecks=weather?new Float32Array(seedCount*3):null, fleckSeeds=weather?new Float32Array(seedCount*3):null;
+    if(fleckSeeds) for(let i=0;i<fleckSeeds.length;i++) fleckSeeds[i]=fraction(Math.sin(i*9.612)*4092);
     let atmosphere, weatherTime=0;
     if(weather) {
       const geometry=new THREE.BufferGeometry();
       geometry.setAttribute('position',new THREE.BufferAttribute(flecks,3));
-      const haze=new THREE.PointsMaterial({color:snow?0xeaf7ff:night?0x95a5c7:0xcfa176,
-        size:snow?.125:.22,transparent:true,opacity:snow?.67:.28,depthWrite:false});
+      const haze=new THREE.PointsMaterial({color:snow?0xeaf7ff:night?0x95a5c7:dry?0xcfa176:0xd8dda3,
+        size:snow?.125:calm?.075:.22,transparent:true,opacity:snow?.67:calm?.43:.28,depthWrite:false});
       atmosphere=new THREE.Points(geometry,haze);
       atmosphere.frustumCulled=false;
       scene.add(atmosphere);
@@ -486,16 +585,38 @@ const mtbDownhillRender = (() => {
       model.forkRoot.rotation.y=-state.steer*.27;
       model.forkTravel.position.y=state.suspension || 0;
       model.swingarm.rotation.x=-(state.rearTravel || 0)*1.25;
-      model.body.position.y=-(state.landing || 0)*.13;
-      model.body.rotation.x=(state.landing || 0)*.16;
-      model.cranks.rotation.x=-(state.crank || 0);
+      const crouch=(state.landing || 0)*.14+(state.hop>0?.08:0);
+      const shift=(state.load || 0)*.15;
+      model.body.position.set((state.steer || 0)*-.085,-crouch,shift);
+      model.body.rotation.x=(state.landing || 0)*.16+(state.load || 0)*.09;
+      const crank=-(state.crank || 0);
+      model.cranks.rotation.x=crank;
       for(const wheel of model.wheels) wheel.rotation.x=-(state.wheel || state.s/.4);
+      if(model.limbs) {
+        const bar=model.forkRoot.rotation.y, width=model.cockpit.scale.x;
+        const forkAngle=model.forkRoot.rotation.x;
+        const sine=Math.sin(bar),cosine=Math.cos(bar);
+        const forkSine=Math.sin(forkAngle),forkCosine=Math.cos(forkAngle);
+        for(const [index,side] of [-1,1].entries()) {
+          const pedalY=side*pedalReach*Math.cos(crank), pedalZ=side*pedalReach*Math.sin(crank);
+          pedal.set(side*.162,.535+pedalY,.135+pedalZ);
+          hip.set(side*.105+model.body.position.x,1.28-crouch,.32+shift);
+          shoulder.set(side*.157+model.body.position.x,1.69-crouch,-.172+shift);
+          const lateral=side*.33*width, forward=.018*cosine-lateral*sine;
+          hand.set(lateral*cosine+.018*sine,1.13+.128*forkCosine-forward*forkSine,-.51+.128*forkSine+forward*forkCosine);
+          articulate(model.limbs,index*4,hip,pedal,.455,.438,side,true);
+          articulate(model.limbs,index*4+2,shoulder,hand,.305,.33,side,false);
+        }
+        model.limbs.instanceMatrix.needsUpdate=true;
+      }
     }
 
     function render(state,best,{view,fov,reduced,delta,snap,rivals=[],orbit=0}) {
       place(player,state);
-      const close=!orbit && view!=='chase';
+      const close=!orbit && ['first','chest'].includes(view);
+      const cinematic=!orbit && view==='cinematic';
       player.body.visible=!close;
+      player.limbs.visible=!close || view==='chest';
       player.rider.visible=true;
       shadow.visible=shadowQuality!=='off'&&!cast;
       shadow.position.set(player.rig.position.x,height(track,state.s,state.offset)+.102,-state.s);
@@ -504,20 +625,20 @@ const mtbDownhillRender = (() => {
       shadowMat.opacity=.24/(1+state.hop);
       ghost.rig.visible=!!best;
       if(best) place(ghost,best);
-      const distance=close?-.32:5.5+state.speed*.055;
-      const rise=view==='first'?1.71:view==='chest'?1.47:3.02;
-      const behind=state.s-distance, offset=state.offset*(close?1:.84);
+      const distance=close?-.32:cinematic?8.4+state.speed*.07:5.15+state.speed*.085;
+      const rise=view==='first'?1.71:view==='chest'?1.47:cinematic?4.3:2.84;
+      const behind=state.s-distance, offset=state.offset*(close?1:.84)+(cinematic?Math.sin(state.s*.036)*2.2+2.7:0);
       const shake=reduced?0:state.compression*Math.sin(state.s*12)*.17+(state.landing || 0)*.06;
       target.set(centre(track,behind)+offset,height(track,behind,offset)+state.hop*(close?.95:.54)+rise+shake,-behind);
-      const ahead=state.s+(close?7:11)+state.speed*.23;
+      const ahead=state.s+(close?7:cinematic?6:10)+state.speed*.24;
       gaze.set(centre(track,ahead)+state.offset*(close?.91:.47)+(close?(state.yaw || 0)*4:0),
         ground(track,ahead)+(close?1.38:1.16)+state.hop*(close?.68:.34),-ahead);
       if(orbit) {
         const angle=orbit*Math.PI/180;
-        target.set(player.rig.position.x+Math.sin(angle)*4.9,player.rig.position.y+2.2,player.rig.position.z+Math.cos(angle)*4.9);
+        target.set(player.rig.position.x+Math.sin(angle)*3.55,player.rig.position.y+1.59,player.rig.position.z+Math.cos(angle)*3.55);
         gaze.copy(player.rig.position).y+=1.0;
       }
-      const blend=1-Math.exp(-delta*(close?21:10));
+      const blend=1-Math.exp(-delta*(close?21:cinematic?4.8:9.2));
       if(!placed || snap) { camera.position.copy(target);smoothGaze.copy(gaze); }
       else { camera.position.lerp(target,blend);smoothGaze.lerp(gaze,blend); }
       const base=terrainHeight(-camera.position.z,camera.position.x-centre(track,-camera.position.z));
@@ -546,9 +667,9 @@ const mtbDownhillRender = (() => {
       if(weather) {
         weatherTime+=delta;
         for(let i=0;i<flecks.length;i+=3) {
-          const dist=fraction(Math.sin(i*8.612)*4092+weatherTime*(snow?.12:.06))*25;
-          flecks[i]=camera.position.x+(fraction(Math.sin(i*.73)*972)-.5)*21+Math.sin(weatherTime*.8+i)*.58;
-          flecks[i+1]=camera.position.y+(fraction(Math.sin(i*3.17)*707-weatherTime*(snow?.23:.08))-.5)*(snow?11:6);
+          const dist=fraction(fleckSeeds[i]+weatherTime*(snow?.12:.06))*25;
+          flecks[i]=camera.position.x+(fleckSeeds[i+1]-.5)*21+Math.sin(weatherTime*.8+i)*.58;
+          flecks[i+1]=camera.position.y+(fraction(fleckSeeds[i+2]-weatherTime*(snow?.23:calm?.03:.08))-.5)*(snow?11:6);
           flecks[i+2]=camera.position.z-dist;
         }
         atmosphere.geometry.attributes.position.needsUpdate=true;
@@ -557,6 +678,7 @@ const mtbDownhillRender = (() => {
       placed=true;
       player.rig.updateMatrixWorld();
       if(best) ghost.rig.updateMatrixWorld();
+      let wheelCount=0;
       for(let i=0;i<Math.max(rivals.length,opponents.length);i++) {
         const other=rivals[i];
         if(!other || other.s<cameraDistance-6 || other.s>cameraDistance+renderDistance) {
@@ -567,7 +689,20 @@ const mtbDownhillRender = (() => {
         rig.visible=true;
         rig.position.set(centre(track,other.s)+other.offset,height(track,other.s,other.offset)+other.hop+.08,-other.s);
         rig.rotation.set(Math.atan(slope(track,other.s)),-heading(track,other.s)-other.yaw,other.lean,'YXZ');
+        rig.userData.legs.rotation.x=Math.sin(other.crank || 0)*.45;
+        rig.userData.legs.position.y=.94-(other.landing || 0)*.13;
         rig.updateMatrixWorld();
+        for(const z of [-.62,.62]) {
+          wheelPose.position.set(0,.42,z);
+          wheelPose.rotation.set(-(other.wheel ?? other.s/.4),Math.PI/2,0,'XYZ');
+          wheelPose.updateMatrix();
+          worldWheel.multiplyMatrices(rig.matrixWorld,wheelPose.matrix);
+          opponentWheels.setMatrixAt(wheelCount++,worldWheel);
+        }
+      }
+      if(opponentWheels) {
+        opponentWheels.count=wheelCount;
+        if(wheelCount) opponentWheels.instanceMatrix.needsUpdate=true;
       }
       if(shadow.visible) shadow.updateMatrixWorld();
       if(cast) { sun.updateMatrixWorld();sun.target.updateMatrixWorld(); }

@@ -12,7 +12,7 @@ const arcadeProgress = (() => {
   const banner = id => Object.hasOwn(banners,id) ? id : 'aurora';
 
   function render(root) {
-    let active = true, busy = false, data = null, status = '', mastery = null, mtb = null;
+    let active = true, busy = false, data = null, status = '', mastery = null, mtb = null, weekly = null;
     root.innerHTML = '<div data-progression></div><div data-personal-bests></div>';
     arcadeHome.personalBests(root.querySelector('[data-personal-bests]'));
     const panel = root.querySelector('[data-progression]');
@@ -47,6 +47,28 @@ const arcadeProgress = (() => {
           </button></li>`).join('')}</ul>`;
     }
 
+    function drawDrills() {
+      const builds=store.d.saves.buildBattleCourses || {};
+      const drift=store.d.saves.driftMasters?.practice || {};
+      const recorded=Object.values(drift);
+      return `<h3>Practice challenges</h3><ul class="arcade-achievements">
+        <li><strong>Build Battle 3D</strong><span>Edit course ${builds['edit-course']?(builds['edit-course']/1000).toFixed(1)+' s':'—'}
+          · Build challenge ${builds['build-course']?(builds['build-course']/1000).toFixed(1)+' s':'—'}</span>
+          <button class="btn" data-progress="buildbattle">Open practice</button></li>
+        <li><strong>Drift Masters</strong><span>Best practice score ${recorded.length?Math.max(...recorded):'—'}</span>
+          <button class="btn" data-progress="driftmasters">Open practice</button></li></ul>`;
+    }
+
+    function drawWeekly() {
+      if(!weekly || !Array.isArray(weekly.quests)) return '';
+      return `<h3>Weekly arcade challenges</h3><ul class="arcade-achievements">${weekly.quests.map(quest=>`<li>
+        <strong>${escape(arcadeSeason.questNames[quest.id] || quest.id)}</strong>
+        <span>${quest.progress} / ${quest.target} · ${quest.xp} account XP</span>
+        <button class="btn" data-progress="weekly-claim" data-quest="${escape(quest.id)}"
+          ${busy||quest.claimed||quest.progress<quest.target?'disabled':''}>
+          ${quest.claimed?'Claimed':'Claim XP'}</button></li>`).join('')}</ul>`;
+    }
+
     function draw() {
       if (!active) return;
       const account = arcadeOnline.status();
@@ -60,12 +82,14 @@ const arcadeProgress = (() => {
           ${data ? `<span>Level ${data.level} · ${data.xp} XP${season?.title ? ' · ' + escape(season.title.name) : title(data.title) ? ' · ' + title(data.title) : ''}</span>
             ${season?.badge ? `<span class="season-profile-badge">✦ ${escape(season.badge.name)}</span>` : ''}` : ''}</div>
         </div>
+        <div class="v5-actions"><button class="btn" data-progress="appearance">Cosmetic locker</button>
+          <button class="btn" data-progress="shop">Item shop</button></div>
         ${data ? `<label>Next level <progress max="100" value="${levelProgress}"></progress> ${levelProgress}/100 XP</label>
         <div class="v5-actions"><button class="btn" data-progress="claim" ${data.claimedToday || busy ? 'disabled' : ''}>
           ${data.claimedToday ? 'Daily bonus claimed' : 'Claim 30 coins + 25 XP'}</button><small>Resets at midnight UTC</small></div>
         <h3>Achievements</h3><ul class="arcade-achievements">${Object.entries(achievements).map(([id,item]) =>
           `<li><strong>${item.name}</strong><span>${item.description} · ${item.xp} XP · ${data.achievements.includes(id) ? 'Unlocked' : 'Locked'}</span></li>`).join('')}</ul>
-${drawMastery()}${drawMtb()}
+${drawMastery()}${drawMtb()}${drawWeekly()}
         <h3>Profile appearance</h3><form data-progress-style>
           <label>Banner <select name="banner">${Object.entries(banners).map(([id,name]) =>
             `<option value="${id}" ${id===resolvedBanner?'selected':''}>${name}</option>`).join('')}</select></label>
@@ -76,6 +100,7 @@ ${drawMastery()}${drawMtb()}
         </form>` : busy ? '<p>Loading your profile…</p>' : `<button class="btn" data-progress="profile">
           ${account?.username ? 'Open account settings' : 'Set up your profile'}</button>
           ${account?.username ? '<button class="btn" data-progress="retry">Try again</button>' : ''}`}
+        ${drawDrills()}
         <p class="v5-status" role="status">${escape(status)}</p>
       </section>`;
     }
@@ -96,10 +121,17 @@ ${drawMastery()}${drawMtb()}
           action='get';
           fields={};
         }
-        [data,mastery,mtb]=await Promise.all([
+        if(action==='weekly-claim') {
+          weekly=await rpc('arcade_v8_weekly_quests',{action:'claim',week_start:weekly?.week,quest_id:fields.quest});
+          status=weekly.claimedNow?'Weekly challenge XP added.':'Challenge already claimed.';
+          action='get';
+          fields={};
+        }
+        [data,mastery,mtb,weekly]=await Promise.all([
           rpc('arcade_v7_progress',{action,...fields}),
           rpc('arcade_v81_mastery').catch(()=>mastery),
-          rpc('arcade_v83_mtb_progress').catch(()=>mtb)
+          rpc('arcade_v83_mtb_progress').catch(()=>mtb),
+          rpc('arcade_v8_weekly_quests').catch(()=>weekly)
         ]);
         if (action === 'claim') {
           arcadeOnline.applyGifts(await rpc('arcade_inbox'));
@@ -117,6 +149,9 @@ ${drawMastery()}${drawMtb()}
       if (action === 'profile') show('online');
       if (action === 'claim') run('claim');
       if (action === 'mtb-claim') run('mtb-claim',{challenge:control.dataset.challenge});
+      if (action === 'weekly-claim') run('weekly-claim',{quest:control.dataset.quest});
+      if (action === 'buildbattle' || action === 'driftmasters' || action === 'shop') show(action);
+      if (action === 'appearance') show('season',{section:'locker'});
       if (action === 'retry') run('get');
     }
     function submit(event) {

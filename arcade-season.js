@@ -42,8 +42,8 @@ const arcadeSeason = (() => {
     'golf-days':'Finish verified Mini Golf rounds on two days'
   };
 
-  function render(root) {
-    let active = true, busy = false, data = null, notice = '', page = 0, tab = 'track', weekly = null;
+  function render(root,entry) {
+    let active = true, busy = false, data = null, notice = '', page = 0, tab = entry?.section==='locker'?'locker':'track', weekly = null;
     root.innerHTML = `<section class="arcade-season"><div class="season-hero">
       <p>FREE SEASON</p><h2>Arcade Origins</h2>
       <span>Earn Season XP from daily bonuses and eligible account achievements. Claim rewards whenever you’re ready.</span>
@@ -225,5 +225,5 @@ const arcadeSeason = (() => {
     load();
     return () => { active = false; };
   }
-  return {render};
+  return {render,questNames};
 })();

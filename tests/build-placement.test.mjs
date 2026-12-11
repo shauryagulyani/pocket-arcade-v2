@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createBuilding, DIRS, pieceSlot, placementTarget } from '../build-webgl/building.js';
 import { createPhysics } from '../build-webgl/physics.js';
 import { createOnlineMatch, encodeControls } from '../build-webgl/online-match.js';
-import { createRound, tickRound } from '../build-webgl/arcade.js';
+import { createRound, createPracticeCourse, scorePracticeCourse, tickRound } from '../build-webgl/arcade.js';
 import { createCamera } from '../build-webgl/camera.js';
 
 const piece = (k, { x = 6, y = 6, l = 0, r = 0, mask = 0 } = {}) =>
@@ -295,4 +295,32 @@ test('the pressure drill applies closer range pressure and counters the player',
   for(let i=0;i<480;i++) tickRound(state,new Set(),0,1/120,physics,builds);
   assert.ok(state.volley>0);
   assert.ok(state.match.nextBuild>0);
+});
+
+test('slope edits can share a cell if the intersecting ramp panels are removed',()=>{
+  const {builds}=setup();
+  const cut=piece(3,{r:0,mask:3});
+  const cone=piece(4);
+  const state=arena([cut]);
+  assert.equal(builds.place(state,cone),'');
+  assert.equal(builds.edit(state,cut,0),'Ramp and cone intersect');
+});
+
+test('course scoring requires validated edits or all three distinct build objectives',()=>{
+  const state={p:[player(26,22)],tiles:[]};
+  const course=createPracticeCourse(state,'edit-course');
+  for(const tile of state.tiles) {
+    scorePracticeCourse(course,tile,true);
+    assert.equal(course.finished,false);
+  }
+  for(const tile of state.tiles) scorePracticeCourse(course,{...tile,mask:16},true);
+  assert.equal(course.finished,true);
+
+  const build=createPracticeCourse(state,'build-course');
+  scorePracticeCourse(build,piece(1),false);
+  scorePracticeCourse(build,piece(3),false);
+  scorePracticeCourse(build,piece(2),false);
+  assert.equal(build.finished,false);
+  scorePracticeCourse(build,piece(2,{l:1}),false);
+  assert.equal(build.finished,true);
 });

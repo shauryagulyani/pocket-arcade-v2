@@ -7,6 +7,7 @@ function mtbCompetition(root,{signal,selection,onRace,onGhost}) {
   const content=root.querySelector('[data-mtb-competition-content]');
   const status=root.querySelector('[data-mtb-competition-status]');
   let friends=[], challenges=[], ranks=[], period='weekly', loading=false, generation=0;
+  const eligible=()=>{const {track}=selection();return track.dynamics && !track.practice;};
   const current=()=>({course:selection().track.id,bike_id:selection().bike});
   const button=(action,id,label)=>`<button class="btn" data-competition="${action}" data-id="${escape(id)}">${label}</button>`;
 
@@ -20,7 +21,7 @@ function mtbCompetition(root,{signal,selection,onRace,onGhost}) {
       return;
     }
     const {course,bike_id}=current();
-    if(!selection().track.dynamics) {
+    if(!eligible()) {
       content.textContent='Choose one of the six current environments for verified racing.';
       return;
     }
@@ -53,7 +54,7 @@ function mtbCompetition(root,{signal,selection,onRace,onGhost}) {
   }
 
   async function refresh() {
-    if(!root.open || !arcadeOnline.hasSession() || !selection().track.dynamics) { draw();return; }
+    if(!root.open || !arcadeOnline.hasSession() || !eligible()) { draw();return; }
     const seq=++generation;
     const fields=current();
     loading=true;status.textContent='Loading results…';draw();

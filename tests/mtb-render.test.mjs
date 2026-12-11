@@ -21,7 +21,7 @@ test('each modern terrain has matching LOD seams and a clear camera at its gates
       for(let gate=0;gate<=rules.segments;gate++) {
         run.s=rules.checkpointAt(track,gate);
         run.offset=gate%2?track.width/2+.5:-track.width/2-.5;
-        for(const view of ['chase','chest','first']) {
+        for(const view of ['chase','chest','first','cinematic']) {
           graphics.render(run,null,{view,fov:82,reduced:true,delta:1/60,snap:true});
           assert.equal(camera.fov,82);
           assert.ok(camera.position.toArray().every(Number.isFinite),track.name);

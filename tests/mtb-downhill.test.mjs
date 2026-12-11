@@ -148,3 +148,20 @@ test('ice produces longer stopping distance and a hard impact settles before che
   assert.equal(run.penalty,1);
   assert.ok(Math.abs(run.s-track.sectors[0].end)<.2);
 });
+
+test('simulation loads the fork during braking and settles without changing the arcade state',()=>{
+  const course=core.pinewood;
+  const rules=core;
+  const bike=rules.bikes.enduro, arcade=rules.create(), simulation=rules.create(), dt=1/rules.tickRate;
+  for(const run of [arcade,simulation]) Object.assign(run,{s:38,speed:14});
+  for(let i=0;i<30;i++) {
+    const input={drive:0,brake:.8,steer:.3,hop:false,trick:false};
+    rules.step(arcade,input,course,bike,dt);
+    rules.step(simulation,input,course,bike,dt,'simulation');
+  }
+  assert.equal(arcade.load,0);
+  assert.ok(simulation.load>.25);
+  assert.notEqual(simulation.suspension,arcade.suspension);
+  assert.ok(simulation.speed<14);
+  assert.ok(simulation.rearTravel>=0 && simulation.rearTravel<.24);
+});

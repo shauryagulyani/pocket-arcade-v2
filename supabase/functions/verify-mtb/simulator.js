@@ -59,6 +59,23 @@ globalThis.mtbDownhillCore = (() => {
         {end:896,name:'Beacon Run',surface:'Packed dirt',grip:1.02,tint:0x7f655b}
       ]}
   ];
+  // Separate course IDs keep the offline lines clear of all verified records.
+  const mixer=[
+    [pinewood,'Creekside Cut','Technical',7.2,3.4,-1],
+    [environments[1],'Mesa Switchbacks','Expert',6.7,3.7,1],
+    [environments[2],'Gum Creek Ridge','Moderate',7.6,2.6,-1],
+    [environments[3],'Moraine Traverse','Expert',7,3.3,1],
+    [environments[4],'Gravity Skills Loop','Freestyle',8.2,2.8,-1],
+    [environments[5],'Lanterntop Line','Technical',7.1,3.1,1]
+  ];
+  const practiceRoutes=mixer.map(([track,name,rating,width,line,side])=>({
+    ...track,id:track.id+'-alternate',name,rating,width,line,side,practice:true,gold:track.gold+7,
+    rises:track.rises.filter((_,i)=>i%3!==1).map((s,i)=>s+(i%2?-8:7)),
+    rocks:track.rocks.map(([s,x],i)=>[s+(i%2?4:-4),-x*.78]),
+    drops:[.19,.43,.71,.88].map(portion=>Math.round(track.length*portion)),
+    sectors:track.sectors.map((sector,i)=>({...sector,name:i%2===0?['Upper Cut','','Lower Traverse'][i]:sector.name,
+      grip:sector.grip*(i%2?.91:1.03)}))
+  }));
   const trails = [
     {id:'cedar',name:'Cedar Run',rating:'Easy',area:'Forest',length:430,width:7.4,fall:.102,sway:6,twist:50,ramp:1.05,
       rises:[81,166,251,352],rocks:[[108,-2.3],[192,2.1],[294,-2],[372,2.5]],gold:23},
@@ -78,7 +95,8 @@ globalThis.mtbDownhillCore = (() => {
   };
   const version = 1, modernVersion = 2, segments = 4;
   const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
-  const centre = (t,s) => t.sway*(Math.sin(s/t.twist)+.28*Math.sin(s/(t.twist*.44)));
+  const alternateWave=(t,s)=>t.line*t.side*(1-Math.cos(s*.045))*(.68+.32*Math.sin(s*.023));
+  const centre = (t,s) => t.sway*(Math.sin(s/t.twist)+.28*Math.sin(s/(t.twist*.44)))+(t.practice?alternateWave(t,s):0);
   function lowerBound(items, value, get) {
     let first=0, last=items.length;
     while(first<last) {
@@ -97,11 +115,17 @@ globalThis.mtbDownhillCore = (() => {
       const delta=(s-t.rises[i])/3.7;
       if (Math.abs(delta)<1) height += t.ramp*(1-delta*delta)**2;
     }
+    if(t.practice) {
+      for(let i=lowerBound(t.drops,s-10,number);i<t.drops.length && t.drops[i]<=s+10;i++) {
+        const position=(s-t.drops[i])/10;
+        height-=.86*Math.sin(position*Math.PI)*(1-Math.abs(position))**2;
+      }
+    }
     return height;
   }
   const slope = (t,s) => (ground(t,s+.25)-ground(t,s-.25))*2;
   function heading(t,s) {
-    if(!t.dynamics) return Math.atan2(centre(t,s+.4)-centre(t,s-.4),.8);
+    if(!t.dynamics || t.practice) return Math.atan2(centre(t,s+.4)-centre(t,s-.4),.8);
     const frequency=1/t.twist;
     const harmonic=frequency/.44;
     return Math.atan(t.sway*(frequency*Math.cos(s*frequency)+.28*harmonic*Math.cos(s*harmonic)));
@@ -109,7 +133,15 @@ globalThis.mtbDownhillCore = (() => {
   const bend = (t,s) => (heading(t,s+1.5)-heading(t,s-1.5))/3;
   const sector = (t,s) => t.sectors && (t.sectors.find(item=>s<item.end) ?? t.sectors.at(-1));
   const checkpointAt=(t,gate)=>gate<=0?0:t.sectors?.[gate-1]?.end ?? gate*t.length/segments;
-  function bank(t,s) { return t.sectors ? clamp(-bend(t,s)*12,-.29,.29) : 0; }
+  function bank(t,s) { return t.sectors ? clamp(-bend(t,s)*(t.practice?17:12),-.29,.29) : 0; }
+  function surfaceGrip(t,s) {
+    const index=t.sectors.findIndex(surface=>s<surface.end);
+    if(index<0) return t.sectors.at(-1).grip;
+    const current=t.sectors[index], next=t.sectors[index+1];
+    if(!next || s<current.end-8) return current.grip;
+    const fraction=(s-current.end+8)/8;
+    return current.grip+(next.grip-current.grip)*fraction*fraction*(3-2*fraction);
+  }
   function height(t,s,offset) {
     return ground(t,s)+bank(t,s)*clamp(offset,-t.width/2,t.width/2);
   }
@@ -122,7 +154,7 @@ globalThis.mtbDownhillCore = (() => {
     return {s:0,offset:0,speed:0,lateral:0,time:0,hop:0,vy:0,flip:0,rotation:0,compression:0,steer:0,
       checkpoint:0,landed:0,tricks:0,penalty:0,collisions:0,done:false,hopHeld:false,trickHeld:false,ramp:-1,rock:-1,
       suspension:0, rearTravel:0, wheel:0, trickAxis:0, combo:0, lastTrick:'', trickTime:-Infinity,
-      yaw:0,lean:0,pitch:0,slip:0,crashTime:0,landing:0,drive:0,crank:0};
+      yaw:0,lean:0,pitch:0,slip:0,crashTime:0,landing:0,drive:0,crank:0,load:0,suspensionSpeed:0,rearSpeed:0};
   }
 
   function resetAtGate(run,t) {
@@ -131,13 +163,14 @@ globalThis.mtbDownhillCore = (() => {
     run.ramp=run.rock=-1;
     run.combo=run.trickAxis=run.compression=run.suspension=0;
     run.rearTravel=run.yaw=run.lean=run.pitch=run.slip=run.crashTime=run.landing=run.drive=0;
+    run.load=run.suspensionSpeed=run.rearSpeed=0;
     run.time+=2.5;
     run.penalty++;
   }
 
-  function step(run,input,t,bike,dt) {
+  function step(run,input,t,bike,dt,handling) {
     if (run.done) return;
-    if (t.dynamics===modernVersion) { ride(run,input,t,bike,dt);return; }
+    if (t.dynamics===modernVersion) { ride(run,input,t,bike,dt,handling==='simulation');return; }
     run.time+=dt;
     const riding = run.hop===0;
     const off = Math.abs(run.offset)>t.width/2-.34;
@@ -208,7 +241,7 @@ globalThis.mtbDownhillCore = (() => {
     run.collisions++;
   }
 
-  function ride(run,input,t,bike,dt) {
+  function ride(run,input,t,bike,dt,simulation) {
     run.time+=dt;
     if(run.crashTime>0) {
       run.crashTime-=dt;
@@ -222,23 +255,31 @@ globalThis.mtbDownhillCore = (() => {
     const grounded=run.hop===0;
     const surface=sector(t,run.s);
     const offTrail=Math.max(0,Math.abs(run.offset)-t.width*.5+.28);
-    const traction=surface.grip*bike.grip*(1-Math.min(.55,offTrail*.26));
+    const grip=simulation?surfaceGrip(t,run.s):surface.grip;
+    const traction=grip*bike.grip*(1-Math.min(.55,offTrail*(simulation?.36:.26)));
     const oldGround=height(t,run.s,run.offset);
     const grade=(height(t,run.s+.4,run.offset)-height(t,run.s-.4,run.offset))/.8;
     const drag=.014*run.speed*run.speed+run.speed*(.11+Math.min(.31,offTrail*.2));
     const brake=grounded?input.brake:0;
     const pedal=grounded?input.drive*(1-.65*brake):0;
-    const stopping=Math.min(12*traction,14*brake);
+    const effort=simulation?pedal*(.81+.25*(1-Math.min(1,run.speed/(bike.top*.8)))):pedal;
+    const demand=simulation?Math.min(.84,Math.abs(run.lateral)*.095+Math.abs(run.yaw)*run.speed*.094):0;
+    if(simulation) {
+      const load=grounded?clamp(brake*.78+grade*.60-pedal*.25,-.57,.8):-.24;
+      run.load=approach(run.load,load,grounded?9:3,dt);
+    }
+    const brakeLimit=simulation?12*traction*Math.sqrt(1-demand*demand)*(1+run.load*.17):12*traction;
+    const stopping=Math.min(brakeLimit,14*brake);
     if(brake>.9 && input.drive<.1 && run.speed<.25) run.speed=0;
-    else run.speed=clamp(run.speed+(pedal*bike.power-9.81*grade-drag-stopping)*dt,0,bike.top);
+    else run.speed=clamp(run.speed+(effort*bike.power-9.81*grade-drag-stopping)*dt,0,bike.top);
     run.drive=approach(run.drive,pedal,6,dt);
 
     const curve=bend(t,run.s);
-    const slip=grounded?clamp(brake*.9+Math.abs(input.steer)*run.speed*.023-traction*.5,0,1):run.slip*.95;
+    const slip=grounded?clamp(brake*.9+Math.abs(input.steer)*run.speed*.023+demand*.32-traction*.5,0,1):run.slip*.95;
     run.slip=approach(run.slip,slip,9,dt);
-    run.steer=approach(run.steer,input.steer,8,dt);
+    run.steer=approach(run.steer,input.steer,simulation?(grounded?5+traction*2:3.4):8,dt);
     const aim=run.steer*(.19+.19/(1+run.speed*.16))-curve*run.speed*.21;
-    run.yaw=approach(run.yaw,aim,grounded?5*traction:1.9,dt);
+    run.yaw=approach(run.yaw,aim,grounded?5*traction*(simulation?1-run.slip*.42:1):simulation?1.05:1.9,dt);
     const lateral=run.speed*Math.sin(run.yaw)-Math.atan(bank(t,run.s))*2.3;
     run.lateral=approach(run.lateral,lateral,grounded?Math.max(1.5,6*traction-3*run.slip):1.3,dt);
     const offset=run.offset+run.lateral*dt;
@@ -246,7 +287,7 @@ globalThis.mtbDownhillCore = (() => {
     const newGround=height(t,next,offset);
     const targetLean=Math.atan(bank(t,run.s))-clamp(run.lateral*.12+run.steer*.48,-.77,.77);
     run.lean=approach(run.lean,targetLean,grounded?7.5:2.6,dt);
-    const pitch=Math.atan(grade)+(grounded?-.13*brake:.12*Math.sign(run.vy));
+    const pitch=Math.atan(grade)+(grounded?-.13*(simulation?run.load:brake):.12*Math.sign(run.vy));
     run.pitch=approach(run.pitch,pitch,grounded?10:3,dt);
     run.landing=Math.max(0,run.landing-7*dt);
     run.compression*=Math.exp(-8*dt);
@@ -255,7 +296,8 @@ globalThis.mtbDownhillCore = (() => {
     const takeoff=ramp<t.rises.length && t.rises[ramp]>run.s && t.rises[ramp]<=next;
     if(grounded && ((input.hop && !run.hopHeld && run.speed>2.3) || (takeoff && run.speed>9))) {
       run.hop=.028;
-      run.vy=takeoff?3.7+t.ramp*.62+run.speed*.1:4.9;
+      run.vy=simulation?(takeoff?3.1+t.ramp*.75+run.speed*.12:4.5)*(1-run.load*.19):
+        takeoff?3.7+t.ramp*.62+run.speed*.1:4.9;
     }
     if(run.hop>0) {
       if(input.trick && !run.trickHeld && run.rotation===0 && run.vy>1) {
@@ -266,7 +308,7 @@ globalThis.mtbDownhillCore = (() => {
         run.flip=Math.max(0,run.flip-dt);
         run.rotation=(1-run.flip/(run.trickAxis?.57:.50))*Math.PI*2;
       }
-      run.vy-=12.1*dt;
+      run.vy-=(simulation?10.15:12.1)*dt;
       run.hop+=run.vy*dt+oldGround-newGround;
       if(run.hop<=0) {
         const impact=Math.max(0,-run.vy+(newGround-oldGround)/dt);
@@ -301,8 +343,19 @@ globalThis.mtbDownhillCore = (() => {
     }
     const travel=bike.travel ?? 1;
     const chatter=grounded?(1-surface.grip)*Math.sin(next*8)*.09*Math.min(1,run.speed/8):0;
-    run.suspension=approach(run.suspension,clamp((run.compression+brake*.072+chatter)*travel,0,.27),21,dt);
-    run.rearTravel=approach(run.rearTravel,clamp((run.compression*.88+pedal*.031-chatter)*Math.max(0,travel-.52),0,.21),16,dt);
+    const front=clamp((run.compression+brake*.072+chatter+(simulation?run.load*.05:0))*travel,0,.27);
+    const rear=clamp((run.compression*.88+pedal*.031-chatter-(simulation?run.load*.036:0))*Math.max(0,travel-.52),0,.21);
+    if(simulation) {
+      run.suspensionSpeed+=(front-run.suspension)*195*dt;
+      run.suspensionSpeed*=Math.exp(-13*dt);
+      run.suspension=clamp(run.suspension+run.suspensionSpeed*dt,0,.29);
+      run.rearSpeed+=(rear-run.rearTravel)*160*dt;
+      run.rearSpeed*=Math.exp(-12*dt);
+      run.rearTravel=clamp(run.rearTravel+run.rearSpeed*dt,0,.23);
+    } else {
+      run.suspension=approach(run.suspension,front,21,dt);
+      run.rearTravel=approach(run.rearTravel,rear,16,dt);
+    }
     run.wheel=(run.wheel+run.speed*dt/.4)%(Math.PI*2);
     run.crank=(run.crank+(2.4+run.speed*.19)*run.drive*dt)%(Math.PI*2);
     run.s=next;
@@ -394,6 +447,6 @@ globalThis.mtbDownhillCore = (() => {
     return {version:modernVersion,time:Math.round(run.time*1000)/1000,frames,score:Math.round(run.time*1000)};
   }
 
-  return {trails,environments,pinewood,bikes,create,step,resetAtGate,centre,ground,slope,heading,bank,height,sector,checkpointAt,
+  return {trails,environments,practiceRoutes,pinewood,bikes,create,step,resetAtGate,centre,ground,slope,heading,bank,height,sector,checkpointAt,
     timeText,ghostAt,interpolate,rewindBuffer,frameOf,recordInput,replayVerified,tickRate,maxTicks,version,modernVersion,segments};
 })();

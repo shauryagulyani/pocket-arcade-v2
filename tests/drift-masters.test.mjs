@@ -42,3 +42,16 @@ test('the handbrake produces more slip while service braking reduces speed',()=>
   assert.ok(sliding.slip>regular.slip);
   assert.ok(stopping.speed<35);
 });
+
+test('a tandem leader stays on the course and rewards trailing instead of passing',()=>{
+  const {driftLead,driftTandem}=runInNewContext(source+'\n({driftLead,driftTandem})',{registerGame(){}});
+  for(const track of Object.values(drift.driftCircuits)) {
+    for(let time=0;time<45;time+=.25) {
+      const leader=driftLead(track,time,{});
+      const dx=Math.cos(leader.yaw)*40,dy=Math.sin(leader.yaw)*40;
+      assert.equal(drift.driftOnRoad(track,leader.x,leader.y),true);
+      assert.equal(driftTandem({x:leader.x-dx,y:leader.y-dy},leader),true);
+      assert.equal(driftTandem({x:leader.x+dx,y:leader.y+dy},leader),false);
+    }
+  }
+});

@@ -17,6 +17,8 @@ export const playlist = `
     <div role="group" aria-label="Choose a mode">
       <button type="button" data-arena-mode="free" aria-pressed="true">Free Build</button>
       <button type="button" data-arena-mode="cpu" aria-pressed="false">CPU Practice</button>
+      <button type="button" data-arena-mode="edit-course" aria-pressed="false">Edit Course</button>
+      <button type="button" data-arena-mode="build-course" aria-pressed="false">Build Challenge</button>
       <button type="button" data-arena-mode="online" aria-pressed="false">Online 1v1</button>
     </div>
     <div class="bb-cpu-options" data-cpu-options hidden><label>Difficulty
@@ -56,6 +58,7 @@ export const arcadeHud = `
       <div class="bb-inventory-slots">${slots(true)}</div>
     </div>
   </div>
+  <output class="bb-course" data-practice-course hidden></output>
   <div class="bb-countdown" data-countdown hidden aria-live="polite"></div>
   <div class="bb-overlay" data-result hidden>
     <div class="bb-modal-card">
@@ -107,6 +110,8 @@ export const lobbyMarkup = `
       <p data-arena-detail></p>
       <button type="button" data-arena-mode="free">Free Build <span>Solo · Unlimited materials</span></button>
       <button type="button" data-arena-mode="cpu">CPU Practice <span>Timed paint-tag matches</span></button>
+      <button type="button" data-arena-mode="edit-course">Edit Course <span>Open three walls for time</span></button>
+      <button type="button" data-arena-mode="build-course">Build Challenge <span>Wall, ramp and elevated floor</span></button>
       <button type="button" data-arena-mode="online">Online 1v1 <span>Private rooms</span></button>
       <div class="bb-lobby-options">
         <button type="button" data-open-locker>Locker</button>

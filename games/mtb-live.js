@@ -1,9 +1,43 @@
-function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
+const mtbRemotePose=(()=>{
+  const channels=['s','offset','hop','lean','yaw'];
+  const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+  function accept(current,packet,at) {
+    const [serial,s,offset,hop,lean,yaw,checkpoint=0]=packet;
+    if(current && serial<=current.serial) return current;
+    const next={s:s/10,offset:offset/30,hop:hop/10,lean:lean/100,yaw:yaw/100,checkpoint};
+    if(!current) return {serial,at,previous:next,target:next,state:{...next},interval:250};
+    const interval=clamp(at-current.at,140,650);
+    const restart=next.s<current.target.s-2 || next.s>current.target.s+26 || at-current.at>1800;
+    current.interval=interval;
+    current.previous=restart?next:current.target;
+    current.target=next;current.at=at;current.serial=serial;
+    if(restart) Object.assign(current.state,next,{speed:0});
+    return current;
+  }
+  function render(rider,at) {
+    const age=at-rider.at;
+    const fraction=clamp((age+rider.interval-230)/rider.interval,0,1.32);
+    const {state,previous,target}=rider;
+    for(const key of channels) state[key]=previous[key]+(target[key]-previous[key])*fraction;
+    state.hop=Math.max(0,state.hop);
+    state.checkpoint=target.checkpoint;
+    state.speed=age>750?0:clamp((target.s-previous.s)*1000/rider.interval,0,26);
+    state.wheel=state.s/.4;
+    state.crank=state.wheel*.36;
+    state.steer=clamp(state.yaw*3,-1,1);
+    state.suspension=0;state.rearTravel=0;state.rotation=0;state.compression=0;
+    return state;
+  }
+  return {accept,render};
+})();
+function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate}) {
   const rules=mtbDownhillCore;
   const escape=arcadeOnline.escape;
-  root.innerHTML='<summary>Live MTB racing</summary><div data-mtb-live-controls></div><div data-mtb-live-roster></div><p class="v5-status" role="status" data-mtb-live-message></p>';
+  root.innerHTML='<summary>Live MTB racing</summary><div data-mtb-live-controls></div><div data-mtb-live-roster></div><div data-mtb-live-rankings></div><p class="v5-status" role="status" data-mtb-live-message></p>';
   const controls=root.querySelector('[data-mtb-live-controls]');
   const roster=root.querySelector('[data-mtb-live-roster]');
+  const rankPanel=root.querySelector('[data-mtb-live-rankings]');
+  let boardTrack,rankBusy=false,rankPeriod='weekly';
   const status=root.querySelector('[data-mtb-live-message]');
   const button=(action,label,disabled)=>`<button class="btn" data-live-action="${action}" ${disabled?'disabled':''}>${label}</button>`;
   async function api(action,args={}) {
@@ -15,7 +49,8 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
   }
   let room,latency,clock=0,timer,opened=false,busy=false,pollDone=null,joinedRound='',seenRound='';
   let sequence=0,localRun,armed=false,external=false,friends=[],invites=[],party=null;
-  const rivals=new Map();
+  const rivals=new Map(), positions=[], spectators=[];
+  let watching=null;
   let ordered=[];
   const roundKey=value=>value?.id+':'+value?.round;
   const me=value=>value?.riders.find(rider=>rider.me);
@@ -36,10 +71,12 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
     } else if(!signedIn()) {
       setMarkup(controls,`<p>Connect a named arcade profile to join live rooms.</p>${button('connect','Open account settings')}`);
     } else if(!room) {
-      const disabled=!selected().track.dynamics || !canRide();
+      const disabled=!canRide();
+      const trail=selected().track;
+      const official=trail.dynamics && !trail.practice;
       setMarkup(controls,`<div class="mtb-live-actions">
-        ${button('queue','Find public race',disabled)}${button('create','Create private race',disabled)}
-        ${button('browse','Refresh invitations')}
+        ${button('queue','Find public ranked race',disabled||!official)}${button('create','Create private race',disabled||!official)}
+        ${button('browse','Refresh invitations')}${button('rankings','Ranked results',!official)}
         </div><form data-mtb-live-join><label>Private race code
         <input name="code" required maxlength="12" pattern="[0-9a-fA-F]{12}" autocomplete="off" spellcheck="false">
         </label><button class="btn" ${disabled?'disabled':''}>Join by code</button></form>
@@ -52,7 +89,7 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
       const inviteForm=lobby && friends.length?`<form data-mtb-live-invite><label>Invite friend
         <select name="friend">${friends.map(friend=>`<option value="${escape(friend.id)}">${escape(friend.username)}</option>`).join('')}</select>
         </label><button class="btn">Send invitation</button></form>`:'';
-      setMarkup(controls,`<p><strong>${escape(trackName(room.track))}</strong> · ${room.visibility==='public'?'Public race':'Private race'} · Round ${room.round}
+      setMarkup(controls,`<p><strong>${escape(trackName(room.track))}</strong> · ${room.visibility==='public'?'Public ranked race':'Private casual race'} · Round ${room.round}
         ${room.visibility==='private'&&lobby?` · Code <code>${escape(room.code)}</code>`:''}</p>
         <div class="mtb-live-actions">
         ${lobby?button(ready?'unready':'ready',ready?'Cancel ready':'Ready',!canRide()):''}
@@ -64,6 +101,29 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
         ${button('leave','Leave live room')}</div>${inviteForm}`);
     }
     if(!room) setMarkup(roster,'');
+    if(room || boardTrack!==selected().track.id) rankPanel.replaceChildren();
+  }
+  async function rankings(period=rankPeriod) {
+    if(rankBusy) return;
+    const trail=selected().track;
+    if(!trail.dynamics || trail.practice) return;
+    rankBusy=true;
+    try {
+      const board=await arcadeOnline.rankRpc('arcade_v83_mtb_rankings',{course:trail.id,board:period},signal);
+      if(signal.aborted || room || selected().track.id!==trail.id) return;
+      boardTrack=trail.id;rankPeriod=period;
+      rankPanel.innerHTML=`<h3>Ranked live results · ${escape(trail.name)}</h3>
+        <label>Period <select data-live-rank-period>
+          <option value="weekly" ${period==='weekly'?'selected':''}>This week</option>
+          <option value="all" ${period==='all'?'selected':''}>All time</option>
+        </select></label>
+        ${board.length?`<ol class="mtb-ranks">${board.map(row=>`<li>
+          <strong>${escape(row.rider)}${row.mine?' (you)':''}</strong>
+          <span>${formatTime(row.score)} · ${escape(rules.bikes[row.bike].name)}</span></li>`).join('')}</ol>`:
+          '<p>Verified finishes from public races appear here.</p>'}`;
+    } catch(error) {
+      if(!signal.aborted) status.textContent=error.message;
+    } finally {rankBusy=false;}
   }
   function trackName(id) { return rules.environments.find(track=>track.id===id)?.name ?? id; }
   function updateRoster() {
@@ -76,7 +136,9 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
             rider.pose?`Checkpoint ${rider.pose[6]} / 4`:'Waiting for position';
       return `<li><div><strong>${room.phase==='lobby'?'':index+1+'. '}${escape(rider.name)}${rider.me?' (you)':''}</strong>
         <small>${escape(rules.bikes[rider.bike]?.name || '')}${rider.host?' · Host':''}${rider.connected?'':' · Disconnected'}</small></div>
-        <span>${detail}</span></li>`;
+        <span>${detail}</span>
+        ${!rider.me && rider.pose && room.phase==='racing' && (external || me(room)?.score!==null)
+          ?`<button class="btn" data-live-action="watch" data-id="${escape(rider.key)}">Watch <span class="sr-only">${escape(rider.name)}</span></button>`:''}</li>`;
     }).join('');
     setMarkup(roster,`<p><strong>${title}</strong> <span data-mtb-latency></span></p><ol class="mtb-ranks">${rows}</ol>`);
     const indicator=roster.querySelector('[data-mtb-latency]');
@@ -99,32 +161,25 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
       seenRound=key;
       localRun=null;
       sequence=0;
-      rivals.clear();
+      rivals.clear();watching=null;
       armed=next.phase==='lobby'||next.phase==='countdown';
     }
     room=next;
-    if(!next) { rivals.clear();ordered=[];updateControls();return; }
+    if(!next) { rivals.clear();ordered=[];watching=null;updateControls();return; }
     const rtt=received-t0;
     latency=latency===undefined?rtt:latency*.7+rtt*.3;
-    clock=Date.parse(next.server)-received+rtt/2;
+    const offset=Date.parse(next.server)-received+rtt/2;
+    clock=clock && Math.abs(clock-offset)<1200?clock*.83+offset*.17:offset;
     external=next.phase==='racing'&&key!==joinedRound&&!armed;
     const visible=new Set();
     for(const rider of next.riders) {
       if(rider.me || !rider.pose || !rider.connected || rider.score!==null) continue;
       visible.add(rider.key);
-      const [serial,s,offset,hop,lean,yaw]=rider.pose;
-      const target={s:s/10,offset:offset/30,hop:hop/10,lean:lean/100,yaw:yaw/100};
-      const current=rivals.get(rider.key);
-      if(!current) rivals.set(rider.key,{state:{...target},target,serial});
-      else if(current.serial!==serial) {
-        if(Math.abs(current.state.s-target.s)>25) Object.assign(current.state,target);
-        current.target=target;
-        current.serial=serial;
-      }
+      rivals.set(rider.key,mtbRemotePose.accept(rivals.get(rider.key),rider.pose,received));
     }
     for(const key of rivals.keys()) if(!visible.has(key)) rivals.delete(key);
     rank();updateControls();updateRoster();
-    if(external) status.textContent='This round is already under way. You can join the next round.';
+    if(external && !watching) status.textContent='This round is already under way. Watch a rider or join the next round.';
   }
   function packet() {
     if(document.hidden || !localRun || room.phase!=='racing' || localRun.done) return undefined;
@@ -201,6 +256,7 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
     if(!control) return;
     const action=control.dataset.liveAction;
     if(action==='connect') {show('online');return;}
+    if(action==='rankings') {rankings();return;}
     if(action==='copy' && room) {
       const copied=()=>{status.textContent='Race code copied.';};
       const manual=()=>{status.textContent='Select and copy the race code shown above.';};
@@ -211,8 +267,16 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
     if(['browse','create','queue'].includes(action)) {command(action,action==='browse'?{}:chosen());return;}
     if(action==='accept') {command(action,{...chosen(),reference:control.dataset.id});return;}
     if(!room) return;
+    if(action==='watch') {
+      watching=control.dataset.id;
+      onSpectate(room);
+      return;
+    }
     if(action==='leave' && livePhase() && !confirm('Leave this live race?')) return;
     command(action,{reference:room.id,...(action==='ready'?{bike_id:chosen().bike_id}:{})});
+  },{signal});
+  root.addEventListener('change',event=>{
+    if(event.target.matches('[data-live-rank-period]')) rankings(event.target.value);
   },{signal});
   root.addEventListener('submit',event=>{
     const form=event.target;
@@ -229,7 +293,9 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
       return place<0?'—':(place+1)+' / '+ordered.length;
     },
     observe(run) {localRun=run;},
-    step(delta) {
+    subject:()=>rivals.get(watching)?.state ?? null,
+    otherRiders:()=>spectators,
+    step() {
       if(room && livePhase() && armed && room.ticket && roundKey(room)!==joinedRound && canRide()) {
         const left=Date.parse(room.start)-performance.now()-clock;
         if(left>0) {
@@ -242,11 +308,12 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
           }
         }
       }
-      const blend=1-Math.exp(-delta*12);
-      const positions=[];
-      for(const {state,target} of rivals.values()) {
-        for(const key of ['s','offset','hop','lean','yaw']) state[key]+=(target[key]-state[key])*blend;
+      positions.length=spectators.length=0;
+      const at=performance.now();
+      for(const [id,rider] of rivals) {
+        const state=mtbRemotePose.render(rider,at);
         positions.push(state);
+        if(id!==watching) spectators.push(state);
       }
       return positions;
     },

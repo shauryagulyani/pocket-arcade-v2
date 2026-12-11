@@ -392,3 +392,9 @@ body.season-banner-active .arcade-progress-banner {background:linear-gradient(12
 @media (pointer:coarse) {
   .drift-touch {display:flex;justify-content:center;touch-action:none}
 }
+
+.mtb-live-actions[data-mtb-replay-controls][hidden] {display:none}
+
+.drift-garage {margin:.65rem 0;padding:.55rem .75rem;background:var(--panel);border-radius:8px}
+.drift-garage summary {cursor:pointer;font-weight:700}
+.drift-garage .drift-options {margin-top:.6rem}

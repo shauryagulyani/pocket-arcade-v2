@@ -633,3 +633,9 @@ body[data-view="buildbattle"] main { max-width:1560px; padding-top:12px; }
 .bb-color-friendly .bb-meter i {background:#7ec7f4}
 .bb-color-friendly .bb-item-meter i {background:#ffd47b}
 .bb-color-friendly .bb-shield-meter i {background:#e0b4ff}
+
+.bb-course:not([hidden]) {
+  position:absolute;left:50%;top:76px;transform:translateX(-50%);max-width:90%;
+  padding:6px 10px;background:#182932ef;border:1px solid #77949c;border-radius:6px;
+  font:700 13px system-ui;color:#eff4f3;text-align:center;pointer-events:none;
+}

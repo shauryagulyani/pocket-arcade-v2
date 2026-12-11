@@ -21,3 +21,17 @@ for(const track of core.environments) {
     assert.notEqual(field[0].state.time,field[1].state.time);
   });
 }
+
+for(const track of core.practiceRoutes) {
+  test('both riders can complete the Simulation line at '+track.name,()=>{
+    const field=rivals.create();
+    for(let i=0;i<core.maxTicks && field.some(rider=>!rider.state.done);i++) {
+      rivals.step(field,track,1/core.tickRate,'simulation');
+    }
+    for(const {state} of field) {
+      assert.equal(state.checkpoint,core.segments);
+      assert.equal(state.s,track.length);
+      assert.ok(state.time<100);
+    }
+  });
+}

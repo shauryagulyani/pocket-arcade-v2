@@ -23,6 +23,7 @@ begin
 
   assert not has_table_privilege('authenticated','arcade_private.v83_mtb_results','select,insert,update,delete');
   assert not has_table_privilege('authenticated','arcade_private.v83_mtb_members','select,insert,update,delete');
+  assert not has_function_privilege('anon','public.arcade_v83_mtb_rankings(text,text)','execute');
   assert not has_function_privilege('anon','public.arcade_v83_mtb_progress(text,text)','execute');
   assert not has_function_privilege('anon','public.arcade_v83_mtb_live(text,uuid,text,text,text,smallint[],uuid)','execute');
   assert not has_function_privilege('authenticated','public.arcade_v83_mtb_verify(text,uuid,uuid,uuid,integer,integer)','execute');
@@ -72,6 +73,7 @@ begin
   execute 'set local role authenticated';
   assert public.arcade_v83_mtb_live('sync',race)->'riders'->0->>'score'='63000';
   assert public.arcade_v82_mtb('all','pinewood','hardtail')='[]'::jsonb;
+  assert public.arcade_v83_mtb_rankings('pinewood','all')='[]'::jsonb;
   assert public.arcade_v83_mtb_progress()->>'xp'='25';
   assert public.arcade_v83_mtb_progress()->'challenges'->1->>'progress'='1';
   assert public.arcade_v83_mtb_progress('claim','daily')->>'claimedNow'='true';
@@ -120,6 +122,17 @@ begin
       assert state->>'id'<>public_race::text and jsonb_array_length(state->'riders')=1;
     end if;
   end loop;
+  execute 'reset role';
+  insert into arcade_private.v83_mtb_results(room,round,player,track,bike,start_at,finished_at,score)
+    values(public_race,1,host,'frozen','downhill',clock_timestamp(),clock_timestamp(),62000),
+      (public_race,2,host,'frozen','enduro',clock_timestamp(),clock_timestamp(),61000),
+      (public_race,1,guest,'frozen','trail',clock_timestamp(),clock_timestamp(),60000);
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claim.sub',host::text,true);
+  state:=public.arcade_v83_mtb_rankings('frozen','weekly');
+  assert jsonb_array_length(state)=2;
+  assert state->0->>'rider'='MTBLiveGuest';
+  assert (state->1->>'score')::integer=61000 and (state->1->>'mine')::boolean;
   execute 'reset role';
 end;
 $$;

@@ -3,9 +3,9 @@ import { DEFAULT_PITCH, limitPitch } from './camera.js?v=8.4';
 import { createPhysics } from './physics.js?v=8.3';
 import { createBuilding, MATERIALS, PIECES, pieceSlot, placementTarget } from './building.js?v=8.3';
 import { createBuildAudio } from './build-audio.js';
-import { createRound, harvestLabel, SCORE_LIMIT, tickRound, useSelected } from './arcade.js?v=8.3-drills';
+import { createRound, createPracticeCourse, scorePracticeCourse, harvestLabel, SCORE_LIMIT, tickRound, useSelected } from './arcade.js?v=8.3-courses';
 import { ITEMS } from './items.js';
-import { arcadeHud, playlist, lobbyMarkup } from './arcade-ui.js?v=8.3-drills';
+import { arcadeHud, playlist, lobbyMarkup } from './arcade-ui.js?v=8.3-courses';
 import { createOnlineMatch, encodeControls } from './online-match.js?v=8.3';
 import { mountRoom } from './online-room.js?v=9';
 import { ARENAS, starterArena } from './arenas.js';
@@ -425,7 +425,21 @@ export function mountPractice(root, engine, initialMode = 'free', roomCode) {
     } else focus();
   }
 
-  let recordedWin = false;
+  const practiceOutput=root.querySelector('[data-practice-course]');
+  let recordedWin = false, course=null;
+  function scoreCourse(tile,edited) {
+    if(!course || course.finished) return;
+    scorePracticeCourse(course,tile,edited);
+    if(course.finished) {
+      const records=store.d.saves.buildBattleCourses ||= {};
+      const duration=Math.round(state.time*1000);
+      if(!records[playlistMode] || duration<records[playlistMode]) {
+        records[playlistMode]=duration;store.save();
+      }
+      course.time=state.time;
+      say('Course complete');
+    }
+  }
   function resetRound(next = playlistMode) {
     recordedWin = false;
     if (soundOn() && !lobby) audio.unlock();
@@ -434,6 +448,9 @@ export function mountPractice(root, engine, initialMode = 'free', roomCode) {
     inventory.hidden = true;
     if (next !== 'online') room.close();
     playlistMode = next;
+    course=null;
+    practiceOutput.hidden=true;
+    const training=['edit-course','build-course'].includes(next);
     online.hidden = next !== 'online';
     for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.arenaMode === next));
     clear.hidden = next !== 'free';
@@ -457,7 +474,11 @@ export function mountPractice(root, engine, initialMode = 'free', roomCode) {
     netBar.hidden = true;
     seat = 0;
     label(opponent, next==='cpu' && cpuDrill.value==='tracking'?'Target':'CPU');
-    state = createRound(engine, next, difficulty.value, starterArena(map,showcase),cpuDrill.value);
+    state = createRound(engine, training?'free':next, difficulty.value, starterArena(map,showcase),cpuDrill.value);
+    if(training) {
+      course=createPracticeCourse(state,next);
+      practiceOutput.hidden=false;
+    }
     selectSlot(state.p[0].slot);
     selection.rotation = 0;
     say('');
@@ -502,6 +523,7 @@ export function mountPractice(root, engine, initialMode = 'free', roomCode) {
     if (!reason) {
       play(tile.material);
       say(PIECES[tile.k - 1] + ' placed', .65);
+      scoreCourse(tile,false);
     }
     return reason;
   }
@@ -519,8 +541,9 @@ export function mountPractice(root, engine, initialMode = 'free', roomCode) {
       if (reason) say(reason);
       else {
         play(edit.tile.material ?? edit.tile.owner, true);
-        edit = undefined;
         say('Edit confirmed');
+        scoreCourse({...edit.tile,mask:edit.mask},true);
+        edit = undefined;
       }
       return;
     }
@@ -661,6 +684,13 @@ export function mountPractice(root, engine, initialMode = 'free', roomCode) {
 
   function renderMatch() {
     const match = state.match;
+    if(course) {
+      const objective=course.edit?'Confirm an opening in each wall':'Place a wall, ramp and elevated floor';
+      const best=store.d.saves.buildBattleCourses?.[playlistMode];
+      const duration=(course.time ?? state.time).toFixed(1)+' s';
+      label(practiceOutput,course.finished?'Completed in '+duration+(best?' · Best '+(best/1000).toFixed(1)+' s':''):
+        objective+' · '+course.completed.size+'/'+course.target+' · '+duration);
+    }
     countdown.hidden = match.phase !== 'countdown' || (playlistMode === 'online' && !online.hidden);
     if (!countdown.hidden) {
       const value = String(Math.max(1, Math.ceil(match.countdown)));
@@ -736,7 +766,7 @@ export function mountPractice(root, engine, initialMode = 'free', roomCode) {
     const turn = Number(down('lookRight')) - Number(down('lookLeft'));
     const tilt = Number(down('lookDown')) - Number(down('lookUp'));
     aim(turn * dt * 1.9, tilt * dt * .95);
-    const ease = prefs.cameraSmoothing ? 1 - Math.exp(-34 * dt) : 1;
+    const ease = prefs.cameraSmoothing ? 1 - Math.exp(-(edit?57:mode==='build'?46:34) * dt) : 1;
     look.yaw += (aimTarget.yaw - look.yaw) * ease;
     const turns = Math.trunc(look.yaw / TAU) * TAU;
     look.yaw -= turns;

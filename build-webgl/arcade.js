@@ -1,6 +1,6 @@
 
 import { ITEMS } from './items.js';
-import { MATERIALS, placementTarget } from './building.js?v=8.3';
+import { MATERIALS, pieceSlot, placementTarget } from './building.js?v=8.3';
 
 const ROUND_TIME = 90;
 export const SCORE_LIMIT = 10;
@@ -46,6 +46,30 @@ export function createRound(engine, mode, difficulty, showcase, drill = 'duel') 
     remaining: ROUND_TIME, winner: null, nextBuild: 1.6, nextJump: 2, nextBurst: 0
   };
   return state;
+}
+
+export function createPracticeCourse(state, mode) {
+  if(mode==='edit-course') {
+    state.tiles=[5,6,7].map((x,index)=>({x,y:6,l:0,r:0,k:1,owner:0,material:index}));
+    Object.assign(state.p[0],{x:26,y:23});
+    return {edit:true,wallSlots:state.tiles.map(pieceSlot),completed:new Set(),target:3};
+  }
+  state.tiles=[];
+  Object.assign(state.p[0],{x:26,y:22});
+  return {edit:false,completed:new Set(),target:3};
+}
+
+export function scorePracticeCourse(course, tile, edited) {
+  if(!course || course.finished || edited!==course.edit) return;
+  const slot=pieceSlot(tile);
+  if(edited) {
+    if(tile.mask && course.wallSlots.includes(slot)) course.completed.add(slot);
+  } else {
+    if(tile.k===1) course.completed.add('wall');
+    if(tile.k===3) course.completed.add('ramp');
+    if(tile.k===2 && tile.l>0) course.completed.add('floor');
+  }
+  course.finished=course.completed.size===course.target;
 }
 
 function cue(state, kind, source, material) {

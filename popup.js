@@ -172,8 +172,8 @@ function show(view, room) {
       arcadeClubs.reportPanel(app);
     }
   }
-  else if (view === 'season') { titleEl.textContent = 'Season'; cleanup = arcadeSeason.render(app); }
-  else if (view === 'achievements') { titleEl.textContent = 'Achievements'; cleanup = arcadeProgress.render(app); }
+  else if (view === 'season') { titleEl.textContent = 'Season'; cleanup = arcadeSeason.render(app,room); }
+  else if (view === 'achievements') { titleEl.textContent = 'Challenges & achievements'; cleanup = arcadeProgress.render(app); }
   else if (view === 'online') { titleEl.textContent = 'Account settings'; cleanup = arcadeOnline.render(app); }
   else if (view === 'live') { titleEl.textContent = 'Live Arena'; cleanup = arcadeLive.mount(app); }
   else if (view === 'friends' || view === 'multiplayer') { titleEl.textContent = 'Friends'; cleanup = arcadeRooms.render(app, room); }

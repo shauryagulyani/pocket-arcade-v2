@@ -82,7 +82,7 @@ function crossesSlope(tile, occupied) {
   const [dx, dy] = DIRS[ramp.r];
   // The ramp clears the cone in its upper half. Any retained cone section
   // in the lower half intersects the ramp near its foot.
-  return [0, 1, 2, 3].some(i => !removed(cone, i) &&
+  return [0, 1, 2, 3].some(i => !removed(cone, i) && !removed(ramp, i) &&
     ((i % 2 - .5) * dx + (Math.floor(i / 2) - .5) * dy < 0));
 }
 

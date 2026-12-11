@@ -18,6 +18,7 @@ for(let i=0;i<10000 && !run.done;i++) {
 test('server reconstructs the local quantized ride, score and final ghost frame',()=>{
   assert.equal(run.done,true);
   const result=core.replayVerified(track.id,'downhill',controls);
+  assert.equal(result.score,59975);
   assert.equal(result.score,Math.round(run.time*1000));
   assert.deepEqual(result.frames.at(-1),core.frameOf(run));
   assert.ok(result.frames.length>300);
