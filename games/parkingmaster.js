@@ -1,5 +1,139 @@
-(()=>{function game(el){const W=360,H=430,id='parkingmaster';let level=0,x,y,a,v,crashes,hold,done,last,raf,keys=new Set(),elapsed=0;const saved=store.d.saves[id]||{unlocked:0,stars:{}};saved.stars||={};saved.rankedStars||={...saved.stars};const levels=Array.from({length:12},(_,i)=>({target:{x:i%2?285:75,y:65+(i%3)*105,a:i%4===3?Math.PI/2:0},obstacles:[]}));for(let i=0;i<levels.length;i++){const l=levels[i];for(let side of [75,285])for(let yy of [65,170,275]){if(Math.abs(side-l.target.x)<45&&Math.abs(yy-l.target.y)<65)continue;l.obstacles.push([side-15,yy-27,30,54]);}if(i>=3)l.obstacles.push([150,90,60,12]);if(i>=6)l.obstacles.push([150,260,60,12]);if(i>=9)l.obstacles.push([115,180,35,12]);if(l.target.a)l.target.a=0;}
-el.innerHTML=`<div class="hud"><span id="status"></span><button class="btn" id="r">Restart</button></div><label>Level <select id="level"></select></label><canvas width="360" height="430" style="display:block;margin:8px auto;max-width:100%"></canvas><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">${[['a','◀'],['w','▲ Gas'],['s','▼ Reverse'],['d','▶'],[' ','Brake']].map(([k,t])=>`<button class="btn" data-key="${k}" style="touch-action:none">${t}</button>`).join('')}<button class="btn" id="next" hidden>Next level</button></div><p class="hint">WASD / arrows · Space brake · controller RT/LT and left stick. Stop fully inside the green bay, facing either direction.</p>`;const $=s=>el.querySelector(s),c=$('canvas').getContext('2d');function choices(){ $('#level').innerHTML=levels.map((_,i)=>`<option value="${i}" ${i>saved.unlocked?'disabled':''}>${i+1} ${'★'.repeat(saved.stars[i]||0)}</option>`).join('');$('#level').value=level;}function reset(){x=180;y=385;a=-Math.PI/2;v=0;crashes=0;hold=0;elapsed=0;done=false;$('#next').hidden=true;keys.clear();}function corners(xx,yy,aa){return [[-21,-10],[-21,10],[21,-10],[21,10]].map(([u,w])=>[xx+u*Math.cos(aa)-w*Math.sin(aa),yy+u*Math.sin(aa)+w*Math.cos(aa)]);}function collision(xx,yy,aa){let pts=corners(xx,yy,aa);return pts.some(([px,py])=>px<10||px>350||py<10||py>420)||levels[level].obstacles.some(([ox,oy,w,h])=>pts.some(([px,py])=>px>ox&&px<ox+w&&py>oy&&py<oy+h)||[[ox,oy],[ox+w,oy],[ox,oy+h],[ox+w,oy+h]].some(([px,py])=>{let dx=px-xx,dy=py-yy;return Math.abs(dx*Math.cos(aa)+dy*Math.sin(aa))<21&&Math.abs(-dx*Math.sin(aa)+dy*Math.cos(aa))<10;}));}function finish(){done=true;let stars=crashes===0&&elapsed<45?3:crashes<4?2:1;let old=saved.stars[level]||0,ranked=saved.rankedStars[level]||0;saved.stars[level]=Math.max(old,stars);saved.rankedStars[level]=Math.max(ranked,stars);saved.unlocked=Math.min(levels.length-1,Math.max(saved.unlocked,level+1));store.d.saves[id]=saved;store.save();if(!ranked)arcadeWallet.complete(id);submit(id,Object.values(saved.rankedStars).reduce((a,b)=>a+b,0));sfx.win();choices();$('#next').hidden=level===levels.length-1;$('#status').textContent='Parked! '+'★'.repeat(stars);}
-function frame(t){let dt=Math.min(.035,(t-last)/1000||0);last=t;let l=levels[level];if(!done){elapsed+=dt;let p=Array.from(navigator.getGamepads?.()||[]).find(Boolean),gas=keys.has('w')||keys.has('arrowup')||p?.buttons[7]?.pressed,rev=keys.has('s')||keys.has('arrowdown')||p?.buttons[6]?.pressed,turn=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));if(Math.abs(p?.axes[0]||0)>.15)turn=p.axes[0];v=clamp(v+(gas?110:rev?-100:0)*dt,-65,110);if(!gas&&!rev)v*=Math.exp(-3*dt);if(keys.has(' ')||p?.buttons[0]?.pressed)v*=Math.exp(-12*dt);let na=a+turn*v*.023*dt,nx=x+Math.cos(na)*v*dt,ny=y+Math.sin(na)*v*dt;if(collision(nx,ny,na)){if(Math.abs(v)>8){crashes++;sfx.hit();}v=0;}else{x=nx;y=ny;a=na;}let target=l.target;let inside=corners(x,y,a).every(([px,py])=>Math.abs(px-target.x)<19&&Math.abs(py-target.y)<32);hold=inside&&Math.abs(v)<5?hold+dt:0;if(hold>1)finish();else $('#status').textContent=`Level ${level+1} · Hits ${crashes} · ${Math.floor(elapsed)}s`;}
-c.fillStyle='#282e39';c.fillRect(0,0,W,H);c.strokeStyle='#e1d9b5';c.lineWidth=2;c.strokeRect(8,8,344,414);for(let xx of [75,285])for(let yy of [65,170,275])c.strokeRect(xx-22,yy-34,44,68);c.fillStyle='#277e55';c.fillRect(l.target.x-19,l.target.y-32,38,64);c.strokeStyle='#7fffa0';c.strokeRect(l.target.x-19,l.target.y-32,38,64);for(let [ox,oy,w,h] of l.obstacles){c.fillStyle='#63738c';c.fillRect(ox,oy,w,h);c.fillStyle='#b5d7eb';if(h>20)c.fillRect(ox+3,oy+8,w-6,10);}c.save();c.translate(x,y);c.rotate(a);c.fillStyle='#ffad47';c.fillRect(-21,-10,42,20);c.fillStyle='#223747';c.fillRect(5,-8,8,16);c.fillRect(-13,-8,6,16);c.fillStyle='#fff';c.fillRect(18,-8,3,5);c.fillRect(18,3,3,5);c.restore();if(done)overlay(c,W,H,'Perfectly parked!', 'Space for next level / replay');raf=requestAnimationFrame(frame);}
-const kd=e=>{let k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)&&!['SELECT','INPUT'].includes(e.target.tagName)){e.preventDefault();keys.add(k);}},ku=e=>keys.delete(e.key.toLowerCase()),blur=()=>keys.clear();document.addEventListener('keydown',kd);document.addEventListener('keyup',ku);window.addEventListener('blur',blur);el.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);};b.onpointerup=b.onpointercancel=()=>keys.delete(b.dataset.key);});$('#level').onchange=()=>{level=Number($('#level').value);reset();};$('#next').onclick=()=>{level=Math.min(saved.unlocked,level+1);choices();reset();};$('#r').onclick=reset;choices();reset();last=performance.now();raf=requestAnimationFrame(frame);const offSpace=spaceAction(()=>done,()=>{if(!$('#next').hidden)$('#next').click();else reset();});return()=>{offSpace();cancelAnimationFrame(raf);document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);window.removeEventListener('blur',blur);};}registerGame({id:'parkingmaster',name:'Parking Master',icon:'🅿️',desc:'12 parking challenges',order:24,fmt:v=>v+' stars',fn:game});})();
+(() => {
+  function game(root) {
+    const id='parkingmaster', W=360,H=430,dt=1/120;
+    const rules=parkingPhysics;
+    const bindings=arcadeGameBindings.resolve(id);
+    const saved=store.d.saves[id] || {unlocked:0,stars:{}};
+    saved.stars ||= {};saved.rankedStars ||= {...saved.stars};
+    const levels=Array.from({length:12},(_,i)=>{
+      const target={x:i%2?285:75,y:65+(i%3)*105};
+      const obstacles=[];
+      for(const x of [75,285]) for(const y of [65,170,275]) {
+        if(x!==target.x || y!==target.y) obstacles.push([x-15,y-27,30,54]);
+      }
+      if(i>=3) obstacles.push([150,90,60,12]);
+      if(i>=6) obstacles.push([150,260,60,12]);
+      if(i>=9) obstacles.push([115,180,35,12]);
+      return {target,obstacles};
+    });
+    const abort=new AbortController(), events={signal:abort.signal};
+    let level=0, car, hits, elapsed, hold, done, frame, last=0, accumulator=0, confirmHeld=false;
+    const keys=new Set(), pointers=new Map();
+    root.innerHTML=`<div class="hud"><span id="status"></span><button class="btn" id="r">Restart</button></div>
+      <label>Level <select id="level"></select></label>
+      <canvas width="360" height="430" style="display:block;margin:8px auto;max-width:100%" aria-label="Car Parking lot"></canvas>
+      <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
+        ${[['left','◀ Left'],['forward','▲ Gas'],['reverse','▼ Reverse'],['right','Right ▶'],['brake','Brake']]
+          .map(([action,label])=>`<button class="btn" data-key="${action}" style="touch-action:none">${label}</button>`).join('')}
+        <button class="btn" id="next" hidden>Next level</button>
+      </div><p class="hint">WASD / arrows · Space brakes or advances · controller RT/LT and left stick.
+        Centre the car in the green bay, straighten the wheels, and stop. Remap controls in Arcade Settings.</p>`;
+    const $=s=>root.querySelector(s), ctx=$('canvas').getContext('2d');
+    const status=$('#status'), next=$('#next'), picker=$('#level');
+    function choices() {
+      picker.innerHTML=levels.map((_,i)=>`<option value="${i}" ${i>saved.unlocked?'disabled':''}>${i+1}
+        ${'★'.repeat(Math.max(0,Math.min(3,Number(saved.stars[i])||0)))}</option>`).join('');
+      picker.value=level;
+    }
+    function clear() { keys.clear();pointers.clear(); }
+    function reset() {
+      car=rules.reset();hits=hold=elapsed=accumulator=0;done=false;last=0;
+      next.hidden=true;clear();
+    }
+    function finish() {
+      done=true;
+      const stars=hits===0&&elapsed<45?3:hits<4?2:1;
+      const ranked=saved.rankedStars[level] || 0;
+      saved.stars[level]=Math.max(saved.stars[level] || 0,stars);
+      saved.rankedStars[level]=Math.max(ranked,stars);
+      saved.unlocked=Math.min(levels.length-1,Math.max(saved.unlocked,level+1));
+      store.d.saves[id]=saved;store.save();
+      if(!ranked) arcadeWallet.complete(id);
+      submit(id,Object.values(saved.rankedStars).reduce((a,b)=>a+b,0));
+      sfx.win();choices();
+      next.hidden=level===levels.length-1;
+      status.textContent='Parked! '+'★'.repeat(stars);
+    }
+    function draw({target,obstacles},braking) {
+      ctx.fillStyle='#282e39';ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle='#e1d9b5';ctx.lineWidth=2;ctx.strokeRect(8,8,344,414);
+      for(const x of [75,285]) for(const y of [65,170,275]) ctx.strokeRect(x-22,y-34,44,68);
+      ctx.fillStyle=hold>0?'#35966a':'#277e55';ctx.fillRect(target.x-19,target.y-32,38,64);
+      ctx.strokeStyle='#7fffa0';ctx.strokeRect(target.x-19,target.y-32,38,64);
+      if(hold>0) { ctx.fillStyle='#c5ffe0';ctx.fillRect(target.x-16,target.y+27,32*Math.min(1,hold),2); }
+      for(const [x,y,w,h] of obstacles) {
+        ctx.fillStyle='#63738c';ctx.fillRect(x,y,w,h);
+        if(h>20) { ctx.fillStyle='#b5d7eb';ctx.fillRect(x+3,y+8,w-6,10); }
+      }
+      ctx.save();
+      ctx.translate(car.x,car.y);ctx.rotate(car.angle);
+      for(const side of [-1,1]) {
+        ctx.fillStyle='#101720';ctx.fillRect(-15,side*10-2,8,4);
+        ctx.save();ctx.translate(12,side*10);ctx.rotate(car.steering);ctx.fillRect(-4,-2,8,4);ctx.restore();
+      }
+      ctx.fillStyle='#ffad47';ctx.fillRect(-21,-9,42,18);
+      ctx.fillStyle='#223747';ctx.fillRect(5,-8,8,16);ctx.fillRect(-13,-8,6,16);
+      ctx.fillStyle='#fff4cc';ctx.fillRect(18,-8,3,5);ctx.fillRect(18,3,3,5);
+      ctx.fillStyle=braking?'#ff705f':'#862e34';ctx.fillRect(-21,-8,3,5);ctx.fillRect(-21,3,3,5);
+      ctx.restore();
+      if(done) overlay(ctx,W,H,'Perfectly parked!','Space or A to continue');
+    }
+    function advanceLevel() {
+      if(level<levels.length-1) level=Math.min(saved.unlocked,level+1);
+      choices();reset();
+    }
+    function tick(now) {
+      const elapsedFrame=last?Math.min(.15,(now-last)/1000):0;
+      last=now;
+      const pad=Array.from(navigator.getGamepads?.() || []).find(item=>item?.mapping==='standard');
+      const touches=[...pointers.values()];
+      const amount=name=>{
+        const action=bindings[name];
+        return action.codes.some(code=>keys.has(code)) || touches.includes(name)?1:pad?.buttons[action.button]?.value || 0;
+      };
+      const confirm=amount('continue')>.55;
+      if(done && confirm && !confirmHeld) advanceLevel();
+      confirmHeld=confirm;
+      const brake=amount('brake')>.45;
+      const stage=levels[level];
+      if(!done) {
+        const digital=Number(amount('right')>.55)-Number(amount('left')>.55);
+        const forward=amount('forward'), reverse=amount('reverse');
+        const input={drive:forward-reverse,brake:brake || (forward>.3 && reverse>.3),
+          turn:digital || arcadeControllerNav.axis(pad,0)};
+        accumulator+=elapsedFrame;
+        while(accumulator>=dt && !done) {
+          accumulator-=dt;elapsed+=dt;
+          if(rules.advance(car,input,stage.obstacles,dt)>8) { hits++;sfx.hit(); }
+          hold=rules.withinBay(car,stage.target) && Math.abs(car.speed)<3.5 ? hold+dt : 0;
+          if(hold>=1) finish();
+        }
+        if(!done) status.textContent=hold>0?'Hold position…':'Level '+(level+1)+' · Hits '+hits+' · '+Math.floor(elapsed)+'s';
+      }
+      draw(stage,brake);
+      frame=requestAnimationFrame(tick);
+    }
+    document.addEventListener('keydown',event=>{
+      if(event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input,select,textarea,button')) return;
+      if(Object.values(bindings).some(action=>action.codes.includes(event.code))) {
+        event.preventDefault();keys.add(event.code);
+      }
+    },events);
+    document.addEventListener('keyup',event=>keys.delete(event.code),events);
+    window.addEventListener('blur',clear,events);
+    root.addEventListener('pointerdown',event=>{
+      const button=event.target.closest('[data-key]');
+      if(!button) return;
+      event.preventDefault();button.setPointerCapture(event.pointerId);
+      pointers.set(event.pointerId,button.dataset.key);
+    },events);
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])
+      root.addEventListener(type,event=>pointers.delete(event.pointerId),events);
+    picker.onchange=()=>{level=Number(picker.value);reset();};
+    next.onclick=advanceLevel;
+    $('#r').onclick=reset;
+    choices();reset();frame=requestAnimationFrame(tick);
+    return ()=>{abort.abort();cancelAnimationFrame(frame);};
+  }
+  registerGame({id:'parkingmaster',name:'Parking Master',icon:'🅿️',desc:'12 parking challenges',order:24,fmt:v=>v+' stars',fn:game});
+})();

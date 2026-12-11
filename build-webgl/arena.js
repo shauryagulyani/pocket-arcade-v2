@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three/three.module.js';
 import { createWorld } from './world.js';
 import { createModels } from './models.js?v=8.3';
-import { createCamera } from './camera.js?v=8.3';
+import { createCamera } from './camera.js?v=8.4';
 import { createAnimator } from './animation.js';
 import { createArcadeProps } from './arcade-props.js';
 import { ITEMS } from './items.js';

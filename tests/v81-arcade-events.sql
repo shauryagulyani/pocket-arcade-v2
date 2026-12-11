@@ -7,7 +7,7 @@ declare
     'game','snake','starts_at',now()-interval '1 hour','ends_at',now()+interval '2 hours','state','draft');
   key uuid;
 begin
-  insert into auth.users values(owner_id),(admin_id);
+  insert into auth.users(id) values(owner_id),(admin_id);
   insert into public.arcade_profiles(id,username,owner,admin) values
     (owner_id,'EventOwner',true,true),(admin_id,'EventAdmin',false,true);
   assert not has_table_privilege('anon','arcade_private.v81_events','select');

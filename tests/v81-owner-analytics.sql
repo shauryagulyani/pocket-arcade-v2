@@ -7,7 +7,7 @@ declare
   player_code uuid;
   insight jsonb;
 begin
-  insert into auth.users values(owner_id),(admin_id),(player_id);
+  insert into auth.users(id) values(owner_id),(admin_id),(player_id);
   insert into public.arcade_profiles(id,username,owner,admin,created_at) values
     (owner_id,'InsightOwner',true,true,now()),(admin_id,'InsightAdmin',false,true,now()-interval '8 days'),
     (player_id,'InsightPlayer',false,false,now());

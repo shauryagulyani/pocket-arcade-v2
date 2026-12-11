@@ -27,7 +27,7 @@ const arcadeControllerNav = (() => {
         <option value="default">Game default</option><option value="0.08">8%</option>
         <option value="0.18">18%</option><option value="0.3">30%</option><option value="0.45">45%</option>
       </select></label>
-      <p class="hint">Deadzone adjusts analog input in Speed Trials, Rocket Arena, Block World, Mini Golf Courses and MTB Downhill.</p>
+      <p class="hint">Deadzone adjusts analog input in Speed Trials, Rocket Arena, Block World, Mini Golf Courses and MTB Rider 3D.</p>
       <label class="line"><input type="checkbox" data-controller-invert> Invert vertical camera in Block World</label>`;
     const confirm = root.querySelector('[data-controller-confirm]');
     const zone = root.querySelector('[data-controller-deadzone]');
@@ -55,9 +55,9 @@ const arcadeControllerNav = (() => {
     return Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down');
   }
 
-  function move(dir) {
+  function move(dir,root=document) {
     const modal = document.querySelector('dialog[open]');
-    const controls = focusable(modal || document);
+    const controls = focusable(modal || root);
     const current = document.activeElement;
     if (!controls.includes(current)) {
       const target = modal ? controls[0] : controls.find(control=>control.matches('[aria-current=page]')) || controls[0];
@@ -162,5 +162,5 @@ const arcadeControllerNav = (() => {
     window.addEventListener('gamepadconnected',tick);
     window.addEventListener('gamepaddisconnected',tick);
   }
-  return {mount,deadzone,axis,settings};
+  return {mount,deadzone,axis,settings,move};
 })();

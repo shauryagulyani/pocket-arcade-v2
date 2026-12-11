@@ -198,6 +198,33 @@ body[data-view=speed-trials] main {max-width:1100px}
 .speed-viewport canvas {width:100%;height:100%;display:block;outline-offset:-3px}
 .speed-overlay {position:absolute;inset:0;display:grid;align-items:center;justify-items:start;overflow:auto;padding:14px;background:linear-gradient(90deg,#101623d9,#10162311)}
 .mtb-downhill .speed-overlay {align-items:safe center}
+body[data-view=mtb-downhill] main {max-width:1180px}
+.mtb-downhill .mtb-location {font-size:clamp(.9rem,2vw,1.26rem);letter-spacing:0}
+.mtb-downhill .speed-card {width:min(100%,380px)}
+.mtb-hub .speed-hud {display:none}
+.mtb-hub .speed-viewport {border-radius:12px}
+.mtb-hub .speed-overlay {background:linear-gradient(90deg,#101623a8,transparent 78%)}
+.mtb-hub .mtb-hub-card {width:min(100%,416px);background:#171e31f5;border-color:#91a697}
+.mtb-trail-intro {padding-bottom:5px;border-bottom:1px solid #ffffff23}
+.mtb-trail-intro h3 {font-size:clamp(1.45rem,3.4vw,2.35rem);letter-spacing:-.04em}
+.mtb-sector-list,.mtb-progress {color:#becbd4;font-size:.82rem}
+.mtb-progress {font-variant-numeric:tabular-nums}
+.mtb-frame {position:absolute;z-index:1;right:8px;bottom:8px;padding:.35em .55em;border-radius:5px;background:#14182ad9;color:white;font-size:.82rem;pointer-events:none}
+.mtb-frame[hidden] {display:none}
+.mtb-graphics {display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
+.mtb-graphics label {display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mtb-competition[hidden],.mtb-downhill [data-mtb=submit-race][hidden] {display:none}
+.mtb-ranks {display:grid;gap:6px;padding-left:22px}
+.mtb-ranks li {padding:8px;border-radius:7px;background:var(--panel)}
+.mtb-ranks li > * {margin-right:8px}
+.mtb-ranks small {display:block}
+.mtb-invite {display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.mtb-downhill .mtb-garage-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+.mtb-downhill details > label {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.mtb-downhill details input[type=range] {min-width:95px;accent-color:var(--accent)}
+.mtb-downhill .speed-overlay[hidden],.mtb-downhill [data-mtb-hold=rewind][hidden] {display:none}
+.mtb-downhill [data-mtb-hold] {touch-action:none}
+.mtb-bindings {padding-left:20px;columns:2;column-width:230px}
 .speed-card {width:min(100%,340px);color:#fff;background:#171e31ed;padding:15px;border:1px solid #667d95;border-radius:12px}
 .speed-card h3 {margin:0 0 8px;font-size:1.4rem}
 .speed-card p {margin:8px 0}

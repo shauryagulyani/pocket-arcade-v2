@@ -36,3 +36,13 @@ test('1v1 uses normal host snapshots, movement and release scoring',()=>{
   assert.equal(game.p[0].score,3);
   assert.equal(game.owner,1);
 });
+
+test('a player jumping across the court does not narrow a clean release',()=>{
+  const game=engine.init('hoops');
+  game.delay=0;
+  Object.assign(game.p[0],{x:360,y:190});
+  Object.assign(game.p[1],{x:650,y:360,z:27});
+  engine.step(game,[{seq:'open',acts:[{type:'hoops-shot',held:.802}]},{}],dt);
+  assert.equal(game.ball.kind,'shot');
+  assert.equal(game.ball.green,true);
+});

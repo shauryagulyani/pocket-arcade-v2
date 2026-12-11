@@ -35,7 +35,7 @@ declare
   room uuid;
   value jsonb;
 begin
-  insert into auth.users values(a),(b),(outsider);
+  insert into auth.users(id) values(a),(b),(outsider);
   insert into public.arcade_profiles(id,username) values(a,'GolfProofHost'),(b,'GolfProofFriend'),(outsider,'GolfProofOther');
   insert into arcade_private.friendships(player_a,player_b,requester,accepted) values(least(a,b),greatest(a,b),a,true)
     returning reference into friend;

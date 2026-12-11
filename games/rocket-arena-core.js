@@ -54,22 +54,33 @@ const rocketArenaCore = (() => {
   }
 
   function applyHit(player,football) {
-    const dx=football.x-player.x,dy=football.y-player.y;
-    const distance=Math.hypot(dx,dy);
-    const angle=Math.atan2(dy,dx)-player.angle;
-    const carWidth=.79+Math.abs(Math.cos(angle))*.65;
-    const gap=carWidth+radius;
-    if (distance>=gap || Math.abs(football.z-player.z-.54)>radius+.53) return;
-    const nx=distance>.001?dx/distance:Math.cos(player.angle);
-    const ny=distance>.001?dy/distance:Math.sin(player.angle);
-    football.x=player.x+nx*(gap+.006);
-    football.y=player.y+ny*(gap+.006);
-    const speed=(player.vx-football.vx)*nx+(player.vy-football.vy)*ny;
+    const c=Math.cos(player.angle), s=Math.sin(player.angle);
+    const dx=football.x-player.x, dy=football.y-player.y;
+    const x=dx*c+dy*s,y=dy*c-dx*s,z=football.z-player.z;
+    let normalX=x-clamp(x,-1.34,1.34),normalY=y-clamp(y,-.82,.82),normalZ=z-clamp(z,.12,1.03);
+    const distance=Math.hypot(normalX,normalY,normalZ);
+    if(distance>=radius) return;
+    let penetration=radius-distance;
+    if(distance>.0001) {
+      normalX/=distance;normalY/=distance;normalZ/=distance;
+    } else {
+      const longitudinal=1.34-Math.abs(x), lateral=.82-Math.abs(y), roof=1.03-z, floor=z-.12;
+      const min=Math.min(longitudinal,lateral,roof,floor);
+      normalX=min===longitudinal?Math.sign(x || 1):0;
+      normalY=min!==longitudinal && min===lateral?Math.sign(y || 1):0;
+      normalZ=normalX||normalY?0:min===roof?1:-1;
+      penetration+=min;
+    }
+    const nx=normalX*c-normalY*s, ny=normalX*s+normalY*c, nz=normalZ;
+    football.x+=nx*(penetration+.004);football.y+=ny*(penetration+.004);
+    football.z+=nz*(penetration+.004);
+    const speed=(player.vx-football.vx)*nx+(player.vy-football.vy)*ny+(player.vz-football.vz)*nz;
     if (speed<=0) return;
     const impulse=Math.min(30,speed*1.26);
-    football.vx+=nx*impulse+player.vx*.05;
-    football.vy+=ny*impulse+player.vy*.05;
-    football.vz=Math.max(football.vz,2.0+player.z*1.9+impulse*.17);
+    football.vx+=nx*impulse;
+    football.vy+=ny*impulse;
+    football.vz+=nz*impulse;
+    if(nz>=0 && Math.abs(normalX)>.65) football.vz=Math.max(football.vz,.48+impulse*.23);
     player.vx*=.89;
     player.vy*=.89;
   }
@@ -103,8 +114,8 @@ const rocketArenaCore = (() => {
       football.y=clamp(football.y,-wall,wall); football.vy*=-.79;
     }
     const crossing=Math.abs(football.x);
-    if (Math.abs(football.y)<field.opening-radius && football.z<field.goalHeight-radius*.55) {
-      if (crossing>field.halfLength+.28) return football.x>0?0:1;
+    if (Math.abs(football.y)<=field.opening-radius && football.z<=field.goalHeight-radius) {
+      if (crossing>=field.halfLength+radius) return football.x>0?0:1;
     } else if (crossing>field.halfLength-radius) {
       football.x=Math.sign(football.x)*(field.halfLength-radius);
       football.vx*=-.77;

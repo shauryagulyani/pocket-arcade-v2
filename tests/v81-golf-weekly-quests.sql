@@ -6,7 +6,7 @@ declare
   week date:=date_trunc('week',now() at time zone 'UTC')::date;
   state jsonb;
 begin
-  insert into auth.users values(a),(b);
+  insert into auth.users(id) values(a),(b);
   insert into public.arcade_profiles(id,username) values(a,'GolfQuestAlpha'),(b,'GolfQuestBravo');
   insert into arcade_private.v81_golf_mastery_days(player,day,xp) values
     (a,week,40),(a,week-7,50),(a,week-6,30),(b,week-8,30);

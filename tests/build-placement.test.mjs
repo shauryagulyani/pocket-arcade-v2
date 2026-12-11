@@ -4,6 +4,7 @@ import { createBuilding, DIRS, pieceSlot, placementTarget } from '../build-webgl
 import { createPhysics } from '../build-webgl/physics.js';
 import { createOnlineMatch, encodeControls } from '../build-webgl/online-match.js';
 import { createRound } from '../build-webgl/arcade.js';
+import { createCamera } from '../build-webgl/camera.js';
 
 const piece = (k, { x = 6, y = 6, l = 0, r = 0, mask = 0 } = {}) =>
   ({ k, x, y, l, r, mask, material: 0, owner: 0 });
@@ -14,6 +15,22 @@ const setup = () => {
   return { physics, builds: createBuilding(physics) };
 };
 const noKeys = () => false;
+
+test('the shoulder camera clears a wall and smoothly returns after turning away',()=>{
+  const view=createCamera();
+  let blocked=true;
+  const physics={cameraClearance(_origin,direction,reach){
+    return blocked && direction.x>0 ? .5 : reach;
+  }};
+  const rider=player(12,10);
+  for(let i=0;i<55;i++) view.update(rider,{yaw:0,pitch:.2},1/60,physics);
+  assert.ok(view.camera.position.x<rider.x-.7);
+  blocked=false;
+  view.update(rider,{yaw:0,pitch:.2},1/60,physics);
+  assert.ok(view.camera.position.x<rider.x);
+  for(let i=0;i<55;i++) view.update(rider,{yaw:0,pitch:.2},1/60,physics);
+  assert.ok(view.camera.position.x>rider.x+.7);
+});
 
 for (const [kind, name] of [[3, 'ramp'], [4, 'cone']]) {
   for (const rotation of [0, 1, 2, 3]) {

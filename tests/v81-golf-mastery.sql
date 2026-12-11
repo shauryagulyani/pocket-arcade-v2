@@ -7,7 +7,7 @@ declare
   room uuid;
   player_profile jsonb;
 begin
-  insert into auth.users values(a),(b),(c);
+  insert into auth.users(id) values(a),(b),(c);
   insert into public.arcade_profiles(id,username) values(a,'GolfMasterA'),(b,'GolfMasterB'),(c,'GolfMasterC');
   -- A single winner in the first room, a tied lead in the second, and a classic round without mastery.
   for round in 1..3 loop
