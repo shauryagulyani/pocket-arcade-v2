@@ -30,7 +30,7 @@ const mtbRemotePose=(()=>{
   }
   return {accept,render};
 })();
-function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate}) {
+function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate,eventId,watchRoom}) {
   const rules=mtbDownhillCore;
   const escape=arcadeOnline.escape;
   root.innerHTML='<summary>Live MTB racing</summary><div data-mtb-live-controls></div><div data-mtb-live-roster></div><div data-mtb-live-rankings></div><p class="v5-status" role="status" data-mtb-live-message></p>';
@@ -70,13 +70,16 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate}) {
       setMarkup(controls,'<p>Live rooms require an online arcade server. Offline rides are available in the riding hub.</p>');
     } else if(!signedIn()) {
       setMarkup(controls,`<p>Connect a named arcade profile to join live rooms.</p>${button('connect','Open account settings')}`);
+    } else if(watchRoom) {
+      setMarkup(controls,`<p>${room?escape(trackName(room.track))+' · ':''}Tournament spectator</p>
+        <div class="mtb-live-actions">${button('events','Return to tournament')}</div>`);
     } else if(!room) {
       const disabled=!canRide();
       const trail=selected().track;
       const official=trail.dynamics && !trail.practice;
       setMarkup(controls,`<div class="mtb-live-actions">
-        ${button('queue','Find public ranked race',disabled||!official)}${button('create','Create private race',disabled||!official)}
-        ${button('browse','Refresh invitations')}${button('rankings','Ranked results',!official)}
+        ${button('ranked','Find ranked race',disabled||!official)}${button('queue','Find casual race',disabled||!official)}${button('create','Create private race',disabled||!official)}
+        ${button('browse','Refresh invitations')}${button('ratings','Season rankings') }${button('rankings','Casual times',!official)}${button('events','Tournaments')}
         </div><form data-mtb-live-join><label>Private race code
         <input name="code" required maxlength="12" pattern="[0-9a-fA-F]{12}" autocomplete="off" spellcheck="false">
         </label><button class="btn" ${disabled?'disabled':''}>Join by code</button></form>
@@ -86,18 +89,20 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate}) {
       const lobby=room.phase==='lobby', results=room.phase==='results';
       const first=connected();
       const ready=me(room)?.ready;
-      const inviteForm=lobby && friends.length?`<form data-mtb-live-invite><label>Invite friend
+      const friendsRoom=room.visibility==='private' && !room.mode;
+      const inviteForm=lobby && friendsRoom && friends.length?`<form data-mtb-live-invite><label>Invite friend
         <select name="friend">${friends.map(friend=>`<option value="${escape(friend.id)}">${escape(friend.username)}</option>`).join('')}</select>
         </label><button class="btn">Send invitation</button></form>`:'';
-      setMarkup(controls,`<p><strong>${escape(trackName(room.track))}</strong> · ${room.visibility==='public'?'Public ranked race':'Private casual race'} · Round ${room.round}
-        ${room.visibility==='private'&&lobby?` · Code <code>${escape(room.code)}</code>`:''}</p>
+      setMarkup(controls,`<p><strong>${escape(trackName(room.track))}</strong> · ${room.mode==='ranked'?'Season ranked race':room.mode==='event'?'Tournament heat':room.visibility==='public'?'Public casual race':'Private casual race'} · Round ${room.round}
+        ${friendsRoom&&lobby?` · Code <code>${escape(room.code)}</code>`:''}</p>
         <div class="mtb-live-actions">
         ${lobby?button(ready?'unready':'ready',ready?'Cancel ready':'Ready',!canRide()):''}
         ${lobby&&room.host?button('start','Start race',first.length<2||!first.every(rider=>rider.ready)):''}
-        ${results&&room.host?button('rematch','Set up rematch'):''}
-        ${lobby&&room.visibility==='private'?button('copy','Copy code'):''}
-        ${lobby&&room.visibility==='private'&&room.host&&party?.leader&&party.members.length>=2
+        ${results&&room.host&&!room.mode?button('rematch','Set up rematch'):''}
+        ${lobby&&friendsRoom?button('copy','Copy code'):''}
+        ${lobby&&friendsRoom&&room.host&&party?.leader&&party.members.length>=2
           ?button('invite-party','Invite ready party',!party.members.every(member=>member.ready)):''}
+        ${room.mode==='event'?button('events','Return to tournament'):''}
         ${button('leave','Leave live room')}</div>${inviteForm}`);
     }
     if(!room) setMarkup(roster,'');
@@ -112,7 +117,7 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate}) {
       const board=await arcadeOnline.rankRpc('arcade_v83_mtb_rankings',{course:trail.id,board:period},signal);
       if(signal.aborted || room || selected().track.id!==trail.id) return;
       boardTrack=trail.id;rankPeriod=period;
-      rankPanel.innerHTML=`<h3>Ranked live results · ${escape(trail.name)}</h3>
+      rankPanel.innerHTML=`<h3>Casual live times · ${escape(trail.name)}</h3>
         <label>Period <select data-live-rank-period>
           <option value="weekly" ${period==='weekly'?'selected':''}>This week</option>
           <option value="all" ${period==='all'?'selected':''}>All time</option>
@@ -120,10 +125,29 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate}) {
         ${board.length?`<ol class="mtb-ranks">${board.map(row=>`<li>
           <strong>${escape(row.rider)}${row.mine?' (you)':''}</strong>
           <span>${formatTime(row.score)} · ${escape(rules.bikes[row.bike].name)}</span></li>`).join('')}</ol>`:
-          '<p>Verified finishes from public races appear here.</p>'}`;
+          '<p>Verified finishes from public casual races appear here.</p>'}`;
     } catch(error) {
       if(!signal.aborted) status.textContent=error.message;
     } finally {rankBusy=false;}
+  }
+  async function ratings() {
+    if(rankBusy) return;
+    rankBusy=true;
+    try {
+      const [profile,board]=await Promise.all([
+        arcadeOnline.rankRpc('arcade_v84_ranked_mtb',{action:'career'},signal),
+        arcadeOnline.rankRpc('arcade_v84_ranked_mtb',{action:'board'},signal)
+      ]);
+      if(signal.aborted || room) return;
+      boardTrack=selected().track.id;
+      rankPanel.innerHTML=`<h3>${escape(profile.name || 'Competitive season')}</h3>
+        <p>${profile.division==='Placement'?Math.min(profile.matches,5)+' / 5 placement races':
+          escape(profile.division)+' · '+profile.rating+' rating'}</p>
+        ${board.length?`<ol class="mtb-ranks">${board.map(row=>`<li><strong>${escape(row.rider)}</strong>
+          <span>${escape(row.division)} · ${row.rating}</span></li>`).join('')}</ol>`:
+          '<p>Finish five placement races to appear on the season board.</p>'}`;
+    } catch(error) { if(!signal.aborted) status.textContent=error.message; }
+    finally {rankBusy=false;}
   }
   function trackName(id) { return rules.environments.find(track=>track.id===id)?.name ?? id; }
   function updateRoster() {
@@ -137,10 +161,18 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate}) {
       return `<li><div><strong>${room.phase==='lobby'?'':index+1+'. '}${escape(rider.name)}${rider.me?' (you)':''}</strong>
         <small>${escape(rules.bikes[rider.bike]?.name || '')}${rider.host?' · Host':''}${rider.connected?'':' · Disconnected'}</small></div>
         <span>${detail}</span>
-        ${!rider.me && rider.pose && room.phase==='racing' && (external || me(room)?.score!==null)
+        ${!rider.me && rider.pose && room.phase==='racing' && (watchRoom || external || me(room)?.score!==null)
           ?`<button class="btn" data-live-action="watch" data-id="${escape(rider.key)}">Watch <span class="sr-only">${escape(rider.name)}</span></button>`:''}</li>`;
     }).join('');
-    setMarkup(roster,`<p><strong>${title}</strong> <span data-mtb-latency></span></p><ol class="mtb-ranks">${rows}</ol>`);
+    const adjustment=room.adjustment;
+    const promotion=adjustment && adjustment.division!==adjustment.previous && adjustment.change>=0;
+    const rankResult=room.mode==='ranked' && room.phase==='results'?
+      adjustment?`<p class="mtb-rating-result ${promotion?'mtb-promotion':''}">
+        ${promotion?'New division · ':''}${adjustment.division==='Placement'?adjustment.matches+' / 5 placements':escape(adjustment.division)}
+        · ${adjustment.change>0?'+':''}${adjustment.change} rating
+        ${adjustment.division==='Placement'?'':' · '+adjustment.rating}</p>`:
+        '<p>Rating is unavailable for this round.</p>':'';
+    setMarkup(roster,`<p><strong>${title}</strong> <span data-mtb-latency></span></p><ol class="mtb-ranks">${rows}</ol>${rankResult}`);
     const indicator=roster.querySelector('[data-mtb-latency]');
     const text=Number.isFinite(latency)?` · ${Math.round(latency)} ms RTT`:' · Reconnecting';
     if(indicator.textContent!==text) indicator.textContent=text;
@@ -162,7 +194,7 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate}) {
       localRun=null;
       sequence=0;
       rivals.clear();watching=null;
-      armed=next.phase==='lobby'||next.phase==='countdown';
+      armed=!watchRoom && (next.phase==='lobby'||next.phase==='countdown');
     }
     room=next;
     if(!next) { rivals.clear();ordered=[];watching=null;updateControls();return; }
@@ -179,7 +211,7 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate}) {
     }
     for(const key of rivals.keys()) if(!visible.has(key)) rivals.delete(key);
     rank();updateControls();updateRoster();
-    if(external && !watching) status.textContent='This round is already under way. Watch a rider or join the next round.';
+    if(external && !watching) status.textContent=watchRoom?'Choose a rider to watch.':'This round is already under way. Watch a rider or join the next round.';
   }
   function packet() {
     if(document.hidden || !localRun || room.phase!=='racing' || localRun.done) return undefined;
@@ -204,7 +236,10 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate}) {
     pollDone=new Promise(done=>{complete=done;});
     const sent=performance.now();
     try {
-      if(room) {
+      if(watchRoom) {
+        const next=await arcadeOnline.rankRpc('arcade_v84_event_watch',{reference:watchRoom},signal);
+        if(!signal.aborted) apply(next,sent);
+      } else if(room) {
         const next=await api('sync',{reference:room.id,packet:packet()});
         if(!signal.aborted) {
           if(status.textContent==='Connection interrupted. Reconnecting…') status.textContent='';
@@ -222,7 +257,7 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate}) {
       else status.textContent=error.message;
     } finally {
       pollDone=null;complete();
-      if(room) schedule(livePhase()?250:1600);
+      if(room) schedule(livePhase()?(watchRoom?500:250):1600);
     }
   }
 
@@ -236,7 +271,8 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate}) {
     const sent=performance.now();
     try {
       if(action==='browse') { await browse();updateControls();return; }
-      const next=await api(action,args);
+      const next=action==='ranked'?await arcadeOnline.rankRpc('arcade_v84_ranked_mtb',{action:'queue',...args},signal):
+        await api(action,args);
       if(signal.aborted) return;
       if(action==='invite') status.textContent='Invitation sent.';
       if(action==='invite-party') status.textContent='Party invitations sent.';
@@ -257,6 +293,8 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate}) {
     const action=control.dataset.liveAction;
     if(action==='connect') {show('online');return;}
     if(action==='rankings') {rankings();return;}
+    if(action==='ratings') {ratings();return;}
+    if(action==='events') {show('tournaments',eventId?{eventId}:null);return;}
     if(action==='copy' && room) {
       const copied=()=>{status.textContent='Race code copied.';};
       const manual=()=>{status.textContent='Select and copy the race code shown above.';};
@@ -264,7 +302,7 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound,onSpectate}) {
       else manual();
       return;
     }
-    if(['browse','create','queue'].includes(action)) {command(action,action==='browse'?{}:chosen());return;}
+    if(['browse','create','queue','ranked'].includes(action)) {command(action,action==='browse'?{}:chosen());return;}
     if(action==='accept') {command(action,{...chosen(),reference:control.dataset.id});return;}
     if(!room) return;
     if(action==='watch') {

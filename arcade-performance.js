@@ -28,7 +28,10 @@ const arcadePerformance = (() => {
     const ratio = Math.min((window.devicePixelRatio || 1),1.5)*Math.min(requestedScale,scaleLimit);
     const budgetedRatio = Math.min(ratio,Math.sqrt(5000000/Math.max(1,pixels)));
     if (renderer.getPixelRatio()!==budgetedRatio) renderer.setPixelRatio(budgetedRatio);
-    renderer.setSize(width,height,false);
+    const canvas=renderer.domElement;
+    if(canvas.width!==Math.floor(width*budgetedRatio) || canvas.height!==Math.floor(height*budgetedRatio)) {
+      renderer.setSize(width,height,false);
+    }
   }
 
   function settings(root) {

@@ -143,8 +143,8 @@ function show(view, room) {
   if (cleanup) { cleanup(); cleanup = null; }
   app.replaceChildren();
   document.body.dataset.view = view;
-  const navView = ['online', 'multiplayer', 'multiplayer-match', 'spectator', 'live', 'golf-online'].includes(view) ? 'friends'
-    : view === 'locker' ? 'shop' : view === 'achievements' ? 'ranks' : view;
+  const navView = ['online', 'multiplayer', 'multiplayer-match', 'spectator', 'live', 'golf-online', 'clubs', 'tournaments'].includes(view) ? 'friends'
+    : view === 'locker' ? 'shop' : ['achievements','career'].includes(view) ? 'ranks' : view;
   document.querySelectorAll('[data-nav]').forEach(button => {
     if (button.dataset.nav === navView) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
@@ -153,7 +153,11 @@ function show(view, room) {
   document.getElementById('game-report').hidden = !GAMES.some(game => game.id === view);
   if (view === 'menu') { titleEl.textContent = 'Pocket Arcade'; arcadeHome.render(app); }
   else if (view === 'ranks') { titleEl.textContent = 'Scores'; cleanup = arcadeRanks.render(app); }
-  else if (view === 'clubs') { titleEl.textContent = 'Private clubs'; cleanup = arcadeClubs.render(app); }
+  else if (view === 'clubs') { titleEl.textContent = 'Private clubs'; const clubCleanup=arcadeClubs.render(app); const boardCleanup=arcadeCompetitive.mountClub(app); cleanup=()=>{clubCleanup?.();boardCleanup();}; }
+  else if (view === 'career' || view === 'tournaments') {
+    titleEl.textContent = view === 'career' ? 'Player career' : 'Private tournaments';
+    cleanup = arcadeCompetitive.render(app,view,room);
+  }
   else if (view === 'creative') { titleEl.textContent = 'Creative'; cleanup = arcadeCreative.render(app); }
   else if (view === 'golf-online') { titleEl.textContent = 'Mini Golf Online'; cleanup = arcadeOnlineGolf.render(app,room); }
   else if (view === 'report' || view === 'owner') {
@@ -163,6 +167,9 @@ function show(view, room) {
     if (owner) {
       arcadeOwnerPlayers.mount(app);
       arcadeOwnerAudit.mount(app);
+      const reportsCleanup=cleanup;
+      const competitionCleanup=arcadeCompetitive.mountOwner(app);
+      cleanup=()=>{reportsCleanup?.();competitionCleanup();};
       arcadeLibrary.mount(app);
       arcadeShopSettings.mount(app);
       arcadeEvents.mount(app);

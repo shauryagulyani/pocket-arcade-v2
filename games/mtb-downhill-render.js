@@ -573,7 +573,7 @@ const mtbDownhillRender = (() => {
       scene.add(atmosphere);
     }
     let placed=false;
-    function place(model,state) {
+    function place(model,state,animateLimbs=true) {
       const x=centre(track,state.s)+state.offset, y=height(track,state.s,state.offset)+state.hop;
       model.rig.position.set(x,y+.08,-state.s);
       model.rig.rotation.y=-heading(track,state.s)-(state.yaw || 0);
@@ -592,7 +592,7 @@ const mtbDownhillRender = (() => {
       const crank=-(state.crank || 0);
       model.cranks.rotation.x=crank;
       for(const wheel of model.wheels) wheel.rotation.x=-(state.wheel || state.s/.4);
-      if(model.limbs) {
+      if(model.limbs && animateLimbs) {
         const bar=model.forkRoot.rotation.y, width=model.cockpit.scale.x;
         const forkAngle=model.forkRoot.rotation.x;
         const sine=Math.sin(bar),cosine=Math.cos(bar);
@@ -612,17 +612,19 @@ const mtbDownhillRender = (() => {
     }
 
     function render(state,best,{view,fov,reduced,delta,snap,rivals=[],orbit=0}) {
-      place(player,state);
-      const close=!orbit && ['first','chest'].includes(view);
+      const close=!orbit && (view==='first'||view==='chest');
       const cinematic=!orbit && view==='cinematic';
       player.body.visible=!close;
       player.limbs.visible=!close || view==='chest';
+      place(player,state,player.limbs.visible);
       player.rider.visible=true;
       shadow.visible=shadowQuality!=='off'&&!cast;
-      shadow.position.set(player.rig.position.x,height(track,state.s,state.offset)+.102,-state.s);
-      shadow.rotation.set(-Math.PI/2,0,0);
-      shadow.rotateY(Math.atan(bank(track,state.s)));
-      shadowMat.opacity=.24/(1+state.hop);
+      if(shadow.visible) {
+        shadow.position.set(player.rig.position.x,height(track,state.s,state.offset)+.102,-state.s);
+        shadow.rotation.set(-Math.PI/2,0,0);
+        shadow.rotateY(Math.atan(bank(track,state.s)));
+        shadowMat.opacity=.24/(1+state.hop);
+      }
       ghost.rig.visible=!!best;
       if(best) place(ghost,best);
       const distance=close?-.32:cinematic?8.4+state.speed*.07:5.15+state.speed*.085;
@@ -649,9 +651,11 @@ const mtbDownhillRender = (() => {
       const cameraDistance=-camera.position.z;
       for(const chunk of ranges) {
         const inside=chunk.end>=cameraDistance-12 && chunk.start<=cameraDistance+renderDistance;
-        const detailed=chunk.start<=cameraDistance+distances.detail;
-        for(const mesh of chunk.near) mesh.visible=inside && detailed;
-        for(const mesh of chunk.far) mesh.visible=inside && !detailed;
+        const lod=inside?(chunk.start<=cameraDistance+distances.detail?'near':'far'):'hidden';
+        if(lod===chunk.lod) continue;
+        chunk.lod=lod;
+        for(const mesh of chunk.near) mesh.visible=lod==='near';
+        for(const mesh of chunk.far) mesh.visible=lod==='far';
       }
       if(cast) {
         sun.target.position.copy(player.rig.position);

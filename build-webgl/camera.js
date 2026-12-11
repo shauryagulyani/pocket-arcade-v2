@@ -10,6 +10,8 @@ export function createCamera() {
   const offset = new THREE.Vector3();
   const side = new THREE.Vector3();
   const forward = new THREE.Vector3();
+  const preferredOffset = new THREE.Vector3();
+  const oppositeOffset = new THREE.Vector3();
   const damp = THREE.MathUtils.damp;
   let height, stance = 0, sprint = 0, distance, shoulderSide = 1;
 
@@ -25,20 +27,23 @@ export function createCamera() {
     side.set(Math.cos(look.yaw), 0, Math.sin(look.yaw));
     const length = cameraDistance + .94 * sprint - .55 * stance;
     const shoulder = 1.13 - .21 * stance;
-    const aim = leaning => {
-      offset.copy(forward).multiplyScalar(-length * Math.cos(look.pitch)).addScaledVector(side, shoulder*leaning);
-      offset.y = length * Math.sin(look.pitch);
-      const reach=offset.length();
-      offset.divideScalar(reach);
-      return reach;
-    };
-    const preferredReach=aim(1);
-    const preferred=physics.cameraClearance(focus,offset,preferredReach);
-    const other=preferred<preferredReach*.83 ? physics.cameraClearance(focus,offset,aim(-1)) : null;
+    const back = -length * Math.cos(look.pitch);
+    const rise = length * Math.sin(look.pitch);
+    const preferredReach = Math.hypot(length, shoulder);
+    preferredOffset.copy(forward).multiplyScalar(back).addScaledVector(side, shoulder);
+    preferredOffset.y = rise;
+    preferredOffset.divideScalar(preferredReach);
+    const preferred = physics.cameraClearance(focus, preferredOffset, preferredReach);
+    let other = null;
+    if (preferred < preferredReach * .83) {
+      oppositeOffset.copy(preferredOffset).addScaledVector(side, -2 * shoulder / preferredReach);
+      other = physics.cameraClearance(focus, oppositeOffset, preferredReach);
+    }
     const desired=other!==null && other>preferred+.6?-1:1;
     shoulderSide=cameraSmoothing?damp(shoulderSide,desired,10,dt):desired;
     if(Math.abs(shoulderSide-desired)<.001) shoulderSide=desired;
-    const reach=aim(shoulderSide);
+    const reach = Math.hypot(length, shoulder * shoulderSide);
+    offset.copy(preferredOffset).multiplyScalar(preferredReach).addScaledVector(side, shoulder * (shoulderSide - 1)).divideScalar(reach);
     const clearance=shoulderSide===1 ? preferred : shoulderSide===-1 && other!==null
       ? other : physics.cameraClearance(focus,offset,reach);
     distance = !cameraSmoothing || distance === undefined ? clearance : Math.min(clearance, damp(distance, reach, 8, dt));

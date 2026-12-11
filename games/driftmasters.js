@@ -81,6 +81,8 @@ function driftMasters(el) {
   const lead={};
   const smoke=Array.from({length:48},()=>({x:0,y:0,life:0}));
   let engineSound,puffSlot=0,puffBudget=0;
+  const livery=arcadeSeasonStyle.status()?.equipped?.vehicle;
+  const paintColour=()=>livery?arcadeSeasonStyle.accent(livery.accent):driftPaints[save.paint];
   const keys=new Set(), touches=new Map(), events=new AbortController();
   const {signal}=events;
   const option=(values,selected,label)=>Object.entries(values).map(([key,value])=>
@@ -103,7 +105,9 @@ function driftMasters(el) {
     <p class="hint">W/↑ throttle · S/↓ brake · A/D steer · Space handbrake. Stay on asphalt for drift points. Controller: RT/LT, left stick, A handbrake.</p>`;
 
   const $=name=>el.querySelector('[data-drift-'+name+']');
-  const ctx=el.querySelector('canvas').getContext('2d');
+  const canvas=el.querySelector('canvas');
+  canvas.tabIndex=-1;
+  const ctx=canvas.getContext('2d');
   const backdrop=document.createElement('canvas');
   backdrop.width=width;backdrop.height=height;
   const map=backdrop.getContext('2d');
@@ -118,11 +122,11 @@ function driftMasters(el) {
     art.fillStyle='#141a20';
     for(const x of [-11,7]) for(const y of [-11,7]) art.fillRect(x,y,6,4);
     const paint=art.createLinearGradient(0,-9,0,9);
-    paint.addColorStop(0,'#e9e8fb');paint.addColorStop(.25,driftPaints[save.paint]);paint.addColorStop(1,'#3c304c');
+    paint.addColorStop(0,'#e9e8fb');paint.addColorStop(.25,paintColour());paint.addColorStop(1,'#3c304c');
     art.fillStyle=paint;art.beginPath();art.roundRect(-16,-8.4,32,16.8,4);art.fill();
     art.fillStyle='#222e3d';art.beginPath();art.roundRect(-9,-7,14,14,3);art.fill();
     art.fillStyle='#a0d1ed';art.fillRect(1,-6,4,12);
-    art.fillStyle=driftPaints[save.paint];art.fillRect(-6,-6,6,12);
+    art.fillStyle=paintColour();art.fillRect(-6,-6,6,12);
     art.fillStyle='#ffeccb';for(const y of [-5,3]) art.fillRect(12,y,2,3);
     art.fillStyle='#ff624f';for(const y of [-5,3]) art.fillRect(-15,y,2,3);
     art.fillStyle='#111925';art.fillRect(-16,-8,3,16);
@@ -292,8 +296,9 @@ function driftMasters(el) {
         }
         sfx.win();
       }
+      draw();
     }
-    draw();frame=requestAnimationFrame(tick);
+    frame=requestAnimationFrame(tick);
   }
   const handled=Object.values(bindings).flatMap(action=>action.codes);
   document.addEventListener('keydown',event=>{
@@ -312,12 +317,12 @@ function driftMasters(el) {
   for(const type of ['pointerup','pointercancel','lostpointercapture']) {
     el.addEventListener(type,event=>touches.delete(event.pointerId),{signal});
   }
-  $('restart').onclick=reset;
+  $('restart').onclick=()=>{reset();canvas.focus({preventScroll:true});};
   $('track').onchange=reset;
   $('setup').onchange=reset;
   $('event').onchange=reset;
   $('compound').onchange=reset;
-  $('paint').onchange=()=>{save.paint=$('paint').value;store.save();vehicleArt();};
+  $('paint').onchange=()=>{save.paint=$('paint').value;store.save();vehicleArt();if(ended) draw();};
   reset();last=performance.now();frame=requestAnimationFrame(tick);
   return ()=>{
     if(engineSound) {

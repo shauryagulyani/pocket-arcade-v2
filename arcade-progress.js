@@ -9,6 +9,7 @@ const arcadeProgress = (() => {
   const masteryLevels=[[0,'Rookie'],[100,'Regular'],[250,'Contender'],[500,'Specialist'],[900,'Master']];
   const banners = {aurora:'Aurora', neon:'Neon', sunrise:'Sunrise', ocean:'Ocean'};
   const title = id => achievements[id]?.name || '';
+  const masteryLevel = xp => masteryLevels.findLast(([value])=>xp>=value)?.[1] || 'Rookie';
   const banner = id => Object.hasOwn(banners,id) ? id : 'aurora';
 
   function render(root) {
@@ -34,7 +35,7 @@ const arcadeProgress = (() => {
     function drawMtb() {
       if(!mtb) return '';
       const labels={daily:'Finish a verified live MTB race today',weekly:'Finish verified races on three different MTB trails this week'};
-      const level=masteryLevels.findLast(([threshold])=>mtb.xp>=threshold)[1];
+      const level=masteryLevel(mtb.xp);
       return `<h3>MTB Rider 3D</h3>
         <p>${level} · ${mtb.xp} mastery XP · ${mtb.played} verified finishes. Earn mastery XP on your first finish each UTC day.</p>
         <ul class="arcade-achievements">${mtb.challenges.map(challenge=>`<li>
@@ -83,6 +84,7 @@ const arcadeProgress = (() => {
             ${season?.badge ? `<span class="season-profile-badge">✦ ${escape(season.badge.name)}</span>` : ''}` : ''}</div>
         </div>
         <div class="v5-actions"><button class="btn" data-progress="appearance">Cosmetic locker</button>
+          <button class="btn" data-progress="season">Season challenges</button>
           <button class="btn" data-progress="shop">Item shop</button></div>
         ${data ? `<label>Next level <progress max="100" value="${levelProgress}"></progress> ${levelProgress}/100 XP</label>
         <div class="v5-actions"><button class="btn" data-progress="claim" ${data.claimedToday || busy ? 'disabled' : ''}>
@@ -151,6 +153,7 @@ ${drawMastery()}${drawMtb()}${drawWeekly()}
       if (action === 'mtb-claim') run('mtb-claim',{challenge:control.dataset.challenge});
       if (action === 'weekly-claim') run('weekly-claim',{quest:control.dataset.quest});
       if (action === 'buildbattle' || action === 'driftmasters' || action === 'shop') show(action);
+      if (action === 'season') show('season',{section:'challenges'});
       if (action === 'appearance') show('season',{section:'locker'});
       if (action === 'retry') run('get');
     }
@@ -171,5 +174,5 @@ ${drawMastery()}${drawMtb()}${drawWeekly()}
     return () => { active = false; };
   }
 
-  return {render, title, banner};
+  return {render, title, banner, masteryLevel};
 })();

@@ -18,7 +18,9 @@ function mtbDownhill(root,entry) {
   for(const [key,values] of Object.entries({colour:colours,decal:decals,wheels,forks,grips,tyre:tyres,pedals,handling:handlingModes,jersey:jerseys,view:views})) {
     if(!Object.hasOwn(values,save[key])) save[key]=Object.keys(values)[0];
   }
-  const appearance=()=>({bike:save.bike,colour:colours[save.colour],decal:save.decal,wheels:wheels[save.wheels],
+  const seasonBike=arcadeSeasonStyle.status()?.equipped?.bike;
+  const seasonColour=seasonBike?Number.parseInt(arcadeSeasonStyle.accent(seasonBike.accent).slice(1),16):null;
+  const appearance=()=>({bike:save.bike,colour:seasonColour ?? colours[save.colour],decal:seasonBike?'diamond':save.decal,wheels:wheels[save.wheels],
     fork:forks[save.forks],grips:grips[save.grips],jersey:jerseys[save.jersey],
     tyre:save.tyre==='tanwall'?0x946d47:0x252a31,wideTyre:save.tyre!=='trail',
     pedals:save.pedals==='clipless'?0xc1bfc0:0x2c333d,clipless:save.pedals==='clipless'});
@@ -116,6 +118,8 @@ function mtbDownhill(root,entry) {
   const liveRoot=$('[data-mtb-live]');
   const live=mtbLive(liveRoot,{
     signal:abort.signal,
+    eventId:entry?.eventId,
+    watchRoom:entry?.watchRoom,
     selected:()=>({track,bike:save.bike}),
     onSpectate:spectateRace,
     canRide:()=>!!graphics && ['garage','finish'].includes(phase) && !preparing && !verifying,
@@ -416,7 +420,10 @@ function mtbDownhill(root,entry) {
       if(replayAt>=Number(seek.max)) replayAt=0;
       replayPlaying=!replayPlaying;updateReplay();return;
     }
-    if(action==='replay-close' && phase==='replay') { phase='finish';draw();return; }
+    if(action==='replay-close' && phase==='replay') {
+      if(entry?.careerReplay) {show('career');return;}
+      phase='finish';draw();return;
+    }
     if(action==='start') {
       if(mode==='live') return;
       if(live.locked()) { say('Cancel ready or leave the live room before starting a solo ride.');return; }
@@ -580,7 +587,7 @@ function mtbDownhill(root,entry) {
       if(run.done) finish();
       if(now>=hudAt) { refreshHUD();hudAt=now+90; }
       if(raw) { sampleDuration+=raw;sampleFrames++; }
-      if(sampleDuration>=1.5) {
+      if(sampleDuration>=(software && auto()?.85:1.5)) {
         const fps=sampleFrames/sampleDuration;
         const counter=$('[data-mtb-frame]');
         counter.hidden=!save.fps;
@@ -588,9 +595,9 @@ function mtbDownhill(root,entry) {
         if(auto()) {
           const limit=scales[quality().preset];
           const old=autoScale;
-          fastWindows=fps>=58?fastWindows+1:0;
+          fastWindows=fps>=58?fastWindows+sampleDuration:0;
           if(fps<49) autoScale=Math.max(.40,Math.min(limit,autoScale*(fps<27?.76:.91)));
-          else if(fastWindows>=4) { autoScale=Math.min(limit,autoScale*1.08);fastWindows=0; }
+          else if(fastWindows>=6) { autoScale=Math.min(limit,autoScale*1.08);fastWindows=0; }
           if(Math.abs(autoScale-old)>.002) renderSize();
         }
         sampleDuration=sampleFrames=0;
@@ -690,7 +697,25 @@ function mtbDownhill(root,entry) {
     const gl=renderer.getContext(), info=gl.getExtension('WEBGL_debug_renderer_info');
     software=!!info && /SwiftShader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
     if(software && auto()) autoScale=.45;
-    rebuild();phase='garage';draw();
+    const archived=entry?.careerReplay;
+    const replayTrack=archived && rules.environments.find(item=>item.id===archived.track);
+    if(replayTrack && rules.bikes[archived.bike] && archived.recording?.frames?.length>1) {
+      track=replayTrack;
+      rebuild();
+      graphics.setAppearance({...appearance(),bike:archived.bike});
+      recording=archived.recording.frames.map(([time,s,offset,hop,lean,yaw],index,frames)=>{
+        const prior=frames[Math.max(0,index-1)];
+        const speed=Math.max(0,Math.min(26,(s-prior[1])/Math.max(.05,time-prior[0])));
+        return {...rules.create(),time,s,offset,hop,lean,yaw,speed,wheel:s/.4,crank:s*.9,
+          pitch:Math.atan(rules.slope(track,s)),checkpoint:track.sectors.filter(segment=>s>=segment.end).length};
+      });
+      run=recording.at(-1);
+      phase='replay';replayPlaying=true;seek.max=run.time;
+      $('[data-mtb=replay-close]').textContent='Back to career';
+      draw();updateReplay();
+    } else {
+      rebuild();phase='garage';draw();
+    }
     resize=new ResizeObserver(renderSize);resize.observe(viewport);
     root.addEventListener('change',event=>{
       const field=event.target;

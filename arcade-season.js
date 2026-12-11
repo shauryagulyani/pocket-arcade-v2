@@ -1,10 +1,15 @@
 const arcadeSeasonStyle = (() => {
-  const icons = {banner:'▰',frame:'◎',title:'◆',theme:'✧',badge:'✦'};
+  const icons = {banner:'▰',frame:'◎',title:'◆',theme:'✧',badge:'✦',icon:'⛰',bike:'🚲',vehicle:'🏎'};
   let active = null, loading;
   const accent = value => /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#5e70cb';
 
   function apply(style) {
     active = style;
+    const profile=document.getElementById('profile-toggle');
+    if(profile) {
+      profile.textContent=style.equipped.icon?icons.icon:arcadeOnline.icons[arcadeOnline.status()?.icon] || arcadeOnline.icons.gamepad;
+      profile.style.color=style.equipped.icon?accent(style.equipped.icon.accent):'';
+    }
     const {theme,frame,banner} = style.equipped;
     document.body.classList.toggle('season-theme-active',Boolean(theme));
     document.body.classList.toggle('season-frame-active',Boolean(frame));
@@ -43,10 +48,10 @@ const arcadeSeason = (() => {
   };
 
   function render(root,entry) {
-    let active = true, busy = false, data = null, notice = '', page = 0, tab = entry?.section==='locker'?'locker':'track', weekly = null;
+    let active = true, busy = false, data = null, serverOffset = 0, notice = '', page = 0, tab = ['locker','challenges'].includes(entry?.section)?entry.section:'track', weekly = null;
     root.innerHTML = `<section class="arcade-season"><div class="season-hero">
-      <p>FREE SEASON</p><h2>Arcade Origins</h2>
-      <span>Earn Season XP from daily bonuses and eligible account achievements. Claim rewards whenever you’re ready.</span>
+      <p>Free progression</p><h2 data-season-title>Competitive Seasons</h2>
+      <span data-season-clock></span>
       <button class="btn" data-season="achievements">View achievements</button>
     </div><div class="season-content"></div><p class="v5-status" role="status"></p></section>`;
     const content = root.querySelector('.season-content');
@@ -55,6 +60,8 @@ const arcadeSeason = (() => {
     const {icons,accent} = arcadeSeasonStyle;
     const category = key => key[0].toUpperCase()+key.slice(1);
     const pageSize = 10;
+    const legacySeasons = new Map([['origins',{id:'origins',name:'Arcade Origins'}]]);
+    let competitiveHistory = [];
 
     function weeklyQuests() {
       if (!weekly) return busy ? '<p>Loading weekly quests…</p>' :
@@ -99,9 +106,27 @@ const arcadeSeason = (() => {
       }).join('')}</div>` : '<p>Earn cosmetics from the season track or MTB weekly challenges.</p>'}`;
     }
 
+    const descriptions={daily:'Finish two eligible games today',weekly:'Finish on three MTB trails this week',
+      season:'Finish on all six MTB trails this season'};
+    function drawSeasonChallenges() {
+      if(!data.challenges.length) return '<p>This season has ended. Earned tiers can still be claimed.</p>';
+      return '<ul class="arcade-achievements">'+data.challenges.map(goal=>`<li>
+        <strong>${descriptions[goal.id]}</strong><span>${goal.progress} / ${goal.target} · ${goal.xp} Season and account XP</span>
+        <button class="btn" data-season="season-claim" data-id="${escape(goal.id)}"
+          ${busy||goal.claimed||goal.progress<goal.target?'disabled':''}>${goal.claimed?'Claimed':'Claim XP'}</button></li>`).join('')+'</ul>';
+    }
+    function updateClock() {
+      const clock=root.querySelector('[data-season-clock]');
+      if(!data?.ends) {clock.textContent='Earn Season XP through eligible games and challenges.';return;}
+      const left=Math.max(0,Date.parse(data.ends)-Date.now()-serverOffset);
+      clock.textContent=left?Math.floor(left/86400000)+'d '+Math.floor(left/3600000)%24+'h '+Math.floor(left/60000)%60+'m remaining':
+        'Season ended · Earned rewards are available to claim';
+    }
     function draw() {
       if (!active) return;
       message.textContent = notice;
+      if(data) root.querySelector('[data-season-title]').textContent=data.name;
+      updateClock();
       if (!data) {
         content.innerHTML = busy ? '<p>Loading your rewards…</p>' : arcadeOnline.hasSession()
           ? '<button class="btn" data-season="refresh">Refresh rewards</button>'
@@ -117,16 +142,17 @@ const arcadeSeason = (() => {
           <progress max="${next.xp}" value="${data.xp}"></progress></label>` : '<p>All reward levels unlocked</p>'}
         <button class="btn" data-season="refresh" ${busy?'disabled':''}>Refresh</button>
       </section>
-      ${data.history.length ? `<label>Season history <select data-season-history>
-        ${[{id:'origins',name:'Arcade Origins'},...data.history.filter(season=>season.id!=='origins')].map(season =>
+      ${legacySeasons.size>1 || competitiveHistory.length || data.id!=='origins' ? `<label>Season history <select data-season-history>
+        ${[...legacySeasons.values(),...competitiveHistory].map(season =>
           `<option value="${escape(season.id)}" ${season.id===data.id?'selected':''}>${escape(season.name)}</option>`).join('')}
       </select></label>` : ''}
       <nav class="season-tabs" aria-label="Season sections">
         <button class="btn" data-season="track" aria-pressed="${tab==='track'}">Reward track</button>
         <button class="btn" data-season="locker" aria-pressed="${tab==='locker'}">Season locker</button>
+        ${data.challenges?`<button class="btn" data-season="challenges" aria-pressed="${tab==='challenges'}">Season challenges</button>`:''}
         <button class="btn" data-season="quests" aria-pressed="${tab==='quests'}">Weekly quests</button>
       </nav>
-      ${tab==='locker' ? cosmeticLocker() : tab==='quests' ? weeklyQuests() : `<div class="season-pages">
+      ${tab==='locker' ? cosmeticLocker() : tab==='quests' ? weeklyQuests() : tab==='challenges' && data.challenges ? drawSeasonChallenges() : `<div class="season-pages">
         <label>Reward levels <select data-season-page>${Array.from({length:pages},(_,index)=>
           `<option value="${index}" ${page===index?'selected':''}>${index*pageSize+1}–${Math.min((index+1)*pageSize,data.rewards.length)}</option>`).join('')}</select></label>
         <span>${data.rewards.filter(reward=>reward.claimed).length}/${data.rewards.length} claimed</span>
@@ -148,19 +174,34 @@ const arcadeSeason = (() => {
       }).join('')}</div>`}`;
     }
 
-    async function load(action = 'get', season = data?.id || 'origins', tier) {
+    async function load(action = 'get', season = data?.id, tier, challenge) {
       if (!arcadeOnline.hasSession() || busy) return;
       busy = true;
       notice = '';
       draw();
       try {
-        data = await rpc('arcade_v8_season',{action,season_id:season,...(tier?{tier}:{})});
+        if(!legacySeasons.has(season)) {
+          try {
+            data=await rpc('arcade_v84_season',{action,...(season?{season_ref:season}:{}),
+              ...(tier?{tier_ref:tier}:{}),...(challenge?{challenge_ref:challenge}:{})});
+            competitiveHistory=data.history;
+            if(data.server) serverOffset=Date.parse(data.server)-Date.now();
+          } catch(error) {
+            if(season || action!=='get' || error.code!=='PGRST202') throw error;
+            season='origins';
+          }
+        }
+        if(legacySeasons.has(season)) {
+          data=await rpc('arcade_v8_season',{action,season_id:season,...(tier?{tier}:{})});
+          for(const item of data.history) legacySeasons.set(item.id,item);
+          if(tab==='challenges') tab='track';
+        }
         await arcadeSeasonStyle.call().catch(() => null);
         if (action === 'claim') {
-          notice = 'Reward claimed.';
+          notice = data.claimedNow===false?'Reward already claimed.':'Reward claimed.';
           await rpc('arcade_inbox').then(arcadeOnline.applyGifts).catch(() => {});
           await arcadeAccountWallet.refresh().catch(() => {});
-        }
+        } else if(action==='challenge') notice=data.claimedNow?'Challenge XP earned.':'Challenge already claimed.';
       } catch (error) { notice = error.message; }
       finally { busy = false; draw(); }
     }
@@ -198,7 +239,7 @@ const arcadeSeason = (() => {
       if (action === 'account') show('online');
       if (action === 'achievements') show('achievements');
       if (action === 'wallet') show('shop');
-      if (['track','locker','quests'].includes(action)) {
+      if (['track','locker','quests','challenges'].includes(action)) {
         tab = action;
         if (tab==='quests' && !weekly) loadQuests().then(() => section.querySelector('[data-season=quests]')?.focus({preventScroll:true}));
         else {
@@ -210,6 +251,7 @@ const arcadeSeason = (() => {
       if (action === 'quests-refresh') loadQuests(null);
       if (action === 'quest-claim') loadQuests(weekly.week,control.dataset.quest);
       if (action === 'refresh') load();
+      if(action==='season-claim') load('challenge',data.id,undefined,control.dataset.id);
       if (action === 'claim') load('claim',data.id,Number(control.dataset.tier));
     });
     section.addEventListener('change',event=>{
@@ -223,7 +265,8 @@ const arcadeSeason = (() => {
     });
     draw();
     load();
-    return () => { active = false; };
+    const timer=setInterval(updateClock,15000);
+    return () => { active = false; clearInterval(timer); };
   }
   return {render,questNames};
 })();

@@ -1,5 +1,5 @@
 const arcadeControllerNav = (() => {
-  const shellViews = new Set(['menu','season','friends','multiplayer','spectator','clubs','shop','locker','ranks','settings','online',
+  const shellViews = new Set(['menu','season','friends','multiplayer','spectator','clubs','career','tournaments','shop','locker','ranks','settings','online',
     'achievements','changelog','report','owner','creative','golf-online']);
   const selectors = 'button:not(:disabled), a[href], summary, input:not(:disabled), textarea:not(:disabled), select:not(:disabled)';
   const focus = target => target?.focus({preventScroll:true});
@@ -67,8 +67,12 @@ const arcadeControllerNav = (() => {
     if ((dir==='left'||dir==='right') && ['SELECT','INPUT'].includes(current.tagName)) {
       const delta = dir==='left' ? -1 : 1;
       if (current.tagName==='SELECT') {
-        current.selectedIndex = Math.max(0,Math.min(current.options.length-1,current.selectedIndex+delta));
-        current.dispatchEvent(new Event('change',{bubbles:true}));
+        let next=current.selectedIndex+delta;
+        while(current.options[next]?.matches(':disabled')) next+=delta;
+        if(current.options[next]) {
+          current.selectedIndex=next;
+          current.dispatchEvent(new Event('change',{bubbles:true}));
+        }
         return;
       }
       if (current.type==='range') {

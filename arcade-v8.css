@@ -398,3 +398,24 @@ body.season-banner-active .arcade-progress-banner {background:linear-gradient(12
 .drift-garage {margin:.65rem 0;padding:.55rem .75rem;background:var(--panel);border-radius:8px}
 .drift-garage summary {cursor:pointer;font-weight:700}
 .drift-garage .drift-options {margin-top:.6rem}
+
+.arcade-competitive form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .65rem;
+  margin: .8rem 0;
+}
+.arcade-competitive form label { min-width: 0; max-width: 100%; }
+.arcade-competitive :is(input, select) { max-width: 100%; }
+.arcade-competitive code { overflow-wrap: anywhere; }
+.arcade-competitive .mtb-ranks li { flex-wrap: wrap; gap: .35rem .7rem; }
+.arcade-competitive .mtb-ranks li small { display: block; }
+.mtb-promotion { color: #f7d484; font-weight: 800; animation: mtb-promotion .48s ease-out both; }
+@keyframes mtb-promotion {
+  0% { opacity: 0; transform: translateY(.45em); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mtb-promotion { animation: none; }
+}
