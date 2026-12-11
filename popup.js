@@ -194,7 +194,7 @@ function show(view, room) {
     cleanup = arcadeWallet.render(app, view === 'locker' ? 'Locker' : 'All');
   }
   else if (view === 'settings') { titleEl.textContent = 'Settings'; renderSettings(); }
-  else if (view === 'changelog') { titleEl.textContent = 'Version history'; arcadeHome.changelog(app); }
+  else if (view === 'changelog') { titleEl.textContent = 'What’s New'; arcadeHome.changelog(app); }
   else {
     const game = GAMES.find(entry => entry.id === view);
     if (!game || (store.d.settings.hiddenGames || []).includes(view)) { show('menu'); return; }

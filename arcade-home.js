@@ -21,6 +21,12 @@ const arcadeHome = (() => {
     ['Stage 8.3', 'Account usernames, updated rankings, private multiplayer rooms and expanded Build Battle controls.'],
     ['Stage 8.2', 'Improved ramp placement, stacking and collision in Build Battle.']
   ];
+  const releaseNotes = [
+    ['MTB Rider 3D', 'Explore six trails with revamped bikes and riding physics, ride offline against AI, or race up to eight riders online. Verified time trials, ghosts and race replays are available with an account.'],
+    ['Competitive seasons', 'Queue for ranked MTB, enter private tournaments, check your career stats and earn 50 free Summit Circuit rewards. Clubs can run their own tournaments and compete on weekly MTB standings.'],
+    ['Arcade gameplay', 'Practice with configurable opponents and editing courses in Build Battle 3D. Try new drift circuits, handling setups and tandem sessions in Drift Masters, plus updated putting, parking and arcade drills.'],
+    ['Controls and access', 'Use the existing game library offline after downloading the game pack. MTB has graphics presets and adjustable cameras, and the competitive screens support controller navigation.']
+  ];
   const genre = id => arcadeLibrary.game(id)?.category || Object.keys(genres).find(name => name !== 'Multiplayer' && genres[name].includes(id)) || 'Arcade';
   const esc = value => arcadeOnline.escape(value);
   const library = () => store.d.library ||= {recent: store.d.last ? [store.d.last] : [], favourites: [], plays: {}};
@@ -81,6 +87,11 @@ const arcadeHome = (() => {
           <button class="arcade-primary" data-play="${featured.id}">Play now <span aria-hidden="true">→</span></button>
         </div>
       </section>` : ''}
+      <section class="arcade-season-announcement" aria-labelledby="summit-title">
+        <div><h2 id="summit-title">Summit Circuit</h2>
+          <p>Enter ranked MTB races and earn 50 free season rewards through verified play and challenges.</p></div>
+        <button class="arcade-primary" data-home-season>View Summit Circuit</button>
+      </section>
       <div data-announcements aria-live="polite"></div>
       <div data-arcade-events></div>
       <div data-personal-shelves></div>
@@ -114,6 +125,11 @@ const arcadeHome = (() => {
     function click(event) {
       const button = event.target.closest('button');
       if (!button) return;
+      if (button.hasAttribute('data-home-season')) {
+        show('season');
+        el.focus({preventScroll:true});
+        return;
+      }
       if (button.dataset.play) {
         show(button.dataset.play);
         el.focus({preventScroll:true});
@@ -156,8 +172,11 @@ const arcadeHome = (() => {
   }
 
   function changelog(el) {
-    el.innerHTML = `<section class="v5-panel arcade-reading"><div data-announcements></div>${versions.map(([version, description]) =>
-      `<article><h2>${version}</h2><p>${description}</p></article>`).join('')}</section>`;
+    el.innerHTML = `<section class="v5-panel arcade-reading"><div data-announcements></div>
+      <h2>Pocket Arcade V8.4</h2>
+      ${releaseNotes.map(([feature, description])=>`<article><h3>${feature}</h3><p>${description}</p></article>`).join('')}
+      <details><summary>Earlier versions</summary>${versions.map(([version, description])=>
+        `<article><h3>${version}</h3><p>${description}</p></article>`).join('')}</details></section>`;
     arcadeAnnouncements.showPublic(el.querySelector('[data-announcements]'),'changelog');
   }
 

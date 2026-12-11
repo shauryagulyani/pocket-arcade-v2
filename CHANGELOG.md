@@ -1,5 +1,16 @@
 # Changelog
 
+## V8.4 — Competitive Seasons and Progression
+
+This release combines the completed V8.2, V8.3 and V8.4 work.
+
+- MTB Rider 3D now has six trails, detailed bikes and animated riders, tunable handling, adjustable cameras, an interactive garage, AI rivals and offline races.
+- Verified MTB time trials, ghosts and live races support private rooms and up to eight riders. Ranked MTB adds placement races, seven divisions and server-calculated rating changes.
+- Summit Circuit has 50 free season tiers, verified-play challenges, cosmetics and past-season records. Club tournaments, weekly club standings, private profiles and a verified replay centre extend competitive play.
+- Build Battle 3D adds editing and building courses, configurable CPU practice and camera and control improvements. Drift Masters adds tracks, handling setups, a garage, scored drift zones and tandem practice. Mini Golf, Car Parking and other arcade games have updated controls, drills and physics.
+- Account wallet transactions, administrator gifting and competitive results use server-side checks. The owner dashboard includes searchable audit logs and season and tournament controls.
+- All 30 games remain in the library, with an offline game pack, MTB graphics controls and controller navigation.
+
 ## V8.1 — Multiplayer & Creative Update
 
 - Added Speed Trials keyboard and controller remapping with Trigger and Shoulder racing presets.

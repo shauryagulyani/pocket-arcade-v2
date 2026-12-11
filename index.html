@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pocket Arcade · Free browser games</title>
+  <title>Pocket Arcade V8.4 · Free browser games</title>
   <meta name="description" content="Play free arcade, racing, sports, puzzle and building games in your browser. Set personal bests, collect cosmetics and play multiplayer with friends.">
   <meta name="theme-color" content="#12141e">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Pocket Arcade">
+  <meta property="og:title" content="Pocket Arcade V8.4">
   <meta property="og:description" content="Free browser games, from quick arcade rounds to private multiplayer matches.">
   <meta property="og:url" content="https://shauryagulyani.github.io/pocket-arcade-v2/">
   <meta property="og:image" content="https://shauryagulyani.github.io/pocket-arcade-v2/assets/arcade-social.webp">
@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="popup.css?v=9">
   <link rel="stylesheet" href="build-webgl/practice.css?v=8.3-courses">
   <link rel="stylesheet" href="arcade-v7.css?v=7.0">
-  <link rel="stylesheet" href="arcade-v8.css?v=8.4-competition">
+  <link rel="stylesheet" href="arcade-v8.css?v=8.4-release">
 </head>
 <body>
   <a class="arcade-skip" href="#app">Skip to content</a>
@@ -70,10 +70,16 @@
   <button id="arcade-update" class="btn" hidden>Update Pocket Arcade</button>
   <p id="arcade-offline" class="arcade-offline" role="status" hidden></p>
   <p id="arcade-maintenance" class="arcade-offline" role="status" hidden></p>
-  <main id="app" tabindex="-1"></main>
+  <main id="app" tabindex="-1">
+    <div class="arcade-loading">
+      <img src="assets/favicon.svg" alt="" width="56" height="56">
+      <strong>Pocket Arcade V8.4</strong>
+      <p role="status">Loading the game library…</p>
+    </div>
+  </main>
   <noscript><p class="arcade-no-script">Pocket Arcade uses JavaScript to run its games. Enable JavaScript and reload this page to play.</p></noscript>
   <aside id="music-dock" class="v5-music" hidden><div><b>♫ Spotify</b><span></span><button id="music-toggle">Minimise</button><button id="music-stop">Close</button></div><div id="music-frame"></div></aside>
-  <footer class="arcade-footer"><span>Pocket Arcade V8.4 Development Preview</span><button data-route="report">Report a bug</button><button data-route="changelog">Version history</button></footer>
+  <footer class="arcade-footer"><span>Pocket Arcade V8.4</span><button data-route="report">Report a bug</button><button data-route="changelog">What’s New</button></footer>
   <script defer src="games/registry.js?v=8.0-golf"></script>
   <script defer src="games/catalogue.js?v=8.4-competition"></script>
   <script defer src="games/item-shop.js?v=8.1-listings"></script>
@@ -95,7 +101,7 @@
   <script defer src="games/street-hoops.js?v=2"></script>
   <script defer src="room-browser.js?v=8.3-mtb"></script>
   <script defer src="arcade-parties.js?v=8.0-party"></script>
-  <script defer src="arcade-home.js?v=8.2"></script>
+  <script defer src="arcade-home.js?v=8.4-release"></script>
   <script defer src="arcade-announcements.js?v=1"></script>
   <script defer src="arcade-progress.js?v=8.4-competition"></script>
   <script defer src="arcade-season.js?v=8.4-competition"></script>
@@ -117,6 +123,6 @@
   <script defer src="arcade-controller-nav.js?v=8.4-competition"></script>
   <script defer src="arcade-performance.js?v=8.4-competition"></script>
   <script defer src="arcade-game-bindings.js?v=4"></script>
-  <script defer src="popup.js?v=8.4-competition"></script>
+  <script defer src="popup.js?v=8.4-release"></script>
 </body>
 </html>

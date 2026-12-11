@@ -419,3 +419,33 @@ body.season-banner-active .arcade-progress-banner {background:linear-gradient(12
 @media (prefers-reduced-motion: reduce) {
   .mtb-promotion { animation: none; }
 }
+
+.arcade-loading {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .65rem;
+  min-height: 46vh;
+  text-align: center;
+}
+.arcade-loading strong { font-size: clamp(1.4rem, 4vw, 2rem); }
+.arcade-loading p { margin: 0; color: var(--muted, var(--text)); }
+body:has(.arcade-no-script) .arcade-loading { display: none; }
+
+.arcade-season-announcement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.1rem 0;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid #8ebfa86e;
+  border-radius: 1rem;
+  color: #fff;
+  background: linear-gradient(105deg,#173733 18%,#173733ed 48%,#132e29b5),
+    url('assets/mtb-downhill.webp') center 54% / cover;
+}
+.arcade-season-announcement h2 { margin: 0 0 .25rem; }
+.arcade-season-announcement p { margin: 0; max-width: 48ch; color: #edf6f0; }
+.arcade-season-announcement .arcade-primary { max-width: 100%; }
