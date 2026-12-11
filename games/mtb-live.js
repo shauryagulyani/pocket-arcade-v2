@@ -6,7 +6,9 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
   const roster=root.querySelector('[data-mtb-live-roster]');
   const status=root.querySelector('[data-mtb-live-message]');
   const button=(action,label,disabled)=>`<button class="btn" data-live-action="${action}" ${disabled?'disabled':''}>${label}</button>`;
-  async function api(action,args={},requestSignal=AbortSignal.any([signal,AbortSignal.timeout(4500)])) {
+  async function api(action,args={}) {
+    const requestSignal=typeof AbortSignal.any==='function' && typeof AbortSignal.timeout==='function'
+      ?AbortSignal.any([signal,AbortSignal.timeout(4500)]):signal;
     const result=await arcadeOnline.rankRpc('arcade_v83_mtb_live',{action,...args},requestSignal);
     if(result?.error) throw Error(result.error);
     return result;
@@ -56,6 +58,7 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
         ${lobby?button(ready?'unready':'ready',ready?'Cancel ready':'Ready',!canRide()):''}
         ${lobby&&room.host?button('start','Start race',first.length<2||!first.every(rider=>rider.ready)):''}
         ${results&&room.host?button('rematch','Set up rematch'):''}
+        ${lobby&&room.visibility==='private'?button('copy','Copy code'):''}
         ${lobby&&room.visibility==='private'&&room.host&&party?.leader&&party.members.length>=2
           ?button('invite-party','Invite ready party',!party.members.every(member=>member.ready)):''}
         ${button('leave','Leave live room')}</div>${inviteForm}`);
@@ -147,8 +150,7 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
     const sent=performance.now();
     try {
       if(room) {
-        const request=AbortSignal.any([signal,AbortSignal.timeout(4500)]);
-        const next=await api('sync',{reference:room.id,packet:packet()},request);
+        const next=await api('sync',{reference:room.id,packet:packet()});
         if(!signal.aborted) {
           if(status.textContent==='Connection interrupted. Reconnecting…') status.textContent='';
           apply(next,sent);
@@ -199,6 +201,13 @@ function mtbLive(root,{signal,selected,canRide,onStart,onRound}) {
     if(!control) return;
     const action=control.dataset.liveAction;
     if(action==='connect') {show('online');return;}
+    if(action==='copy' && room) {
+      const copied=()=>{status.textContent='Race code copied.';};
+      const manual=()=>{status.textContent='Select and copy the race code shown above.';};
+      if(navigator.clipboard) navigator.clipboard.writeText(room.code).then(copied,manual);
+      else manual();
+      return;
+    }
     if(['browse','create','queue'].includes(action)) {command(action,action==='browse'?{}:chosen());return;}
     if(action==='accept') {command(action,{...chosen(),reference:control.dataset.id});return;}
     if(!room) return;

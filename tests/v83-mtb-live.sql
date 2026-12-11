@@ -84,10 +84,14 @@ begin
   execute 'set local role authenticated';
   assert public.arcade_v83_mtb_progress()->>'xp'='25';
   assert public.arcade_v83_mtb_progress()->'challenges'->1->>'progress'='3';
+  assert jsonb_array_length(public.arcade_v8_season_style()->'owned')=0;
   assert public.arcade_v83_mtb_progress('claim','weekly')->>'claimedNow'='true';
+  assert jsonb_array_length(public.arcade_v8_season_style()->'owned')=3;
+  assert public.arcade_v8_season_style('equip','mtb-trail-circuit-badge')->'equipped'->'badge'->>'name'='Trail Circuit';
   assert public.arcade_v83_mtb_progress('claim','weekly')->>'claimedNow'='false';
 
   perform set_config('request.jwt.claim.sub',guest::text,true);
+  assert jsonb_array_length(public.arcade_v8_season_style()->'owned')=0;
   perform public.arcade_v83_mtb_live('leave',race);
   perform set_config('request.jwt.claim.sub',host::text,true);
   assert public.arcade_v83_mtb_live('sync',race)->>'phase'='results';

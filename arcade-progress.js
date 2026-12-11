@@ -40,6 +40,7 @@ const arcadeProgress = (() => {
         <ul class="arcade-achievements">${mtb.challenges.map(challenge=>`<li>
           <strong>${labels[challenge.id]}</strong>
           <span>${challenge.progress} / ${challenge.target} · ${challenge.xp} account XP</span>
+          ${challenge.id==='weekly'?'<span>Your first weekly claim also unlocks an MTB badge, title and frame in the Season Locker.</span>':''}
           <button class="btn" data-progress="mtb-claim" data-challenge="${escape(challenge.id)}"
             ${busy || challenge.claimed || challenge.progress<challenge.target ? 'disabled' : ''}>
             ${challenge.claimed?'Claimed':'Claim XP'}
@@ -90,6 +91,7 @@ ${drawMastery()}${drawMtb()}
         if (!account.username) { status = 'Choose a username to unlock online progression.'; return; }
         if(action==='mtb-claim') {
           mtb=await rpc('arcade_v83_mtb_progress',{action:'claim',challenge:fields.challenge});
+          if(fields.challenge==='weekly') await arcadeSeasonStyle.refresh();
           status=mtb.claimedNow?'Challenge XP added.':'Challenge already claimed.';
           action='get';
           fields={};

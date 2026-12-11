@@ -272,7 +272,8 @@ function mtbDownhill(root,entry) {
     elapsed=0;phase='ride';clear();say(competitive()?'Verified controls recording.':'');draw();canvas.focus({preventScroll:true});
   }
   async function startVerified(challenge,ghost) {
-    if(preparing || !graphics || live.locked()) return;
+    if(preparing || !graphics) return;
+    if(live.locked()) { say('Cancel ready or leave the live room before starting a solo ride.');return; }
     preparing=true;
     const next=challenge?tracks.find(item=>item.id===challenge.track):track;
     const bikeId=challenge?.bike ?? save.bike;
@@ -340,7 +341,8 @@ function mtbDownhill(root,entry) {
     }
     if(!graphics) return;
     if(action==='start') {
-      if(mode==='live' || live.locked()) return;
+      if(mode==='live') return;
+      if(live.locked()) { say('Cancel ready or leave the live room before starting a solo ride.');return; }
       if(mode==='verified') startVerified(race?.challenge,selectedGhost);
       else if(!preparing) startRun();
     }

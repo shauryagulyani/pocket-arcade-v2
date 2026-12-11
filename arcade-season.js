@@ -96,7 +96,7 @@ const arcadeSeason = (() => {
             <button class="btn" data-season="${selected?'unequip':'equip'}" data-id="${escape(item.id)}" data-slot="${escape(item.kind)}"
               ${busy?'disabled':''}>${selected?'Unequip':'Equip'}</button>
           </div></article>`;
-      }).join('')}</div>` : '<p>Claim a season cosmetic to use it here.</p>'}`;
+      }).join('')}</div>` : '<p>Earn cosmetics from the season track or MTB weekly challenges.</p>'}`;
     }
 
     function draw() {
