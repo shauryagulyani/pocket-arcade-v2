@@ -41,7 +41,7 @@ registerLazyGame({
 registerLazyGame({
   id:'mtb-downhill',name:'MTB Rider 3D',icon:'🚵',desc:'Six downhill environments · time trials, stunts and free ride',order:4.5,localOnly:true,
   fmt:milliseconds=>(milliseconds/1000).toFixed(2)+'s'
-}, 'games/mtb-downhill.js?v=3', ['supabase/functions/verify-mtb/simulator.js?v=3','games/mtb-downhill-render.js?v=3',
+}, 'games/mtb-downhill.js?v=3', ['supabase/functions/verify-mtb/simulator.js?v=3','games/mtb-downhill-render.js?v=4',
   'games/mtb-competition.js?v=1']);
 
 registerLazyGame({id:'obstacle-royale',name:'Obstacle Royale',icon:'🏝️',desc:'Obstacle courses · solo and bot cups',order:6.2,

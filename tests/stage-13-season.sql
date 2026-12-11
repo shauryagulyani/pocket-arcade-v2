@@ -7,7 +7,7 @@ begin
   insert into auth.users(id) values (a),(b);
   insert into public.arcade_profiles(id,username) values (a,'OriginsA'),(b,'OriginsB');
   insert into arcade_private.v7_rewards (player,reward,xp,awarded_at) values
-    (a,'daily:old-fixture',25,now()-interval '2 days'),
+    (a,'daily:old-fixture',25,(select starts_at-interval '1 day' from arcade_private.v8_seasons where id='origins')),
     (a,'achievement:duo',50,clock_timestamp());
   assert not has_table_privilege('authenticated','arcade_private.v8_season_claims','select,insert,update,delete');
   assert not has_function_privilege('anon','public.arcade_v8_season(text,text,integer)','execute');

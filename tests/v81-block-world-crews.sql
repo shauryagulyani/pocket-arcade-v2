@@ -12,7 +12,7 @@ begin
   assert not has_table_privilege('authenticated','arcade_private.v81_block_editors','select,insert,delete');
   for i in 1..5 loop
     person:=crew[i];
-    insert into auth.users values(person);
+    insert into auth.users(id) values(person);
     insert into public.arcade_profiles(id,username) values(person,'CrewPlayer'||i);
   end loop;
   for i in 2..5 loop

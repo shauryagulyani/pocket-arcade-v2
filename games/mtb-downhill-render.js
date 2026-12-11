@@ -67,6 +67,12 @@ const mtbDownhillRender = (() => {
     groundTexture.needsUpdate=true;
     const trackSurface=new THREE.MeshLambertMaterial({vertexColors:true,map:groundTexture});
     const geometries=new Set(), materials=new Set(), ranges=[];
+    const w=track.width/2;
+    function terrainHeight(s,offset) {
+      const roughness=Math.min(1,Math.max(0,Math.abs(offset)-w-.55)/8);
+      const berm=modern ? roughness*(.7*Math.sin(s*.13+offset*.22)+Math.abs(offset)*(desert?.084:.041)) : 0;
+      return height(track,s,offset)+.073+berm;
+    }
     const piece=(geometry,mat,x,y,z,parent=scene)=>{
       geometries.add(geometry);materials.add(mat);
       const mesh=new THREE.Mesh(geometry,mat);
@@ -75,29 +81,40 @@ const mtbDownhillRender = (() => {
       return mesh;
     };
 
-    function ribbon(columns,start,end,spacing) {
+    function ribbon(columns,start,end,spacing,interior=null) {
       const xyz=[], rgb=[], uv=[], faces=[];
       const rows=Math.ceil((end-start)/spacing);
+      const all=columns.map((_,index)=>index);
+      let previous=null, previousStart=0;
       for(let row=0;row<=rows;row++) {
         const s=start+(end-start)*row/rows;
         const origin=centre(track,s), segment=sector(track,s);
-        columns.forEach(([offset,finish],index)=>{
+        const indexes=row>0 && row<rows && interior ? interior : all;
+        const base=xyz.length/3;
+        for(const index of indexes) {
+          const [offset,finish]=columns[index];
           const rough=finish==='land';
-          const edgeDistance=Math.max(0,Math.abs(offset)-track.width/2-.55);
-          const roughness=Math.min(1,edgeDistance/8);
-          const berm=modern ? roughness*(.7*Math.sin(s*.13+offset*.22)+Math.abs(offset)*(desert?.084:.041)) : 0;
-          xyz.push(origin+offset,height(track,s,offset)+.073+berm,-s);
+          xyz.push(origin+offset,terrainHeight(s,offset),-s);
           uv.push(offset*.26,s*.27);
           const colour=new THREE.Color(rough ? index%2?p.rough:p.land : finish==='edge'?p.edge:segment?.tint ?? p.trail);
           colour.multiplyScalar(1+.07*Math.sin(s*.8+index)+.04*Math.sin(s*.216-index*2));
           rgb.push(colour.r,colour.g,colour.b);
-        });
-        const vertexEnd=xyz.length/3, size=columns.length;
-        if(vertexEnd<=size) continue;
-        for(let j=0;j<size-1;j++) {
-          const a=vertexEnd-2*size+j, b=a+size;
-          faces.push(a,a+1,b,a+1,b+1,b);
         }
+        if(previous) {
+          // Stitch the narrower interior rows to the complete shared borders.
+          let a=0,b=0;
+          while(a+1<previous.length || b+1<indexes.length) {
+            if(b+1>=indexes.length || (a+1<previous.length && previous[a+1]<=indexes[b+1])) {
+              faces.push(previousStart+a,previousStart+a+1,base+b);
+              a++;
+            } else {
+              faces.push(previousStart+a,base+b+1,base+b);
+              b++;
+            }
+          }
+        }
+        previous=indexes;
+        previousStart=base;
       }
       const geometry=new THREE.BufferGeometry();
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
@@ -110,14 +127,13 @@ const mtbDownhillRender = (() => {
       return mesh;
     }
 
-    const w=track.width/2;
     const columns=[[-58,'land'],[-25,'land'],[-13,'land'],[-w-.55,'edge'],[-w,'edge'],[-w+.28,'trail'],
       [-w*.38,'trail'],[0,'trail'],[w*.38,'trail'],[w-.28,'trail'],[w,'edge'],[w+.55,'edge'],[13,'land'],[25,'land'],[58,'land']];
-    const plain=[columns[0],columns[2],columns[3],columns[6],columns[10],columns[11],columns[12],columns.at(-1)];
     for(let start=-14;start<track.length+65;start+=36) {
       const end=Math.min(start+36,track.length+65);
       const near=ribbon(columns,start,end,lowDetail?1.5:.85);
-      const far=ribbon(plain,start,end,3);
+      // Both levels share the same cross-section at the seam.
+      const far=ribbon(columns,start,end,4.5,[0,2,3,5,7,9,11,12,14]);
       ranges.push({start,end,near:[near],far:[far]});
     }
 
@@ -210,17 +226,25 @@ const mtbDownhillRender = (() => {
 
     const arch=new THREE.BoxGeometry(1,1,1), gate=material(0x4ee7ba);
     for(let marker=0;marker<=segments;marker++) {
-      const s=checkpointAt(track,marker), x=centre(track,s), y=ground(track,s);
+      const s=checkpointAt(track,marker), x=centre(track,s);
       const finish=marker===segments;
       const mat=finish?white:marker===0?edge:gate;
-      for(const side of [-1,1]) piece(arch,mat,x+side*(w+.24),y+1.7,-s).scale.set(.2,3.4,.22);
-      piece(arch,mat,x,y+3.4,-s).scale.set(track.width+.68,.21,.27);
+      const markers=new THREE.Group();
+      scene.add(markers);
+      const left=terrainHeight(s,-w-.24), right=terrainHeight(s,w+.24);
+      const top=Math.max(left,right)+3.4;
+      piece(arch,mat,x-w-.24,(top+left)*.5,-s,markers).scale.set(.2,top-left,.22);
+      piece(arch,mat,x+w+.24,(top+right)*.5,-s,markers).scale.set(.2,top-right,.22);
+      piece(arch,mat,x,top,-s,markers).scale.set(track.width+.68,.21,.27);
       if(finish||marker===0) {
         for(let i=0;i<10;i++) {
-          piece(arch,i%2?dark:white,x-w+i*track.width/10+track.width/20,y+.104,-s)
-            .scale.set(track.width/10,.12,.42);
+          const offset=-w+(i+.5)*track.width/10;
+          const tile=piece(arch,i%2?dark:white,x+offset,terrainHeight(s,offset)+.012,-s,markers);
+          tile.scale.set(track.width/10,.03,.42);
+          tile.rotation.z=Math.atan(bank(track,s));
         }
       }
+      batch(markers);
     }
     for(const s of track.rises) {
       for(const side of [-1,1]) piece(arch,edge,centre(track,s)+side*(w-.36),ground(track,s)+.33,-s)
@@ -463,7 +487,7 @@ const mtbDownhillRender = (() => {
       const blend=1-Math.exp(-delta*(close?21:10));
       if(!placed || snap) { camera.position.copy(target);smoothGaze.copy(gaze); }
       else { camera.position.lerp(target,blend);smoothGaze.lerp(gaze,blend); }
-      const base=height(track,-camera.position.z,camera.position.x-centre(track,-camera.position.z));
+      const base=terrainHeight(-camera.position.z,camera.position.x-centre(track,-camera.position.z));
       camera.position.y=Math.max(camera.position.y,base+.41);
       if(camera.fov!==fov) { camera.fov=fov;camera.updateProjectionMatrix(); }
       camera.lookAt(smoothGaze);
@@ -498,10 +522,18 @@ const mtbDownhillRender = (() => {
         atmosphere.visible=!reduced;
       }
       placed=true;
+      player.rig.updateMatrixWorld();
+      if(best) ghost.rig.updateMatrixWorld();
+      if(shadow.visible) shadow.updateMatrixWorld();
+      if(cast) { sun.updateMatrixWorld();sun.target.updateMatrixWorld(); }
+      if(headlight) { headlight.updateMatrixWorld();headlight.target.updateMatrixWorld(); }
+      starfield?.updateMatrixWorld();
       renderer.render(scene,camera);
     }
     function resize(width,height) { camera.aspect=width/height;camera.updateProjectionMatrix(); }
     const lightDirection=new THREE.Vector3(-.58,.78,.29).normalize();
+    scene.updateMatrixWorld(true);
+    scene.matrixWorldAutoUpdate=false;
     function dispose() {
       scene.traverse(node=>{if(node.geometry) geometries.add(node.geometry);if(node.material) materials.add(node.material);if(node.isInstancedMesh) node.dispose();});
       for(const asset of [...geometries,...materials]) asset.dispose();
