@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { createBuilding, DIRS, pieceSlot, placementTarget } from '../build-webgl/building.js';
 import { createPhysics } from '../build-webgl/physics.js';
 import { createOnlineMatch, encodeControls } from '../build-webgl/online-match.js';
-import { createRound } from '../build-webgl/arcade.js';
+import { createRound, tickRound } from '../build-webgl/arcade.js';
 import { createCamera } from '../build-webgl/camera.js';
 
 const piece = (k, { x = 6, y = 6, l = 0, r = 0, mask = 0 } = {}) =>
   ({ k, x, y, l, r, mask, material: 0, owner: 0 });
 const arena = (tiles = [], p = []) => ({ tiles, p, time: 0 });
-const player = (x, y, h = 0, a = 0) => ({ x, y, h, a, v: 0, ground: true });
+const player = (x, y, h = 0, a = 0) => ({ x, y, h, a, v: 0, ground: true, score:0 });
 const setup = () => {
   const physics = createPhysics();
   return { physics, builds: createBuilding(physics) };
@@ -273,4 +273,26 @@ test('authoritative placement keeps deterministic cell identity and synced floor
   assert.ok(net.command('edit', { tile: rampKey, previous: 0, mask: 5 }, controls));
   net.tick(controls, 0, true);
   assert.equal(net.request().world.tiles.find(tile => pieceSlot(tile) === rampKey).mask, 5);
+});
+
+test('the moving-target drill stays mobile without firing or placing structures',()=>{
+  const {physics,builds}=setup();
+  const engine={init:()=>({p:[player(25,18),player(25,28)],time:0,paint:[]})};
+  const state=createRound(engine,'cpu','hard',[],'tracking');
+  state.match.phase='play';
+  for(let i=0;i<720;i++) tickRound(state,new Set(),0,1/120,physics,builds);
+  assert.ok(Math.hypot(state.p[1].x-25,state.p[1].y-28)>1);
+  assert.equal(state.volley,0);
+  assert.equal(state.tiles.length,0);
+  assert.equal(state.p[1].score,0);
+});
+
+test('the pressure drill applies closer range pressure and counters the player',()=>{
+  const {physics,builds}=setup();
+  const engine={init:()=>({p:[player(25,18),player(25,28)],time:0,paint:[]})};
+  const state=createRound(engine,'cpu','normal',[],'pressure');
+  state.match.phase='play';
+  for(let i=0;i<480;i++) tickRound(state,new Set(),0,1/120,physics,builds);
+  assert.ok(state.volley>0);
+  assert.ok(state.match.nextBuild>0);
 });

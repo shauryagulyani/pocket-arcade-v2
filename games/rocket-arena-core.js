@@ -7,14 +7,26 @@ const rocketArenaCore = (() => {
   const ball = () => ({x:0,y:0,z:radius,vx:0,vy:0,vz:0,rotation:0});
   const idle = {drive:0,turn:0,boost:false,jump:false};
 
-  function create({opponent='rookie',seconds=120,limit=3} = {}) {
-    return {opponent,seconds,limit,cars:[car(0),...(opponent==='practice'?[]:[car(1)])],
+  function create({opponent='rookie',seconds=120,limit=3,drill} = {}) {
+    const state={opponent,seconds,limit,cars:[car(0),...(opponent==='practice'?[]:[car(1)])],
       ball:ball(),scores:[0,0],phase:'kickoff',delay:2.25,remaining:seconds,elapsed:0,kickoffAge:0,overtime:false,lastGoal:null};
+    if(opponent==='practice' && drill==='wall-pass') {
+      state.drill=drill;
+      placeDrillBall(state);
+    }
+    return state;
+  }
+
+  function placeDrillBall(state) {
+    const side=state.scores[0]%2===0?1:-1;
+    Object.assign(state.ball,{x:3,y:side*12,z:1.8,vx:1.7,vy:-side*7.1,vz:1.3});
+    Object.assign(state.cars[0],{x:-8,y:side*4,angle:0});
   }
 
   function kickoff(state) {
     state.ball=ball();
     state.cars=state.cars.map((_,i)=>car(i));
+    if(state.drill==='wall-pass') placeDrillBall(state);
     state.phase='kickoff';
     state.delay=1.8;
     state.kickoffAge=0;

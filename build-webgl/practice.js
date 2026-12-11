@@ -3,9 +3,9 @@ import { DEFAULT_PITCH, limitPitch } from './camera.js?v=8.4';
 import { createPhysics } from './physics.js?v=8.3';
 import { createBuilding, MATERIALS, PIECES, pieceSlot, placementTarget } from './building.js?v=8.3';
 import { createBuildAudio } from './build-audio.js';
-import { createRound, harvestLabel, SCORE_LIMIT, tickRound, useSelected } from './arcade.js?v=8.3';
+import { createRound, harvestLabel, SCORE_LIMIT, tickRound, useSelected } from './arcade.js?v=8.3-drills';
 import { ITEMS } from './items.js';
-import { arcadeHud, playlist, lobbyMarkup } from './arcade-ui.js';
+import { arcadeHud, playlist, lobbyMarkup } from './arcade-ui.js?v=8.3-drills';
 import { createOnlineMatch, encodeControls } from './online-match.js?v=8.3';
 import { mountRoom } from './online-room.js?v=9';
 import { ARENAS, starterArena } from './arenas.js';
@@ -110,6 +110,7 @@ export function mountPractice(root, engine, initialMode = 'free', roomCode) {
     button, number: Number(button.dataset.slot), inHotbar: !!button.closest('[data-hotbar]')
   }));
   const difficulty = root.querySelector('[data-difficulty]');
+  const cpuDrill = root.querySelector('[data-cpu-drill]');
   const matchLine = root.querySelector('[data-match-line]');
   const cpuOptions = root.querySelector('[data-cpu-options]');
   const playerScore = root.querySelector('[data-player-score]');
@@ -455,8 +456,8 @@ export function mountPractice(root, engine, initialMode = 'free', roomCode) {
     }
     netBar.hidden = true;
     seat = 0;
-    label(opponent, 'CPU');
-    state = createRound(engine, next, difficulty.value, starterArena(map,showcase));
+    label(opponent, next==='cpu' && cpuDrill.value==='tracking'?'Target':'CPU');
+    state = createRound(engine, next, difficulty.value, starterArena(map,showcase),cpuDrill.value);
     selectSlot(state.p[0].slot);
     selection.rotation = 0;
     say('');
@@ -672,7 +673,7 @@ export function mountPractice(root, engine, initialMode = 'free', roomCode) {
     }
     result.hidden = match.phase !== 'result' || (playlistMode === 'online' && !online.hidden);
     if (!result.hidden) {
-      if (playlistMode === 'cpu' && match.winner === 0 && !recordedWin) {
+      if (playlistMode === 'cpu' && match.drill==='duel' && match.winner === 0 && !recordedWin) {
         recordedWin = true;
         submit('buildbattle', best('buildbattle') + 1);
       }
@@ -941,7 +942,7 @@ export function mountPractice(root, engine, initialMode = 'free', roomCode) {
     else if (button.matches('[data-lobby-return]')) showLobby();
     else if (button.matches('[data-pause-restart]')) resetRound(playlistMode);
   }, options);
-  difficulty.addEventListener('change', () => resetRound('cpu'), options);
+  for(const setting of [difficulty,cpuDrill]) setting.addEventListener('change', () => resetRound('cpu'), options);
   root.querySelector('[data-inventory-close]').addEventListener('click', () => setInventory(false), options);
   root.querySelector('[data-rematch]').addEventListener('click', () => {
     if (playlistMode === 'online') {

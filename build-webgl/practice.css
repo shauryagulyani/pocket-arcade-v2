@@ -290,7 +290,7 @@ body[data-view="buildbattle"] main {
   border-top: 1px solid #c4dfdd22;
   background: #142b31;
 }
-.bb-playlist > div,
+.bb-playlist > div:not([hidden]),
 .bb-room-actions {
   display: flex;
   flex-wrap: wrap;

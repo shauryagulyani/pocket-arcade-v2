@@ -37,15 +37,17 @@ export function mtbVerificationHandler({identify,claim,finish}) {
       const rider=await identify(authorization);
       if(!idPattern.test(rider ?? '')) return reply({message:'Sign in to submit a verified race.'},401);
       const input=await payload(request);
-      if(!input || Object.keys(input).length!==2 || !idPattern.test(input.ticket ?? '') || !Array.isArray(input.controls))
+      const live=input?.mode==='live';
+      if(!input || Object.keys(input).length!==(live?3:2) || (!live && Object.hasOwn(input,'mode')) || !idPattern.test(input.ticket ?? '') || !Array.isArray(input.controls))
         return reply({message:'Invalid race recording.'},400);
-      const lease=await claim(rider,input.ticket);
+      const lease=await claim(rider,input.ticket,live);
       if(Number.isSafeInteger(lease.score)) return reply({score:lease.score});
       let result;
       try { result=globalThis.mtbDownhillCore.replayVerified(lease.track,lease.bike,input.controls); }
       catch(error) { return reply({message:error.message},422); }
       const {score,...replay}=result;
-      return reply(await finish(rider,input.ticket,lease.lease,score,replay));
+      const duration=live?Math.round(input.controls.reduce((ticks,packet)=>ticks+packet[0],0)*1000/globalThis.mtbDownhillCore.tickRate):null;
+      return reply(await finish(rider,input.ticket,lease.lease,score,replay,live,duration));
     } catch(error) {
       return error.status===409 ? reply({message:error.message},409)
         : reply({message:'Race verification is unavailable. Retry your recording.'},503);

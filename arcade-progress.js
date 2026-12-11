@@ -12,7 +12,7 @@ const arcadeProgress = (() => {
   const banner = id => Object.hasOwn(banners,id) ? id : 'aurora';
 
   function render(root) {
-    let active = true, busy = false, data = null, status = '', mastery = null;
+    let active = true, busy = false, data = null, status = '', mastery = null, mtb = null;
     root.innerHTML = '<div data-progression></div><div data-personal-bests></div>';
     arcadeHome.personalBests(root.querySelector('[data-personal-bests]'));
     const panel = root.querySelector('[data-progression]');
@@ -29,6 +29,21 @@ const arcadeProgress = (() => {
             <span>${game.xp} mastery XP · ${game.played} played · ${game.wins} wins · ${game.draws} draws · ${losses} losses</span>
             ${next?`<label>Next badge: ${next[1]} <progress max="${next[0]-current[0]}" value="${game.xp-current[0]}"></progress></label>`:'<span>Master badge earned</span>'}</li>`;
         }).join('')}</ul>`;
+    }
+
+    function drawMtb() {
+      if(!mtb) return '';
+      const labels={daily:'Finish a verified live MTB race today',weekly:'Finish verified races on three different MTB trails this week'};
+      const level=masteryLevels.findLast(([threshold])=>mtb.xp>=threshold)[1];
+      return `<h3>MTB Rider 3D</h3>
+        <p>${level} · ${mtb.xp} mastery XP · ${mtb.played} verified finishes. Earn mastery XP on your first finish each UTC day.</p>
+        <ul class="arcade-achievements">${mtb.challenges.map(challenge=>`<li>
+          <strong>${labels[challenge.id]}</strong>
+          <span>${challenge.progress} / ${challenge.target} · ${challenge.xp} account XP</span>
+          <button class="btn" data-progress="mtb-claim" data-challenge="${escape(challenge.id)}"
+            ${busy || challenge.claimed || challenge.progress<challenge.target ? 'disabled' : ''}>
+            ${challenge.claimed?'Claimed':'Claim XP'}
+          </button></li>`).join('')}</ul>`;
     }
 
     function draw() {
@@ -49,7 +64,7 @@ const arcadeProgress = (() => {
           ${data.claimedToday ? 'Daily bonus claimed' : 'Claim 30 coins + 25 XP'}</button><small>Resets at midnight UTC</small></div>
         <h3>Achievements</h3><ul class="arcade-achievements">${Object.entries(achievements).map(([id,item]) =>
           `<li><strong>${item.name}</strong><span>${item.description} · ${item.xp} XP · ${data.achievements.includes(id) ? 'Unlocked' : 'Locked'}</span></li>`).join('')}</ul>
-${drawMastery()}
+${drawMastery()}${drawMtb()}
         <h3>Profile appearance</h3><form data-progress-style>
           <label>Banner <select name="banner">${Object.entries(banners).map(([id,name]) =>
             `<option value="${id}" ${id===resolvedBanner?'selected':''}>${name}</option>`).join('')}</select></label>
@@ -73,9 +88,16 @@ ${drawMastery()}
       try {
         const account = await arcadeOnline.profile();
         if (!account.username) { status = 'Choose a username to unlock online progression.'; return; }
-        [data,mastery]=await Promise.all([
+        if(action==='mtb-claim') {
+          mtb=await rpc('arcade_v83_mtb_progress',{action:'claim',challenge:fields.challenge});
+          status=mtb.claimedNow?'Challenge XP added.':'Challenge already claimed.';
+          action='get';
+          fields={};
+        }
+        [data,mastery,mtb]=await Promise.all([
           rpc('arcade_v7_progress',{action,...fields}),
-          rpc('arcade_v81_mastery').catch(()=>mastery)
+          rpc('arcade_v81_mastery').catch(()=>mastery),
+          rpc('arcade_v83_mtb_progress').catch(()=>mtb)
         ]);
         if (action === 'claim') {
           arcadeOnline.applyGifts(await rpc('arcade_inbox'));
@@ -88,9 +110,11 @@ ${drawMastery()}
     }
 
     function click(event) {
-      const action = event.target.closest('[data-progress]')?.dataset.progress;
+      const control=event.target.closest('[data-progress]');
+      const action=control?.dataset.progress;
       if (action === 'profile') show('online');
       if (action === 'claim') run('claim');
+      if (action === 'mtb-claim') run('mtb-claim',{challenge:control.dataset.challenge});
       if (action === 'retry') run('get');
     }
     function submit(event) {

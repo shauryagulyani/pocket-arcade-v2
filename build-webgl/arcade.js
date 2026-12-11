@@ -11,6 +11,11 @@ const DIFFICULTY = {
   normal: { speed: .83, turn: 3.9, cooldown: .92, drift: .080, reach: 20, build: 5, slot: 3 },
   hard: { speed: 1, turn: 6.3, cooldown: .87, drift: .028, reach: 25, build: 4.1, slot: 5 }
 };
+const CPU_DRILLS = {
+  duel: {range:7.4, retreat:4.7, builds:1, fires:1, strafe:2.25},
+  tracking: {range:12, retreat:7, builds:0, fires:0, strafe:1.2},
+  pressure: {range:5.5, retreat:3.1, builds:.68, fires:.76, strafe:1.65}
+};
 const RESOURCES = [
   [14, 17.4, 0], [10, 10, 1], [18, 14, 2], [10, 46, 0],
   [46, 10, 1], [46, 46, 2], [26, 26, 0], [34, 34, 1], [31, 20, 2]
@@ -21,7 +26,7 @@ const range = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const chest = p => p.h + (p.crouched ? .9 : 1.21);
 const active = state => state.match.phase === 'play';
 
-export function createRound(engine, mode, difficulty, showcase) {
+export function createRound(engine, mode, difficulty, showcase, drill = 'duel') {
   const state = engine.init('build');
   if (mode === 'free') state.p.length = 1;
   else Object.assign(state.p[1], { x: 25, y: 28 });
@@ -37,7 +42,7 @@ export function createRound(engine, mode, difficulty, showcase) {
   state.volley = 0;
   state.cues = [];
   state.match = {
-    mode, difficulty, phase: mode === 'free' ? 'play' : 'countdown', countdown: 3,
+    mode, difficulty, drill:Object.hasOwn(CPU_DRILLS,drill)?drill:'duel', phase: mode === 'free' ? 'play' : 'countdown', countdown: 3,
     remaining: ROUND_TIME, winner: null, nextBuild: 1.6, nextJump: 2, nextBurst: 0
   };
   return state;
@@ -156,15 +161,16 @@ function updatePaint(state, dt, physics) {
 
 function runCPU(state, dt, physics, building) {
   const match = state.match, tune = DIFFICULTY[match.difficulty];
+  const drill=CPU_DRILLS[match.drill];
   const [opponent, bot] = state.p;
   const dx = opponent.x - bot.x, dy = opponent.y - bot.y, distance = Math.hypot(dx, dy);
   const target = { x: opponent.x, y: opponent.y, h: chest(opponent) };
   const cover = distance < 26 && hasCover(state, physics, bot, target);
   const wantYaw = Math.atan2(dx, dy);
   bot.a += clamp(angleDiff(wantYaw, bot.a), -tune.turn * dt, tune.turn * dt);
-  const side = Math.floor(state.time / 2.25) % 2 ? 'a' : 'd';
-  const advance = distance > (cover ? 9 : 7.4);
-  const moving = new Set(advance ? ['w'] : distance < 4.7 ? ['s', side] : [side]);
+  const side = Math.floor(state.time / drill.strafe) % 2 ? 'a' : 'd';
+  const advance = distance > drill.range + (cover ? 1.6 : 0);
+  const moving = new Set(advance ? ['w'] : distance < drill.retreat ? ['s', side] : [side]);
   if (cover) moving.add(side);
   if (match.difficulty === 'hard' && distance > 14) moving.add('shift');
   if (cover && match.nextJump <= state.time) {
@@ -173,14 +179,14 @@ function runCPU(state, dt, physics, building) {
   }
   physics.move(state, bot, key => moving.has(key), dt, tune.speed);
 
-  if (match.nextBuild <= state.time && distance < 27) {
+  if (drill.builds && match.nextBuild <= state.time && distance < 27) {
     const type = Math.floor(state.time / tune.build) % 3;
     const selection = { k: [1, 3, 2][type], material: type, rotation: 0 };
     const chosen = placementTarget(bot, { yaw: bot.a + (type === 0 ? -.95 : 0), pitch: .2 }, selection, state.tiles);
     building.place(state, { ...chosen, owner: 1 });
-    match.nextBuild = state.time + tune.build;
+    match.nextBuild = state.time + tune.build * drill.builds;
   }
-  if (distance < Math.min(tune.reach, ITEMS[bot.slot - 1].reach) && !cover && Math.abs(angleDiff(wantYaw, bot.a)) < .35 && match.nextBurst <= state.time) {
+  if (drill.fires && distance < Math.min(tune.reach, ITEMS[bot.slot - 1].reach) && !cover && Math.abs(angleDiff(wantYaw, bot.a)) < .35 && match.nextBurst <= state.time) {
     const spread = Math.sin(state.time * 6.34) * tune.drift * Math.min(distance, 14);
     const lead = match.difficulty === 'hard' ? distance / 30 : 0;
     toss(state, bot, 1, {
@@ -188,7 +194,7 @@ function runCPU(state, dt, physics, building) {
       y: target.y - Math.sin(wantYaw) * spread + opponent.vy * lead,
       h: target.h + .12 * Math.sin(state.time * 8.9)
     });
-    match.nextBurst = state.time + tune.cooldown;
+    match.nextBurst = state.time + tune.cooldown * drill.fires;
   }
 }
 

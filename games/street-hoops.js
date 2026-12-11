@@ -4,6 +4,7 @@ function streetHoops(root) {
     <div class="v5-actions">
       <button class="btn big" data-street="duel">Play against a bot</button>
       <button class="btn" data-street="free">Free-throw practice</button>
+      <button class="btn" data-street="midrange">Mid-range circuit</button>
       <button class="btn" data-street="three">Three-point contest</button>
       <button class="btn" data-street="online">Private online 1v1</button>
     </div>

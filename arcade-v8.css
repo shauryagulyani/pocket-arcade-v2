@@ -214,6 +214,8 @@ body[data-view=mtb-downhill] main {max-width:1180px}
 .mtb-graphics {display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
 .mtb-graphics label {display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .mtb-competition[hidden],.mtb-downhill [data-mtb=submit-race][hidden] {display:none}
+.mtb-live-actions,.mtb-competition [data-mtb-live-controls] form {display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:.5rem 0}
+.mtb-competition [data-mtb-live-controls] form label {display:grid;gap:4px}
 .mtb-ranks {display:grid;gap:6px;padding-left:22px}
 .mtb-ranks li {padding:8px;border-radius:7px;background:var(--panel)}
 .mtb-ranks li > * {margin-right:8px}
@@ -382,3 +384,11 @@ body.season-banner-active .arcade-progress-banner {background:linear-gradient(12
 .arcade-analytics-table caption {text-align:left;font-weight:bold;padding:8px}
 .arcade-analytics-table :is(th,td) {padding:8px;border-bottom:1px solid color-mix(in srgb,var(--text) 22%,transparent)}
 .arcade-analytics-table :is(time,td) {white-space:nowrap}
+
+.drift-options,.drift-touch {display:flex;flex-wrap:wrap;gap:8px}
+.drift-options label {display:grid;gap:4px}
+.drift-canvas {display:block;max-width:100%;height:auto;margin:8px auto}
+.drift-touch {display:none}
+@media (pointer:coarse) {
+  .drift-touch {display:flex;justify-content:center;touch-action:none}
+}

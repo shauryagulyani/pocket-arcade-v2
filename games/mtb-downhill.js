@@ -1,21 +1,22 @@
-function mtbDownhill(root) {
+function mtbDownhill(root,entry) {
   const rules=mtbDownhillCore;
   const colours={pearl:0xf8ead7,teal:0x5ce9bf,coral:0xff835f,violet:0xc49efa};
   const decals={stripe:'Reflective stripe',diamond:'Trail diamond',plain:'Plain'};
   const wheels={alloy:0x919da4,graphite:0x404751,gold:0xd6a851};
+  const forks={black:0x252b30,silver:0xb4bac3,copper:0xbc704b};
   const grips={black:0x22262d,clay:0xbc5d42,mint:0x65cca5};
   const jerseys={navy:0x305078,pine:0x387857,ochre:0xbd7535};
-  const modes={time:'Time trial',style:'Stunt run',free:'Free ride',verified:'Verified race'};
+  const modes={time:'Time trial',style:'Stunt run',free:'Free ride',rivals:'Race AI',verified:'Verified race',live:'Live race'};
   const views={chase:'Third person',chest:'Chest camera',first:'First person'};
   const tracks=[...rules.environments,...rules.trails];
   const save=store.d.saves.mtbDownhill ||= {records:{},bike:'trail',colour:'teal',decal:'stripe',ghost:true};
   save.records ||= {};
   if(!Object.hasOwn(rules.bikes,save.bike)) save.bike='trail';
-  for(const [key,values] of Object.entries({colour:colours,decal:decals,wheels,grips,jersey:jerseys,view:views})) {
+  for(const [key,values] of Object.entries({colour:colours,decal:decals,wheels,forks,grips,jersey:jerseys,view:views})) {
     if(!Object.hasOwn(values,save[key])) save[key]=Object.keys(values)[0];
   }
   const appearance=()=>({bike:save.bike,colour:colours[save.colour],decal:save.decal,wheels:wheels[save.wheels],
-    grips:grips[save.grips],jersey:jerseys[save.jersey]});
+    fork:forks[save.forks],grips:grips[save.grips],jersey:jerseys[save.jersey]});
   const bindings=arcadeGameBindings.resolve('mtb-downhill');
   const abort=new AbortController(), events={signal:abort.signal};
   const keys=new Set(), held=new Map();
@@ -27,7 +28,7 @@ function mtbDownhill(root) {
   let hopQueued=false, trickQueued=false, wasRewinding=false, historyTick=0, lastHit=0, wasAirborne=false;
   let pad=null, padId=null, hudAt=0, noise=null, audioAt=0, software=false;
   let autoScale=1, sampleFrames=0, sampleDuration=0, fastWindows=0;
-  let selectedGhost, race, verifying=false, preparing=false;
+  let selectedGhost, race, verifying=false, preparing=false, ai=[], aiFinishTicks=0, orbit=0;
   const presets={arcade:'Arcade setting',auto:'Auto',low:'Low',medium:'Medium',high:'High',ultra:'Ultra'};
   const distances={0:'Preset',85:'85 m',120:'120 m',165:'165 m',205:'205 m'};
   const shadows={preset:'Preset',off:'Off',contact:'Contact',dynamic:'Dynamic'};
@@ -52,7 +53,7 @@ function mtbDownhill(root) {
       <div><small>Time</small><strong data-mtb-time>0:00.00</strong></div>
       <div><small>Speed</small><strong data-mtb-speed>0 km/h</strong></div>
       <div><small>Checkpoint</small><strong data-mtb-gate>0 / 4</strong></div>
-      <div><small>Style</small><strong data-mtb-style>0</strong></div>
+      <div><small data-mtb-style-label>Style</small><strong data-mtb-style>0</strong></div>
     </div>
     <div class="speed-viewport"><canvas tabindex="0" aria-label="MTB Downhill mountain bike trail"></canvas>
       <output class="mtb-frame" data-mtb-frame aria-live="off" hidden></output><div class="speed-overlay"></div></div>
@@ -67,6 +68,7 @@ function mtbDownhill(root) {
       <button class="btn" data-mtb-hold="hop">Hop</button><button class="btn" data-mtb-hold="trick">Trick</button>
     </div>
     <p class="v5-status" role="status" data-mtb-status></p>
+    <details class="mtb-competition" data-mtb-live></details>
     <details class="mtb-competition" data-mtb-competition></details>
     <details data-mtb-settings><summary>Ride settings and controls</summary>
       <label>Field of view <input type="range" min="54" max="100" data-mtb-fov><output data-mtb-fov-value></output></label>
@@ -94,6 +96,16 @@ function mtbDownhill(root) {
     onRace:startVerified,
     onGhost:ghost=>{selectedGhost=ghost;}
   });
+  const liveRoot=$('[data-mtb-live]');
+  const live=mtbLive(liveRoot,{
+    signal:abort.signal,
+    selected:()=>({track,bike:save.bike}),
+    canRide:()=>!!graphics && ['garage','finish'].includes(phase) && !preparing && !verifying,
+    onStart:startLive,
+    onRound:()=>{if(mode==='live') act('garage');}
+  });
+  if(entry?.mtbLive) liveRoot.open=true;
+  const competitive=()=>mode==='verified'||mode==='live';
   $('[data-mtb-settings]').insertAdjacentHTML('beforeend',`<fieldset class="mtb-graphics"><legend>Trail graphics</legend>
     ${field('Quality preset','quality',presets,save.graphics || 'arcade')}
     ${field('Render distance','distance',distances,save.distance ?? 0)}
@@ -122,7 +134,8 @@ function mtbDownhill(root) {
     hud[0].textContent=mode==='free'?'Free ride':rules.timeText(run.time);
     hud[1].textContent=Math.round(run.speed*3.6)+' km/h';
     hud[2].textContent=run.checkpoint+' / '+rules.segments;
-    hud[3].textContent=run.tricks;
+    $('[data-mtb-style-label]').textContent=mode==='rivals'||mode==='live'?'Position':'Style';
+    hud[3].textContent=mode==='live'?live.standing():mode==='rivals' ? (1+ai.filter(rider=>rider.state.s>run.s || rider.state.done && rider.state.time<run.time).length)+' / 3' : run.tricks;
     const segment=rules.sector(track,run.s);
     const location=phase==='garage'?'Riding hub':segment ? segment.name+' · '+segment.surface : track.name;
     if($('[data-mtb-location]').textContent!==location) $('[data-mtb-location]').textContent=location;
@@ -133,8 +146,8 @@ function mtbDownhill(root) {
     root.querySelector('.mtb-downhill').classList.toggle('mtb-hub',phase==='garage');
     overlay.hidden=active;
     competitionRoot.hidden=phase!=='garage';
-    $('[data-mtb=pause]').disabled=!active;
-    $('[data-mtb=respawn]').disabled=!active||mode==='verified';
+    $('[data-mtb=pause]').disabled=!active||mode==='live';
+    $('[data-mtb=respawn]').disabled=!active||competitive();
     $('[data-mtb=respawn]').textContent=mode==='time'?'Respawn +2.5s':'Respawn';
     $('[data-mtb-hold=rewind]').hidden=!active||mode!=='free';
     $('[data-mtb=garage]').disabled=!['ride','pause','finish'].includes(phase);
@@ -142,7 +155,7 @@ function mtbDownhill(root) {
     if(phase==='loading') overlay.innerHTML='<p>Loading trail…</p>';
     if(phase==='error') overlay.innerHTML='<section class="speed-card"><p>MTB Rider 3D needs WebGL 2.</p><button class="btn" data-mtb="classic">Play MTB Rider Classic</button></section>';
     if(phase==='garage') {
-      const {verified,...casual}=modes;
+      const {verified,live:liveMode,...casual}=modes;
       const available=track.dynamics ? casual : {time:modes.time};
       const oldRecord=track.dynamics && save.records[track.id]?.[save.bike];
       const explored=rules.environments.filter(item=>save.progress?.[item.id]?.rides>0).length;
@@ -156,12 +169,13 @@ function mtbDownhill(root) {
         ${field('Frame','colour',named(colours),save.colour)}</div>
         <details ${overlay.querySelector('.mtb-custom')?.open?'open':''} class="mtb-custom"><summary>Bike and rider cosmetics</summary><div class="mtb-garage-fields">
           ${field('Wheels','wheels',named(wheels),save.wheels)}${field('Grips','grips',named(grips),save.grips)}
+          ${field('Fork finish','forks',named(forks),save.forks)}
           ${field('Jersey','jersey',named(jerseys),save.jersey)}${field('Decal','decal',decals,save.decal)}
-        </div></details>
+        </div><label>Inspect bike <input type="range" min="-160" max="160" step="5" value="${orbit}" data-mtb-orbit></label></details>
         ${mode==='time'?`<p>Personal best ${stored()?.time ? rules.timeText(stored().time) : '—'} · Gold ${rules.timeText(track.gold)}</p>
         ${oldRecord?.time?`<p class="mtb-sector-list">Earlier handling record ${rules.timeText(oldRecord.time)}</p>`:''}
         <label class="speed-ghost"><input type="checkbox" data-mtb-ghost ${save.ghost?'checked':''}> Show personal-best ghost</label>`
-        :mode==='style'?`<p>Personal best ${styleBest()} style points</p>`:'<p>Practice each section with checkpoint recovery and rewind.</p>'}
+        :mode==='style'?`<p>Personal best ${styleBest()} style points</p>`:mode==='rivals'?'<p>Race Ridge and Aspen. Each rider chooses a line through rocks and jumps.</p>':'<p>Practice each section with checkpoint recovery and rewind.</p>'}
         <p class="mtb-progress">Routes completed ${explored} / ${rules.environments.length}
           ${save.progress?.[track.id]?.medal?' · '+save.progress[track.id].medal:''}</p>
         <button class="btn big" data-mtb="start">Start ${modes[mode].toLowerCase()}</button></section>`;
@@ -171,11 +185,13 @@ function mtbDownhill(root) {
       const medal=mode==='time'?medalFor(run.time):'';
       overlay.innerHTML=`<section class="speed-card"><h3>${medal ? medal+' medal' : 'Trail complete'}</h3>
         <p class="speed-finish-time">${rules.timeText(run.time)}</p><p>${run.landed} landed · ${run.tricks} style points</p>
+        ${mode==='rivals'?'<div data-mtb-ai-results>'+offlineResults()+'</div>':''}
         <p>${run.penalty ? run.penalty+' respawns' : 'No respawns'} · ${run.collisions} hits</p>
-        ${mode==='verified'?'<p data-mtb-race-result></p><button class="btn" data-mtb="submit-race" hidden>Retry verification</button>':''}
-        <button class="btn big" data-mtb="start">Ride again</button> <button class="btn" data-mtb="garage">Choose trail</button></section>`;
+        ${competitive()?'<p data-mtb-race-result></p><button class="btn" data-mtb="submit-race" hidden>Retry verification</button>':''}
+        ${mode==='live'?'':'<button class="btn big" data-mtb="start">Ride again</button>'} <button class="btn" data-mtb="garage">Choose trail</button></section>`;
     }
     refreshHUD();
+    live.refresh();
     dirty=true;
   }
   const medalFor=time=>time<=track.gold?'Gold':time<=track.gold*1.3?'Silver':time<=track.gold*1.7?'Bronze':'';
@@ -239,16 +255,24 @@ function mtbDownhill(root) {
     pad?.vibrationActuator?.playEffect?.('dual-rumble',{duration,strongMagnitude:strength,
       weakMagnitude:strength*.6})?.catch(()=>{});
   }
+  function offlineResults() {
+    const finishers=[{name:'You',state:run},...ai].filter(rider=>rider.state.done).sort((a,b)=>a.state.time-b.state.time);
+    const rows=finishers.map(rider=>`<li>${rider.name} · ${rules.timeText(rider.state.time)}</li>`);
+    rows.push(...ai.filter(rider=>!rider.state.done).map(rider=>`<li>${rider.name} · ${aiFinishTicks>=rules.maxTicks?'DNF':'Still on trail'}</li>`));
+    return '<ol class="mtb-ai-results">'+rows.join('')+'</ol>';
+  }
   function startRun() {
+    ai=mode==='rivals'?mtbRivals.create():[];aiFinishTicks=0;
+
     run=rules.create();best=stored();samples=[track.dynamics?[0,0,0,0,0,0]:[0,0,0,0]];
     sampleTime=previousLanded=previousGate=previousPenalty=0;
     lastHit=historyTick=0;wasRewinding=wasAirborne=false;history.clear();
     Object.assign(previous,run);
     startSound();
-    elapsed=0;phase='ride';clear();say(mode==='verified'?'Verified controls recording.':'');draw();canvas.focus({preventScroll:true});
+    elapsed=0;phase='ride';clear();say(competitive()?'Verified controls recording.':'');draw();canvas.focus({preventScroll:true});
   }
   async function startVerified(challenge,ghost) {
-    if(preparing || !graphics) return;
+    if(preparing || !graphics || live.locked()) return;
     preparing=true;
     const next=challenge?tracks.find(item=>item.id===challenge.track):track;
     const bikeId=challenge?.bike ?? save.bike;
@@ -268,9 +292,21 @@ function mtbDownhill(root) {
     } catch(error) { if(!abort.signal.aborted) say(error.message); }
     finally { preparing=false; }
   }
+  function startLive(room,bikeId) {
+    const next=rules.environments.find(item=>item.id===room.track);
+    if(!next || !Object.hasOwn(rules.bikes,bikeId) || !graphics) return false;
+    if(track!==next) { track=next;rebuild(); }
+    bike=rules.bikes[bikeId];
+    graphics.setAppearance({...appearance(),bike:bikeId});
+    race={ticket:room.ticket,controls:[],ticks:0,invalid:false};
+    mode='live';
+    startRun();
+    viewport.scrollIntoView({block:'center',behavior:'instant'});
+    return true;
+  }
   async function submitRace() {
-    if(verifying || mode!=='verified' || !race || phase!=='finish') return;
-    const pending=race;
+    if(verifying || !competitive() || !race || phase!=='finish') return;
+    const pending=race,liveRun=mode==='live';
     const result=$('[data-mtb-race-result]');
     const retry=$('[data-mtb=submit-race]');
     if(race.invalid || race.ticks>rules.maxTicks) {
@@ -281,7 +317,7 @@ function mtbDownhill(root) {
     retry.hidden=true;
     result.textContent='Verifying your race…';
     try {
-      const response=await arcadeOnline.verifyMtb({ticket:pending.ticket,controls:pending.controls},abort.signal);
+      const response=await arcadeOnline.verifyMtb({ticket:pending.ticket,controls:pending.controls,...(liveRun?{mode:'live'}:{})},abort.signal);
       if(!Number.isSafeInteger(response.score)) throw Error('Invalid verification response.');
       if(race===pending && result.isConnected) result.textContent='Verified result '+rules.timeText(response.score/1000);
     } catch(error) {
@@ -304,22 +340,24 @@ function mtbDownhill(root) {
     }
     if(!graphics) return;
     if(action==='start') {
+      if(mode==='live' || live.locked()) return;
       if(mode==='verified') startVerified(race?.challenge,selectedGhost);
       else if(!preparing) startRun();
     }
-    if(action==='pause' && phase==='ride') {
+    if(action==='pause' && phase==='ride' && mode!=='live') {
       if(race && mode==='verified') race.invalid=true;
       phase='pause';clear();draw();overlay.querySelector('[data-mtb=resume]').focus({preventScroll:true});
     }
     if(action==='resume' && phase==='pause') { phase='ride';draw();canvas.focus({preventScroll:true}); }
     if(action==='garage') {
       phase='garage';run=rules.create();Object.assign(previous,run);
-      if(mode==='verified') mode='time';
+      if(competitive()) {mode='time';bike=rules.bikes[save.bike];graphics.setAppearance(appearance());}
+      live.observe(null);ai=[];
       race=null;
       clear();say('');refreshHUD();draw();$('[data-mtb-trail]').focus({preventScroll:true});
       competition.refresh();
     }
-    if(action==='respawn' && phase==='ride' && mode!=='verified') { rules.resetAtGate(run,track);Object.assign(previous,run);dirty=true; }
+    if(action==='respawn' && phase==='ride' && !competitive()) { rules.resetAtGate(run,track);Object.assign(previous,run);dirty=true; }
     if(action==='submit-race') submitRace();
   }
   function finish() {
@@ -338,7 +376,7 @@ function mtbDownhill(root) {
       (styles[track.id] ||= {})[save.bike]=run.tricks;
       store.save();say('New stunt record.');sfx.win();
     }
-    if(track.dynamics && mode!=='verified') {
+    if(track.dynamics && !competitive()) {
       const progress=(save.progress ||= {});
       const result=progress[track.id] ||= {rides:0,clean:0};
       result.rides++;
@@ -351,8 +389,8 @@ function mtbDownhill(root) {
       store.save();
     }
     refreshHUD();
-    draw();overlay.querySelector('[data-mtb=start]').focus({preventScroll:true});
-    if(mode==='verified') submitRace();
+    draw();overlay.querySelector('button').focus({preventScroll:true});
+    if(competitive()) submitRace();
   }
   function ghostSample(run) {
     const sample=[run.time,run.s,run.offset,run.hop];
@@ -406,6 +444,7 @@ function mtbDownhill(root) {
     const raw=last?(now-last)/1000:0;
     const delta=Math.min(.25,raw);
     last=now;
+    const rivals=live.step(delta);
     const action=input();
     const riding=phase==='ride';
     if(riding) {
@@ -424,12 +463,13 @@ function mtbDownhill(root) {
         }
         if(mode==='free' && ++historyTick%4===0) history.save(run);
         let controls=action;
-        if(mode==='verified' && race && !race.invalid) {
+        if(competitive() && race && !race.invalid) {
           race.ticks++;
           race.invalid=race.ticks>rules.maxTicks;
           if(!race.invalid) controls=rules.recordInput(race.controls,action);
         }
         rules.step(run,controls,track,bike,fixed);
+        if(ai.length) mtbRivals.step(ai,track,fixed);
         if(mode==='time' && run.time-sampleTime>=.09 && samples.length<2400) {
           samples.push(ghostSample(run));
           sampleTime=run.time;
@@ -450,6 +490,7 @@ function mtbDownhill(root) {
       }
       previousPenalty=run.penalty;previousGate=run.checkpoint;previousLanded=run.landed;
       lastHit=run.collisions;wasAirborne=run.hop>0;
+      if(mode==='live') live.observe(run);
       if(run.done) finish();
       if(now>=hudAt) { refreshHUD();hudAt=now+90; }
       if(raw) { sampleDuration+=raw;sampleFrames++; }
@@ -470,11 +511,17 @@ function mtbDownhill(root) {
       }
     }
     if(!riding) $('[data-mtb-frame]').hidden=true;
+    if(phase==='finish' && ai.some(rider=>!rider.state.done) && aiFinishTicks<rules.maxTicks) {
+      for(let i=0;i<24;i++) mtbRivals.step(ai,track,fixed);
+      aiFinishTicks+=24;
+      if(aiFinishTicks%240===0 || ai.every(rider=>rider.state.done)) $('[data-mtb-ai-results]').innerHTML=offlineResults();
+    }
     if(graphics && (riding || dirty)) {
       const state=riding && !wasRewinding && !run.done ? rules.interpolate(previous,run,elapsed/fixed,pose) : run;
       const ghostRun=selectedGhost?.track===track.id && selectedGhost.bike===save.bike?selectedGhost.recording:best;
       const ghost=riding && ['time','verified'].includes(mode) && save.ghost ? rules.ghostAt(ghostRun,state.time) : null;
-      graphics.render(state,ghost,{view:save.view,fov:fov(),reduced:reduced(),delta,snap:dirty||wasRewinding});
+      graphics.render(state,ghost,{view:save.view,fov:fov(),reduced:reduced(),delta,snap:dirty||wasRewinding,orbit:phase==='garage'?orbit:0,
+        rivals:mode==='live'?rivals:ai.map(rider=>rider.state)});
       dirty=false;
     }
     rideSound(phase==='ride');
@@ -505,7 +552,13 @@ function mtbDownhill(root) {
   window.addEventListener('blur',clear,events);
   document.addEventListener('visibilitychange',()=>{
     clear();
-    if(document.hidden) { act('pause');rideSound(false);cancelAnimationFrame(frame);frame=0; }
+    if(document.hidden) {
+      if(phase==='ride' && mode==='live') {
+        race.invalid=true;
+        say('Live recording interrupted by the hidden tab.');
+      } else act('pause');
+      rideSound(false);cancelAnimationFrame(frame);frame=0;
+    }
     else if(graphics && !frame) { last=0;frame=requestAnimationFrame(tick); }
   },events);
   root.addEventListener('pointerdown',event=>{
@@ -526,6 +579,7 @@ function mtbDownhill(root) {
     const field=event.target;
     if(field.matches('[data-mtb-fov]')) save.fov=Number(field.value);
     else if(field.matches('[data-mtb-steering]')) save.sensitivity=Number(field.value)/100;
+    else if(field.matches('[data-mtb-orbit]')) { orbit=Number(field.value);dirty=true;return; }
     else return;
     settingsValues();dirty=true;
   },events);
@@ -556,7 +610,7 @@ function mtbDownhill(root) {
         draw();$('[data-mtb-bike]').focus({preventScroll:true});
         competition.refresh();
       }
-      const part=['colour','wheels','grips','jersey','decal'].find(key=>field.hasAttribute('data-mtb-'+key));
+      const part=['colour','wheels','forks','grips','jersey','decal'].find(key=>field.hasAttribute('data-mtb-'+key));
       if(part) { save[part]=field.value;store.save();graphics.setAppearance(appearance());dirty=true; }
       if(field.matches('[data-mtb-ghost]')) { save.ghost=field.checked;store.save(); }
       if(field.matches('[data-mtb-reduced]')) { save.reduced=field.checked;store.save();dirty=true; }

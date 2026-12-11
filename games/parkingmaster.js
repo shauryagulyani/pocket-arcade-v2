@@ -94,12 +94,12 @@
       const confirm=amount('continue')>.55;
       if(done && confirm && !confirmHeld) advanceLevel();
       confirmHeld=confirm;
-      const brake=amount('brake')>.45;
+      const brake=amount('brake');
       const stage=levels[level];
       if(!done) {
         const digital=Number(amount('right')>.55)-Number(amount('left')>.55);
         const forward=amount('forward'), reverse=amount('reverse');
-        const input={drive:forward-reverse,brake:brake || (forward>.3 && reverse>.3),
+        const input={drive:forward-reverse,brake:forward>.3 && reverse>.3?1:brake,
           turn:digital || arcadeControllerNav.axis(pad,0)};
         accumulator+=elapsedFrame;
         while(accumulator>=dt && !done) {

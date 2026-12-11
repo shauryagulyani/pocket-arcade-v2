@@ -246,10 +246,18 @@ const mtbDownhillRender = (() => {
       }
       batch(markers);
     }
-    for(const s of track.rises) {
-      for(const side of [-1,1]) piece(arch,edge,centre(track,s)+side*(w-.36),ground(track,s)+.33,-s)
-        .scale.set(.26,.64,.35);
+    const jumpMarkers=new THREE.InstancedMesh(arch,material(p.edge),track.rises.length*2);
+    for(const [index,s] of track.rises.entries()) {
+      for(const [lane,side] of [-1,1].entries()) {
+        const offset=side*(w-.36);
+        transform.position.set(centre(track,s)+offset,terrainHeight(s,offset)+.36,-s);
+        transform.scale.set(.27,.72,.34);
+        transform.rotation.set(0,-heading(track,s),.12*side);
+        transform.updateMatrix();
+        jumpMarkers.setMatrixAt(index*2+lane,transform.matrix);
+      }
     }
+    scene.add(jumpMarkers);
 
     let starfield;
     if(night) {
@@ -318,6 +326,7 @@ const mtbDownhillRender = (() => {
     const helmet=new THREE.SphereGeometry(.21,12,8);
     function bike(isGhost) {
       const rig=new THREE.Group(), rider=new THREE.Group(), frame=material(appearance.colour), jersey=material(appearance.jersey);
+      const forkFinish=material(appearance.fork ?? 0xb4bac3);
       const grip=material(appearance.grips), alloy=material(appearance.wheels), steel=material(0xc6c7ba);
       const ghostMat=new THREE.MeshBasicMaterial({color:0x73ffe1,transparent:true,opacity:.46,depthWrite:false,side:THREE.DoubleSide});
       rig.add(rider);scene.add(rig);
@@ -368,8 +377,8 @@ const mtbDownhillRender = (() => {
       line([0,.84,.25],[0,.59,.10],steel,.53,rearShock);
       line([0,.76,.20],[0,.66,.14],dark,.92,rearShock);
       for(const x of [-.092,.092]) {
-        line([x,0,0],[x,-.54,-.157],steel,.56,forkRoot);
-        line([x,-.29,-.09],[x,-.73,-.21],frame,.78,forkTravel);
+        line([x,0,0],[x,-.54,-.157],forkFinish,.56,forkRoot);
+        line([x,-.29,-.09],[x,-.73,-.21],forkFinish,.78,forkTravel);
       }
       line([0,0,0],[0,.10,-.08],steel,.57,cockpit);
       line([-.23,.12,-.021],[0,.096,-.08],steel,.48,cockpit);
@@ -406,16 +415,35 @@ const mtbDownhillRender = (() => {
       }
       for(const group of [rider,forkRoot,forkTravel,cockpit,cranks,swingarm,rearShock,stays,body]) batch(group,Object.values(decals));
       if(!isGhost && cast) rider.traverse(node=>{ if(node.isMesh) node.castShadow=true; });
-      return {rig,rider,body,frame,grip,alloy,jersey,decals,forkRoot,forkTravel,cockpit,swingarm,cranks,rearShock,stays,wheels};
+      return {rig,rider,body,frame,grip,forkFinish,alloy,jersey,decals,forkRoot,forkTravel,cockpit,swingarm,cranks,rearShock,stays,wheels};
     }
 
     const player=bike(false), ghost=bike(true);
+    const opponents=[];
+    const opponentColours=[0xffb66f,0x70d6ff,0xd7a8ff,0xf6e080,0x83e6a8,0xff93ac,0xbdcfff];
+    function opponent(index) {
+      const rig=new THREE.Group();
+      const mat=material(opponentColours[index]);
+      const wheels=new THREE.MeshStandardMaterial({color:0x2a2f39,roughness:.85});
+      const rear=piece(tire,wheels,0,.42,.62,rig);
+      const front=piece(tire,wheels,0,.42,-.62,rig);
+      rear.rotateY(Math.PI/2);front.rotateY(Math.PI/2);
+      piece(cylinder,mat,0,.60,0,rig).rotateX(Math.PI/2).scale.set(1.35,1.26,1.35);
+      piece(cylinder,mat,0,.78,-.47,rig).rotateX(-.28).scale.set(.95,.80,.95);
+      piece(cylinder,mat,0,.91,.35,rig).rotateX(.24).scale.set(1.15,.81,1.15);
+      piece(arch,mat,0,1.32,.01,rig).rotateX(-.42).scale.set(.28,.66,.24);
+      piece(helmet,mat,0,1.72,-.19,rig).scale.set(.9,1,1.04);
+      batch(rig);
+      scene.add(rig);
+      return rig;
+    }
     function setDecal(value) {
       for(const [name,mesh] of Object.entries(player.decals)) mesh.visible=name===value;
     }
     function setAppearance(value) {
       player.frame.color.setHex(value.colour);
       player.grip.color.setHex(value.grips);
+      player.forkFinish.color.setHex(value.fork ?? 0xb4bac3);
       player.alloy.color.setHex(value.wheels);
       player.jersey.color.setHex(value.jersey);
       const hardtail=value.bike==='hardtail' || value.bike==='sprint';
@@ -464,9 +492,9 @@ const mtbDownhillRender = (() => {
       for(const wheel of model.wheels) wheel.rotation.x=-(state.wheel || state.s/.4);
     }
 
-    function render(state,best,{view,fov,reduced,delta,snap}) {
+    function render(state,best,{view,fov,reduced,delta,snap,rivals=[],orbit=0}) {
       place(player,state);
-      const close=view!=='chase';
+      const close=!orbit && view!=='chase';
       player.body.visible=!close;
       player.rider.visible=true;
       shadow.visible=shadowQuality!=='off'&&!cast;
@@ -484,6 +512,11 @@ const mtbDownhillRender = (() => {
       const ahead=state.s+(close?7:11)+state.speed*.23;
       gaze.set(centre(track,ahead)+state.offset*(close?.91:.47)+(close?(state.yaw || 0)*4:0),
         ground(track,ahead)+(close?1.38:1.16)+state.hop*(close?.68:.34),-ahead);
+      if(orbit) {
+        const angle=orbit*Math.PI/180;
+        target.set(player.rig.position.x+Math.sin(angle)*4.9,player.rig.position.y+2.2,player.rig.position.z+Math.cos(angle)*4.9);
+        gaze.copy(player.rig.position).y+=1.0;
+      }
       const blend=1-Math.exp(-delta*(close?21:10));
       if(!placed || snap) { camera.position.copy(target);smoothGaze.copy(gaze); }
       else { camera.position.lerp(target,blend);smoothGaze.lerp(gaze,blend); }
@@ -524,6 +557,18 @@ const mtbDownhillRender = (() => {
       placed=true;
       player.rig.updateMatrixWorld();
       if(best) ghost.rig.updateMatrixWorld();
+      for(let i=0;i<Math.max(rivals.length,opponents.length);i++) {
+        const other=rivals[i];
+        if(!other || other.s<cameraDistance-6 || other.s>cameraDistance+renderDistance) {
+          if(opponents[i]) opponents[i].visible=false;
+          continue;
+        }
+        const rig=opponents[i] ?? (opponents[i]=opponent(i));
+        rig.visible=true;
+        rig.position.set(centre(track,other.s)+other.offset,height(track,other.s,other.offset)+other.hop+.08,-other.s);
+        rig.rotation.set(Math.atan(slope(track,other.s)),-heading(track,other.s)-other.yaw,other.lean,'YXZ');
+        rig.updateMatrixWorld();
+      }
       if(shadow.visible) shadow.updateMatrixWorld();
       if(cast) { sun.updateMatrixWorld();sun.target.updateMatrixWorld(); }
       if(headlight) { headlight.updateMatrixWorld();headlight.target.updateMatrixWorld(); }

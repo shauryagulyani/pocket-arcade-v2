@@ -53,3 +53,24 @@ test('the HTTP verifier binds the authenticated rider and a lease to its server-
   assert.equal((await send({ticket,controls})).status,200);
   assert.equal(finalised,1);
 });
+
+test('live results use server replay duration separately from scored penalties',async()=>{
+  const verify=mtbVerificationHandler({
+    identify:async()=>rider,
+    claim:async(_rider,_ticket,live)=>{
+      assert.equal(live,true);
+      return {track:track.id,bike:'downhill',lease};
+    },
+    finish:async(_rider,_ticket,_lease,score,_replay,live,duration)=>{
+      assert.equal(live,true);
+      assert.equal(duration,Math.round(controls.reduce((ticks,packet)=>ticks+packet[0],0)*1000/core.tickRate));
+      assert.equal(score,Math.round(run.time*1000));
+      return {score};
+    }
+  });
+  const response=await verify(new Request('https://fixture.invalid/verify-mtb',{
+    method:'POST',headers:{Authorization:'Bearer session'},body:JSON.stringify({ticket,controls,mode:'live'})
+  }));
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).score,Math.round(run.time*1000));
+});

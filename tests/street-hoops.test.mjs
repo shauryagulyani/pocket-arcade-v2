@@ -7,7 +7,7 @@ const source=readFileSync(new URL('../live-engine.js',import.meta.url),'utf8');
 const engine=runInNewContext(source+'\nwindow.ArcadeLiveEngine',{window:{}});
 const dt=1/60;
 
-for(const [mode,limit] of [['free',10],['three',15]]) {
+for(const [mode,limit] of [['free',10],['midrange',15],['three',15]]) {
   test(mode+' drill counts each shot once and finishes at its limit',()=>{
     const game=engine.init('hoops');
     engine.startDrill(game,mode);
@@ -17,7 +17,7 @@ for(const [mode,limit] of [['free',10],['three',15]]) {
       for(let i=0;i<120;i++)engine.step(game,[input],dt);
       assert.equal(game.drill.attempts,attempt+1);
       assert.equal(game.drill.makes,attempt+1);
-      if(mode==='three' && attempt===0)assert.notEqual(game.p[0].x,firstLocation[0]);
+      if(mode!=='free' && attempt===0)assert.notEqual(game.p[0].x,firstLocation[0]);
     }
     assert.equal(game.done,true);
   });

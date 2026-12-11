@@ -22,3 +22,13 @@ test('a sliding gate transfers momentum and an opening gate leaves a separating 
   contact(rolling,wall,42);
   assert.equal(rolling.vx,80);
 });
+
+test('the aiming guide previews a rebound while leaving the shot state intact',()=>{
+  const {putt,guide}=runInNewContext(source+'\n({putt:miniGolfPutt,guide:miniGolfGuide})',{registerGame(){}});
+  const shot=putt(110,130,100,{x:58,y:130});
+  const path=guide(shot,[[150,100,12,60]],()=>[],()=>0);
+  assert.ok(path[1][0]>path[0][0]);
+  assert.ok(path.at(-1)[0]<path[3][0]);
+  assert.equal(shot.x,110);
+  assert.equal(shot.vx,416);
+});

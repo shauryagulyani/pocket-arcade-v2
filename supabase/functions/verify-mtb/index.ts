@@ -12,9 +12,9 @@ async function identify(authorization: string) {
   return (await response.json()).id;
 }
 
-async function rpc(fields: Record<string, unknown>) {
+async function rpc(fields: Record<string, unknown>, live: boolean) {
   if(!base || !serviceRole) throw Error('Missing race service configuration');
-  const response=await fetch(base+'/rest/v1/rpc/arcade_v82_mtb_verify',{method:'POST',headers:{
+  const response=await fetch(base+'/rest/v1/rpc/'+(live?'arcade_v83_mtb_verify':'arcade_v82_mtb_verify'),{method:'POST',headers:{
     apikey:serviceRole,Authorization:'Bearer '+serviceRole,'Content-Type':'application/json'
   },body:JSON.stringify(fields)});
   const result=await response.json();
@@ -27,7 +27,7 @@ async function rpc(fields: Record<string, unknown>) {
 
 Deno.serve(mtbVerificationHandler({
   identify,
-  claim:(rider: string,ticket: string)=>rpc({action:'claim',rider,ticket}),
-  finish:(rider: string,ticket: string,verification: string,elapsed_ms: number,replay: unknown)=>
-    rpc({action:'finish',rider,ticket,verification,elapsed_ms,replay})
+  claim:(rider: string,ticket: string,live: boolean)=>rpc({action:'claim',rider,ticket},live),
+  finish:(rider: string,ticket: string,verification: string,elapsed_ms: number,replay: unknown,live: boolean,duration_ms: number|null)=>
+    rpc({action:'finish',rider,ticket,verification,elapsed_ms,...(live?{duration_ms}:{replay})},live)
 }));

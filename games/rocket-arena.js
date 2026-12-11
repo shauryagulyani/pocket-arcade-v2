@@ -143,7 +143,7 @@ function rocketArena(root,options) {
   function drawSetup() {
     overlay.innerHTML=`<form class="rocket-card" data-rocket-setup><h3>Rocket Arena</h3>
       <label>Opponent <select name="opponent">
-        <option value="practice">Training · no opponent</option><option value="rookie" selected>Rookie bot</option><option value="club">Club bot</option></select></label>
+        <option value="practice">Free training · no opponent</option><option value="wall-pass">Wall-pass training</option><option value="rookie" selected>Rookie bot</option><option value="club">Club bot</option></select></label>
       <div class="rocket-form-grid"><label>Match time <select name="seconds">
         <option value="60">1 minute</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option></select></label>
         <label>Goals to win <select name="limit"><option value="3">3 goals</option><option value="5">5 goals</option><option value="7">7 goals</option></select></label></div>
@@ -183,7 +183,7 @@ function rocketArena(root,options) {
     $('[data-rocket-home]').textContent=state.scores[0];
     $('[data-rocket-away]').textContent=state.scores[1];
     $('[data-rocket-opponent]').textContent=online?'PRIVATE 1V1':training?'TRAINING':state.opponent==='club'?'CLUB BOT':'ROOKIE BOT';
-    $('[data-rocket-clock]').textContent=training?'FREE PLAY':state.overtime?'OVERTIME':formatClock(state.remaining);
+    $('[data-rocket-clock]').textContent=training?(state.drill==='wall-pass'?'WALL PASS':'FREE PLAY'):state.overtime?'OVERTIME':formatClock(state.remaining);
     $('[data-rocket-boost]').value=state.cars[seat]?.boost || 0;
   }
 
@@ -321,8 +321,10 @@ function rocketArena(root,options) {
     if (!event.target.hasAttribute('data-rocket-setup')) return;
     event.preventDefault();
     const fields=new FormData(event.target), opponent=fields.get('opponent');
-    settings={opponent,seconds:opponent==='practice'?0:Number(fields.get('seconds')),
-      limit:opponent==='practice'?0:Number(fields.get('limit'))};
+    const wallPass=opponent==='wall-pass';
+    const practice=wallPass||opponent==='practice';
+    settings={opponent:practice?'practice':opponent,seconds:practice?0:Number(fields.get('seconds')),
+      limit:practice?0:Number(fields.get('limit')),...(wallPass?{drill:'wall-pass'}:{})};
     saved.color=fields.get('color');saved.decal=fields.get('decal');saved.boost=fields.get('boost');
     store.save();start();
   },events);

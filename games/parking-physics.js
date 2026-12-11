@@ -27,14 +27,27 @@ const parkingPhysics = (() => {
   function advance(car,input,obstacles,dt) {
     const limited=(1-Math.min(.61,Math.abs(car.speed)/150));
     car.steering+=(input.turn*.61*limited-car.steering)*Math.min(1,dt*7.8);
-    const acceleration=input.brake?0:input.drive>0?112*input.drive:100*input.drive;
+    const brake=bounded(Number(input.brake)||0,0,1);
+    const acceleration=(input.drive>0?112:100)*input.drive*(1-brake);
     car.speed=bounded(car.speed+acceleration*dt,-65,110);
-    if(input.brake || !input.drive) car.speed*=Math.exp(-(input.brake?15:2.5)*dt);
-    const angle=car.angle+Math.tan(car.steering)*car.speed*dt/24;
-    const travel=car.speed*dt, middle=(car.angle+angle)*.5;
-    const candidate={x:car.x+Math.cos(middle)*travel,y:car.y+Math.sin(middle)*travel,angle};
+    car.speed*=Math.exp(-(15*brake+(input.drive?0:2.5*(1-brake)))*dt);
+    const rotation=Math.tan(car.steering)*car.speed*dt/24;
+    const travel=car.speed*dt;
+    const poseAt=fraction=>{
+      const middle=car.angle+rotation*fraction*.5;
+      return {x:car.x+Math.cos(middle)*travel*fraction,
+        y:car.y+Math.sin(middle)*travel*fraction,angle:car.angle+rotation*fraction};
+    };
+    const candidate=poseAt(1);
     if(collision(candidate,obstacles)) {
       const impact=Math.abs(car.speed);
+      let clear=0, blocked=1;
+      for(let i=0;i<6;i++) {
+        const probe=(clear+blocked)*.5;
+        if(collision(poseAt(probe),obstacles)) blocked=probe;
+        else clear=probe;
+      }
+      Object.assign(car,poseAt(clear));
       car.speed=0;
       return impact;
     }

@@ -21,7 +21,7 @@ const arcadeRooms = (() => {
         `<option value="${engine}:${id}" ${suggested===engine+':'+id?'selected':''}>${escape(name)}</option>`).join('')}</optgroup>`).join('');
 
     el.innerHTML = `<section class="room-browser">
-      <div class="v5-sectionhero"><h2>Friends &amp; rooms</h2><p>Connect with friends or set up a private match.</p><button class="btn" data-rooms="profile">Account &amp; gifts</button> <button class="btn" data-rooms="practice">Live Arena practice</button> <button class="btn" data-rooms="golf">Mini Golf Online</button></div>
+      <div class="v5-sectionhero"><h2>Friends &amp; rooms</h2><p>Connect with friends or set up a private match.</p><button class="btn" data-rooms="profile">Account &amp; gifts</button> <button class="btn" data-rooms="practice">Live Arena practice</button> <button class="btn" data-rooms="golf">Mini Golf Online</button> <button class="btn" data-rooms="mtb">MTB live racing</button></div>
       <p class="v5-status" role="status" data-room-message></p>
       <div data-lobby-panel hidden></div>
       <div data-room-browser hidden>
@@ -213,6 +213,7 @@ const arcadeRooms = (() => {
       if (!action || busy) return;
       if (action === 'profile') return show('online');
       if (action === 'practice') return show('live');
+      if (action === 'mtb') return show('mtb-downhill', {mtbLive:true});
       if (action === 'golf') return show('golf-online');
       if (action === 'refresh') return refresh();
       if (action === 'browse') { install({}); say(''); quickPlay.refresh(); return refresh(); }

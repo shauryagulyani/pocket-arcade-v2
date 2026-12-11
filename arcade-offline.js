@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = 'pocket-arcade-offline:' + scope + ':';
-const cacheName = prefix + '8.2.0-rc.1';
+const cacheName = prefix + '8.3.0-dev.1';
 const shell = new URL('index.html', scope).href;
 const files = [
   'arcade-auth.js',
@@ -113,6 +113,8 @@ const files = [
   'games/block-world.js',
   'games/mtb-downhill.js',
   'games/mtb-competition.js',
+  'games/mtb-live.js',
+  'games/mtb-rivals.js',
   'supabase/functions/verify-mtb/simulator.js',
   'games/mtb-downhill-render.js',
   'assets/mtb-downhill.webp',

@@ -98,3 +98,15 @@ test('network snapshots require the correct protocol and two finite car poses',(
   state.cars[1].x=Infinity;
   assert.equal(rules.readSnapshot(packet),null);
 });
+
+test('wall-pass training sends a moving ball across the arena and alternates the feed after a goal',()=>{
+  const match=rules.create({opponent:'practice',seconds:0,limit:0,drill:'wall-pass'});
+  assert.equal(match.cars.length,1);
+  assert.equal(match.ball.y,12);
+  advance(match,rules.idle,2.75);
+  assert.ok(match.ball.y<10);
+  match.phase='goal';match.delay=0;match.scores[0]=1;
+  advance(match,rules.idle,tick);
+  assert.equal(match.ball.y,-12);
+  assert.ok(match.ball.vy>0);
+});

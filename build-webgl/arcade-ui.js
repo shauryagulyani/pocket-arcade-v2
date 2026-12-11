@@ -19,13 +19,19 @@ export const playlist = `
       <button type="button" data-arena-mode="cpu" aria-pressed="false">CPU Practice</button>
       <button type="button" data-arena-mode="online" aria-pressed="false">Online 1v1</button>
     </div>
-    <label data-cpu-options hidden>Difficulty
+    <div class="bb-cpu-options" data-cpu-options hidden><label>Difficulty
       <select data-difficulty>
         <option value="easy">Easy</option>
         <option value="normal" selected>Normal</option>
         <option value="hard">Hard</option>
       </select>
-    </label>
+    </label><label>CPU drill
+      <select data-cpu-drill>
+        <option value="duel">Standard duel</option>
+        <option value="tracking">Moving target</option>
+        <option value="pressure">Close-range pressure</option>
+      </select>
+    </label></div>
   </div>`;
 
 export const arcadeHud = `

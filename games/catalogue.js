@@ -14,10 +14,10 @@
   {"id":"chess","name":"Chess","icon":"♟️","desc":"CPU or 2 players","label":"Wins","order":20, fmt: v=>String(v)},
   {"id":"pirate-practice","name":"Pirate Token Practice","icon":"🏴‍☠️","desc":"Treasure chest simulator","label":"Collected","title":"Pirate Token Practice","order":18, fmt: v=>`${v}/22 treasures`},
   {"id":"maze","name":"Maze Escape","icon":"🌀","desc":"Procedural maze · timed","order":29, fmt: v=>v+' sec'},
-].forEach(game => registerLazyGame(game, `games/${game.id}.js?v=${['driftmasters','minigolf'].includes(game.id)?'8.2-handling':['mtbrider','pirate-practice'].includes(game.id)?'8.2':'7.0'}`));
+].forEach(game => registerLazyGame(game, `games/${game.id}.js?v=${game.id==='driftmasters'?'8.3-drift':game.id==='minigolf'?'8.3-putting':['mtbrider','pirate-practice'].includes(game.id)?'8.2':'7.0'}`));
 
 registerLazyGame({id:'parkingmaster',name:'Parking Master',icon:'🅿️',desc:'12 parking challenges',order:24,fmt:value=>value+' stars'},
-  'games/parkingmaster.js?v=8.2-handling',['games/parking-physics.js?v=1']);
+  'games/parkingmaster.js?v=8.3',['games/parking-physics.js?v=2']);
 
 registerLazyGame({
   id:'golf-courses', name:'Mini Golf Courses', icon:'⛳', desc:'18 holes · 3 courses', order:3, localOnly:true,
@@ -32,7 +32,7 @@ registerLazyGame({
 registerLazyGame({
   id:'rocket-arena',name:'Rocket Arena',icon:'⚽',desc:'Car football · training and bot matches',order:3.5,
   localOnly:true,fmt:value=>value+' goals'
-}, 'games/rocket-arena.js?v=4', ['games/rocket-arena-core.js?v=3']);
+}, 'games/rocket-arena.js?v=5', ['games/rocket-arena-core.js?v=4']);
 
 registerLazyGame({
   id:'block-world',name:'Block World',icon:'🧊',desc:'3D creative sandbox · saved worlds',order:6.5,localOnly:true,fmt:String
@@ -41,8 +41,8 @@ registerLazyGame({
 registerLazyGame({
   id:'mtb-downhill',name:'MTB Rider 3D',icon:'🚵',desc:'Six downhill environments · time trials, stunts and free ride',order:4.5,localOnly:true,
   fmt:milliseconds=>(milliseconds/1000).toFixed(2)+'s'
-}, 'games/mtb-downhill.js?v=3', ['supabase/functions/verify-mtb/simulator.js?v=3','games/mtb-downhill-render.js?v=4',
-  'games/mtb-competition.js?v=1']);
+}, 'games/mtb-downhill.js?v=8.3', ['supabase/functions/verify-mtb/simulator.js?v=3','games/mtb-downhill-render.js?v=8.3',
+  'games/mtb-competition.js?v=1','games/mtb-live.js?v=8.3','games/mtb-rivals.js?v=8.3']);
 
 registerLazyGame({id:'obstacle-royale',name:'Obstacle Royale',icon:'🏝️',desc:'Obstacle courses · solo and bot cups',order:6.2,
   localOnly:true,fmt:value=>value.toFixed(1)+'s'}, 'games/obstacle-royale.js?v=3', ['games/obstacle-royale-core.js?v=2']);
