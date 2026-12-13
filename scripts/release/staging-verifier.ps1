@@ -1,6 +1,9 @@
-# The only destination is the confirmed staging project. Use a disposable named player.
+# The only destination is staging. Use a fresh confirmed disposable player.
 [CmdletBinding()]
-param([string]$TestTape = (Join-Path $PSScriptRoot 'staging-pinewood-controls.json'))
+param(
+    [string]$TestTape = (Join-Path $PSScriptRoot 'staging-pinewood-controls.json'),
+    [switch]$NewPlayer
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -11,7 +14,14 @@ if ($tape.track -ne 'pinewood' -or $tape.bike -ne 'downhill' -or $tape.score -ne
     throw 'Use the Pinewood staging replay fixture from the backup kit.'
 }
 
-$publicKey = (Read-Host 'Staging publishable or legacy anon key (public)').Trim()
+function Read-StagingField([string]$Prompt) {
+    $value = Read-Host $Prompt -AsSecureString
+    try {
+        return [Net.NetworkCredential]::new('', $value).Password.Trim()
+    } finally { $value.Dispose() }
+}
+
+$publicKey = Read-StagingField 'Staging publishable or legacy anon key'
 if ($publicKey -notmatch '^sb_publishable_[a-zA-Z0-9_-]+$') {
     try {
         $parts = $publicKey.Split('.')
@@ -22,7 +32,7 @@ if ($publicKey -notmatch '^sb_publishable_[a-zA-Z0-9_-]+$') {
         if ($claims.role -ne 'anon' -or $claims.ref -ne $stagingProject) { throw 'wrong role or project' }
     } catch { throw 'Use the staging project publishable key or its legacy anon key.' }
 }
-$email = Read-Host 'Disposable staging account email with an arcade username'
+$email = Read-StagingField 'Confirmed disposable staging account email'
 $password = Read-Host 'Staging account password' -AsSecureString
 
 function Invoke-StagingPost {
@@ -52,6 +62,7 @@ $originalProtocols = [Net.ServicePointManager]::SecurityProtocol
 $session = $null
 $refreshed = $null
 $access = $null
+$signedOut = $false
 try {
     $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($password)
     try {
@@ -73,6 +84,17 @@ try {
     if (!$refreshed.access_token) { throw 'Staging session refresh returned no usable token.' }
     $access = $refreshed.access_token
 
+    if ($NewPlayer) {
+        # Only the ordinary user's own profile RPCs on the hard-coded staging host.
+        $profile = Invoke-StagingPost -Path '/rest/v1/rpc/arcade_profile' -Step 'Staging profile' -Bearer $access -Body @{}
+        if ($profile.username -or $profile.admin -or $profile.owner -or $profile.banned) {
+            throw 'Use a fresh unnamed, ordinary staging player. No username was changed.'
+        }
+        $alias = 'qa_' + [Guid]::NewGuid().ToString('N').Substring(0,12)
+        $saved = Invoke-StagingPost -Path '/rest/v1/rpc/arcade_profile_save' -Step 'Staging username' -Bearer $access -Body @{player_name=$alias;icon='gamepad'}
+        if ($saved.username -ne $alias) { throw 'Staging username was not confirmed.' }
+    }
+
     $issue = @{action='issue';course=$tape.track;bike_id=$tape.bike}
     $trial = Invoke-StagingPost -Path '/rest/v1/rpc/arcade_v82_mtb' -Step 'Race ticket' -Bearer $access -Body $issue
     if ($trial.version -ne 2 -or $trial.id -notmatch '^[0-9a-fA-F-]{36}$') { throw 'Unexpected staging race ticket.' }
@@ -93,11 +115,11 @@ try {
     if ($ghost.recording.version -ne 2 -or $ghost.track -ne $tape.track -or $ghost.bike -ne $tape.bike) {
         throw 'The signed result did not expose the expected replay. Use a fresh disposable account.'
     }
-    Write-Host 'PASS: staging sign-in, refresh, unsigned rejection, signed finish, same-ticket retry and replay read.'
 } finally {
     if ($access) {
         try {
             $null = Invoke-StagingPost -Path '/auth/v1/logout?scope=local' -Step 'Staging sign-out' -Bearer $access -Body @{}
+            $signedOut = $true
         } catch { Write-Warning 'Local-scope staging sign-out could not be confirmed.' }
     }
     $session = $null
@@ -105,3 +127,26 @@ try {
     $access = $null
     [Net.ServicePointManager]::SecurityProtocol = $originalProtocols
 }
+
+if (!$signedOut) { throw 'Close the staging session before signing off this test.' }
+# Bind the read-only cross-check to this synthetic ticket without printing the ticket or player ID.
+$sha = [Security.Cryptography.SHA256]::Create()
+try {
+    $bytes = [Text.Encoding]::UTF8.GetBytes(([guid]$trial.id).ToString('D'))
+    $digest = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','').ToLowerInvariant()
+} finally { $sha.Dispose() }
+Write-Host 'PASS: staging sign-in, refresh, unsigned rejection, signed finish, same-ticket retry, replay and sign-out.'
+Write-Host 'Run only the following SQL in the STAGING SQL editor. Expect 1, 1, 1.'
+Write-Host @"
+begin read only;
+with tested as (
+  select id, player from arcade_private.v82_mtb_runs
+  where encode(sha256(convert_to(id::text, 'UTF8')), 'hex') = '$digest'
+)
+select count(*) as tickets,
+       count(*) filter (where r.id = t.id and r.score = 59975 and r.finished_at is not null) as finishes,
+       count(*) filter (where r.id = t.id and r.ghost->>'version' = '2') as replays
+from tested t join arcade_private.v82_mtb_runs r on r.player = t.player
+where r.track = 'pinewood' and r.bike = 'downhill' and r.challenge is null;
+rollback;
+"@
