@@ -1,0 +1,22 @@
+# Local development and machine settings
+node_modules/
+.env
+.env.*
+!.env.example
+supabase/.temp/
+.serena/
+playwright-report/
+test-results/
+
+# Database credentials and recovery artifacts belong outside the checkout
+*.dump
+*.backup
+*.7z
+*.bundle
+*.pem
+*.key
+.pgpass
+pgpass.conf
+archive.list
+verification.txt
+Pocket Arcade Backups/
